@@ -25,7 +25,7 @@ see [docs/api.md](docs/api.md). What is done and what follows: [docs/plan.md](do
 ## Screen
 
 - **home**: clock, date, weather, outdoor and indoor temperature, a status line, 4 slots and a button to the grid.
-- **grid**: 4 pages of 6 slots, with home, previous and next.
+- **grid**: 4 pages of 8 slots, with home, previous and next.
 - **notify**: a message with priority, closing by itself after a set time.
 
 480x320, landscape. The right 30 px of the EU panel sit behind the bezel, so nothing is drawn there.

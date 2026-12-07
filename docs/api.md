@@ -12,13 +12,13 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 | Page | What it holds |
 | --- | --- |
 | `home` (0) | Clock, date, weather icon, outdoor and indoor temperature, a status line, **4 slots**, a button to the grid |
-| `grid` (1) | A title and **6 slots**, shown for grid page 1 to 4; buttons for home, previous and next |
+| `grid` (1) | A title and **8 slots**, shown for grid page 1 to 4; buttons for home, previous and next |
 | `notify` (2) | A notification with a title, text and OK |
 
-A **slot** is a tile with an icon and a label. The firmware keeps every slot in memory (4 on home, 4 x 6 on the
+A **slot** is a tile with an icon and a label. The firmware keeps every slot in memory (4 on home, 4 x 8 on the
 grid) and draws the ones on the page that is shown. A slot with an empty icon and label is hidden.
 
-Slot addresses: `page` 0 = home (slots 1-4), `page` 1-4 = grid page 1-4 (slots 1-6).
+Slot addresses: `page` 0 = home (slots 1-4), `page` 1-4 = grid page 1-4 (slots 1-8).
 
 Icons are MDI glyphs from the NSPanel Easy icon font: the integration sends the glyph itself, codepoint
 U+E000 + the icon's position in `data/icon_names.txt`. Colours are RGB565 numbers, as in NSPanel Easy.
@@ -38,7 +38,7 @@ Every event is `esphome.nspanel_custom` with these fields, plus the fields of it
 | --- | --- | --- |
 | `boot` | none | The panel and its display have started. The integration sends the whole configuration. |
 | `config_request` | none | The panel has no configuration: 20 s after `boot` without `config_done`, or after a `resync`. |
-| `tap` | `page` (0-4), `slot` (1-6), `action` (`short` or `long`, long = held 0.8 s or more) | A slot is tapped. |
+| `tap` | `page` (0-4), `slot` (1-8), `action` (`short` or `long`, long = held 0.8 s or more) | A slot is tapped. |
 | `hw_button` | `button` (`left` or `right`), `action` (`short` or `long`) | A hardware button is pressed. Sent always, also when the button switches its relay itself. |
 | `page` | `page` (0-4, grid pages as 1-4; 9 = notification) | The page shown changes. |
 | `notify_closed` | `reason` (`ok`, `timeout` or `cleared`), `notify_id` | The notification page closes. |

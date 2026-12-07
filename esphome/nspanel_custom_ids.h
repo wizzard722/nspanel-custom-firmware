@@ -8,13 +8,13 @@ static const uint8_t PAGE_HOME = 0;
 static const uint8_t PAGE_GRID = 1;
 static const uint8_t PAGE_NOTIFY = 2;
 static const uint8_t HOME_SLOTS = 4;
-static const uint8_t GRID_SLOTS = 6;
+static const uint8_t GRID_SLOTS = 8;
 
 // Component IDs that report touches.
 static const uint8_t HOME_MORE = 15;
-static const uint8_t GRID_HOME = 15;
-static const uint8_t GRID_PREV = 16;
-static const uint8_t GRID_NEXT = 17;
+static const uint8_t GRID_HOME = 19;
+static const uint8_t GRID_PREV = 20;
+static const uint8_t GRID_NEXT = 21;
 static const uint8_t NOTIFY_OK = 3;
 
 // Slot number (1-based) for a touched component ID, 0 if it is not a slot.
@@ -33,6 +33,8 @@ inline uint8_t grid_slot_for(uint8_t component_id) {
   if (component_id == 9 || component_id == 10) return 4;
   if (component_id == 11 || component_id == 12) return 5;
   if (component_id == 13 || component_id == 14) return 6;
+  if (component_id == 15 || component_id == 16) return 7;
+  if (component_id == 17 || component_id == 18) return 8;
   return 0;
 }
 
@@ -76,6 +78,10 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {1, "gs5l", THEME_TILE, THEME_MUTED, 0},
     {1, "gs6i", THEME_TILE, THEME_NONE, 1},
     {1, "gs6l", THEME_TILE, THEME_MUTED, 0},
+    {1, "gs7i", THEME_TILE, THEME_NONE, 1},
+    {1, "gs7l", THEME_TILE, THEME_MUTED, 0},
+    {1, "gs8i", THEME_TILE, THEME_NONE, 1},
+    {1, "gs8l", THEME_TILE, THEME_MUTED, 0},
     {1, "b_home", THEME_NAV, THEME_TEXT, 1},
     {1, "b_prev", THEME_NAV, THEME_TEXT, 1},
     {1, "b_next", THEME_NAV, THEME_TEXT, 1},

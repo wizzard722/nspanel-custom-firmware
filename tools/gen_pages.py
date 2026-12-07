@@ -27,7 +27,7 @@ NAV = "#13263f"
 SCREEN_W, SCREEN_H, USABLE_W = 480, 320, 450
 
 HOME_SLOTS = 4
-GRID_SLOTS = 6
+GRID_SLOTS = 8
 
 # MDI glyphs: codepoint = U+E000 + the icon's position in the NSPanel Easy icon table
 # (nspanel-easy-integration: custom_components/nspanel_easy/data/icon_names.txt).
@@ -160,7 +160,7 @@ def build() -> tuple[list[Page], list[str]]:
     grid = Page("grid")
     grid.add(**text("t_title", 15, 4, 330, 36, "Sarasa26", maxl=40))
     grid.add(**text("t_index", 350, 8, 95, 30, "Sarasa16", MUTED, 2, "", 8))
-    grid_ids = [slot(grid, "gs", n, 15 + ((n - 1) % 3) * 142, 44 + ((n - 1) // 3) * 114, 136)
+    grid_ids = [slot(grid, "gs", n, 15 + ((n - 1) % 4) * 108, 44 + ((n - 1) // 4) * 114, 100)
                 for n in range(1, GRID_SLOTS + 1)]
     g_home = grid.add(**button("b_home", 15, 274, 136, 44, "Icons32", ICON_HOME, bco=NAV))
     g_prev = grid.add(**button("b_prev", 157, 274, 136, 44, "Icons32", ICON_PREV, bco=NAV))

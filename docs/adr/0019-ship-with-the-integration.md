@@ -1,6 +1,6 @@
 # 0019. Ship the TFT and the firmware package with the integration
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-07
 
 ## Context

@@ -47,7 +47,7 @@ API addition and a driver mapping.
 | Home values with a 24-hour graph | `graph` page (waveform), data pushed by the integration |
 | Chips: up to 7 status icons | Chip row on home |
 | Home page buttons: 7, icon size | Home redesign: 7 buttons (now 4 slots) |
-| Button pages 1-4: title, up to 8 buttons, confirm, state from another entity | Grid to 8 slots (4 x 2); `confirm` page |
+| Button pages 1-4: title, up to 8 buttons, confirm, state from another entity | 8 slots done; `confirm` page |
 | Entity pages 1-4: up to 8 entities with values, alignment, icons | `entities` page |
 | Details pages (long press): light, cover, fan, climate, media player, vacuum, water heater, select, timer | One page each, values from the integration |
 | Climate: main entity, chip, two own buttons, climate and water heater values | `climate` page |
@@ -90,9 +90,11 @@ integration can pin a firmware release.
 
 About 17 to 29 sessions. Phases 3 and 4 can be split into small releases, one page or feature at a time.
 
-## Open questions
+## Decided (2026-12-07)
 
-1. Home page: the integration has 7 home buttons and 4 values; the 0.1 home has 4 slots. The phase 3 redesign
-   follows the integration (7 buttons, 4 values, chips).
-2. Grid: 8 slots per page, as the integration's button pages, instead of 6.
-3. Doorbell camera picture: worth 10-20 s of drawing, or text only?
+1. Home page follows the integration: 7 buttons, 4 values and chips (phase 3 redesign).
+2. Button pages have 8 slots (4 x 2), as the integration's button pages. Done in 0.1.
+3. Doorbell popup first with text and buttons, without a camera picture.
+4. The TFT and the firmware package ship with the integration, which serves the TFT from Home Assistant (ADR 0019).
+
+See [ADR 0021](adr/0021-screen-layout.md).
