@@ -106,7 +106,7 @@ api:
       then:
         - lambda: |-
             auto &s = nspanel_custom::state();
-            s.grid_count = std::max(0, std::min(count, (int) nspanel_custom::MAX_GRID_PAGES));
+            s.grid_count = std::max<int>(0, std::min<int>(count, (int) nspanel_custom::MAX_GRID_PAGES));
             if (s.display_page == nspanel_custom::PAGE_HOME) {
               if (s.grid_count > 0) id(disp1).show_component("b_more"); else id(disp1).hide_component("b_more");
             } else if (s.display_page == nspanel_custom::PAGE_GRID) {
@@ -140,14 +140,14 @@ api:
       then:
         - lambda: |-
             auto &st = nspanel_custom::state().settings;
-            st.home_after_s = std::max(0, home_after_s);
+            st.home_after_s = std::max<int>(0, home_after_s);
             if (!time_format.empty()) st.time_format = time_format;
             if (!date_format.empty()) st.date_format = date_format;
             st.language = language == "en" ? "en" : "nl";
             st.relay1_local = relay1_local;
             st.relay2_local = relay2_local;
-            id(disp1).set_touch_sleep_timeout(std::max(0, sleep_s));
-            id(disp1).set_backlight_brightness(std::max(1, std::min(brightness, 100)) / 100.0f);
+            id(disp1).set_touch_sleep_timeout(std::max<int>(0, sleep_s));
+            id(disp1).set_backlight_brightness(std::max<int>(1, std::min<int>(brightness, 100)) / 100.0f);
             nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
 
     - action: config_done

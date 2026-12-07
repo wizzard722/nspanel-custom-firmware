@@ -9,6 +9,7 @@ pages = [
     "grid",
     "notify",
 ]
+pictures = []
 fonts = [
     "Sarasa16",
     "Sarasa22",

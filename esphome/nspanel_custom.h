@@ -94,7 +94,7 @@ inline void draw_slot(Nextion *d, const char *prefix, int n, const Slot &slot) {
 }
 
 // Day and month names for %A %a %B %b, since the ESP has only the C locale.
-inline std::string localize(const std::string &format, const esphome::ESPTime &now, const std::string &lang) {
+inline std::string localize(const std::string &format, esphome::ESPTime now, const std::string &lang) {
   static const char *const DAYS_NL[] = {"zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"};
   static const char *const DAYS_EN[] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
   static const char *const MONTHS_NL[] = {"januari", "februari", "maart", "april", "mei", "juni", "juli",
@@ -120,7 +120,7 @@ inline std::string localize(const std::string &format, const esphome::ESPTime &n
 
 // ---- pages ----
 
-inline void draw_clock(Nextion *d, const esphome::ESPTime &now) {
+inline void draw_clock(Nextion *d, esphome::ESPTime now) {
   auto &s = state();
   if (s.display_page != PAGE_HOME || !now.is_valid()) return;
   d->set_component_text("t_time", now.strftime(s.settings.time_format).c_str());
@@ -139,7 +139,7 @@ inline void draw_temp_in(Nextion *d) {
   }
 }
 
-inline void draw_home(Nextion *d, const esphome::ESPTime &now) {
+inline void draw_home(Nextion *d, esphome::ESPTime now) {
   auto &s = state();
   draw_clock(d, now);
   d->set_component_text("t_temp_out", s.temp_out.c_str());
