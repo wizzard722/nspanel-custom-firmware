@@ -78,6 +78,7 @@ API addition and a driver mapping.
 | Energy and waste | Slots and the utilities page |
 | Timer and kitchen timer | `timer` page with the buzzer |
 | Room-aware panels and RoomControl | The panel's area picks a profile template; RoomControl's rooms, messages, doorbell and alarm go to the panels of that room |
+| RoomControl alarm clocks on the panel | A slot on the room's alarm clock switch (`switch` *Alarm clock name*) turns it on and off, its state shows on the slot; a long press can stop a ringing alarm clock (its *stop* button). Driver work only, no firmware change |
 | Backup and restore of panel settings | In the integration's existing backup (ADR 0021) |
 
 ## Phase 5 - 1.0 (1-2 sessions)
