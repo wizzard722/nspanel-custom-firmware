@@ -1,0 +1,97 @@
+# Plan
+
+The road from 0.1 to 1.0, for this firmware and for its driver in
+[nspanel-easy-integration](https://github.com/wizzard722/nspanel-easy-integration).
+Each phase ends with something that works on a real panel. Each decision gets an ADR and, where it sets a rule
+for later work, an architecture principle (`docs/adr/`, `docs/architecture.md`).
+
+Estimates are in working sessions of a few hours, for one panel to test on.
+
+## Phase 0 - Foundation (done, 0.1)
+
+- ESPHome package, generic display (home, grid, notify), API v1 (`docs/api.md`).
+- Timed messages with priority, wake, OTA of the TFT, PSRAM and full flash, optional Bluetooth proxy, themes as
+  colour sets, decimal separator and units, NSPanel Easy compatible `notification_show` for RoomControl.
+- CI: compiles the firmware (with and without Bluetooth proxy) and builds the TFT with nxwright.
+
+## Phase 1 - On a real panel (1-2 sessions)
+
+| Step | Done when |
+| --- | --- |
+| CI green: firmware compiles, TFT builds, generated IDs match | Both jobs pass on `main` |
+| First install on one panel: backup, USB flash, TFT upload from the Sonoff screen | The home page shows the clock |
+| Fast, stable TFT upload | Upload at 921600 baud with retries; measured time in the README; smaller fonts (Latin subset instead of "full") to cut the TFT size |
+| Event and action check from Developer Tools | Every action in `docs/api.md` tried by hand, every event seen |
+
+## Phase 2 - Driver in the integration (3-5 sessions)
+
+| Step | Notes |
+| --- | --- |
+| ADR in the integration that amends ADR 0002: a second firmware type | NSPanel Easy keeps working unchanged |
+| Detect the firmware type (ESPHome project name `wizzard722.nspanel-custom-firmware`) | One coordinator per panel, a driver per firmware type |
+| Turn a profile into API calls (`settings`, `theme`, `slot`, `grid_page`, `home_text`) | Pure functions next to `settings.py`, tested |
+| Taps and hardware buttons run the profile's actions | Same behaviour as with NSPanel Easy |
+| Repairs for an unknown `api_version` | As for NSPanel Easy |
+| Firmware build and TFT upload per panel or all panels, from the NSPanels page | Reuses the ESPHome dashboard builds; TFT one panel at a time |
+| Live preview from this repo's page sources | Like the NSPanel Easy preview (ADR 0012) |
+
+## Phase 3 - Everything the integration can set today (6-10 sessions)
+
+Every option on the NSPanels page must work on this firmware too. Each row is a page or part of the display, an
+API addition and a driver mapping.
+
+| Integration option | Firmware work |
+| --- | --- |
+| Date and time formats, compact units, decimal separator, temperature unit, colours, font sizes | Mostly done; font size choice per text |
+| Home page: weather, outdoor and indoor temperature (show/hide, colour), 4 values with icon and colour | Home redesign with value row |
+| Home values with a 24-hour graph | `graph` page (waveform), data pushed by the integration |
+| Chips: up to 7 status icons | Chip row on home |
+| Home page buttons: 7, icon size | Home redesign: 7 buttons (now 4 slots) |
+| Button pages 1-4: title, up to 8 buttons, confirm, state from another entity | Grid to 8 slots (4 x 2); `confirm` page |
+| Entity pages 1-4: up to 8 entities with values, alignment, icons | `entities` page |
+| Details pages (long press): light, cover, fan, climate, media player, vacuum, water heater, select, timer | One page each, values from the integration |
+| Climate: main entity, chip, two own buttons, climate and water heater values | `climate` page |
+| Panel sensor calibration, own thermostat on the panel's sensor | Thermostat in the firmware (see phase 4) |
+| Tap behaviour: switch or open details; long press opens details | `tap` event already carries `short`/`long` |
+| QR code page: title, fixed value, entity | `qrcode` page |
+| Utilities page: grid, home, 6 groups with flow direction | `utilities` page |
+| Screensaver: clock while sleeping, font size, colours, wake-up sensors | `screensaver` page; `wake` action exists |
+| Notification icon on home | Icon on home while a message waits |
+| Hardware buttons: entity, label, colour, bars, click, double click, long press | Bars on home; double click in `hw_button` |
+| Unavailable buttons, hide zero values, calendar chip lead time | Display flags in `settings` |
+| Weather pages: today and 4 days, maximum first | `weather` page (5 days) |
+| System: sun zone (day/night icons), automation buttons, icon colours, timings | Integration side; icon colours via `theme` |
+
+## Phase 4 - New features (6-10 sessions)
+
+| Feature | Notes |
+| --- | --- |
+| Works without Home Assistant | Relays and hardware buttons keep working when HA or Wi-Fi is gone; the panel shows it |
+| Thermostat on the panel | ESPHome `climate` on relay 1 with the NTC, calibration offset set from the integration |
+| Child lock and cleaning mode | Locks touch for a set time; unlock by a long press on a hardware button |
+| Diagnostics page | Wi-Fi signal, uptime, firmware and TFT version, free heap and PSRAM |
+| Languages and themes | All on-screen texts English by default, Dutch as an option; themes as files the integration loads and sends with one action |
+| Night clock, brightness by time of day, wake on motion | Screensaver with dimmed clock; brightness schedule in the profile |
+| Priority messages with confirm | Done in the firmware; driver and RoomControl use `level` and `notify_closed` |
+| Doorbell popup | Text and buttons first; camera picture only if the slow drawing is acceptable |
+| Alarm with PIN | `keypad` page; the code goes to HA, never checked on the panel |
+| Energy and waste | Slots and the utilities page |
+| Timer and kitchen timer | `timer` page with the buzzer |
+| Room-aware panels and RoomControl | The panel's area picks a profile template; RoomControl's rooms, messages, doorbell and alarm go to the panels of that room |
+| Backup and restore of panel settings | In the integration's existing backup (ADR 0021) |
+
+## Phase 5 - 1.0 (1-2 sessions)
+
+Release notes, install guide with pictures, migration from NSPanel Easy and back, version tags so that the
+integration can pin a firmware release.
+
+## Total
+
+About 17 to 29 sessions. Phases 3 and 4 can be split into small releases, one page or feature at a time.
+
+## Open questions
+
+1. Home page: the integration has 7 home buttons and 4 values; the 0.1 home has 4 slots. The phase 3 redesign
+   follows the integration (7 buttons, 4 values, chips).
+2. Grid: 8 slots per page, as the integration's button pages, instead of 6.
+3. Doorbell camera picture: worth 10-20 s of drawing, or text only?

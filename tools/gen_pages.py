@@ -104,6 +104,44 @@ def slot(page: Page, prefix: str, n: int, x: int, y: int, w: int) -> tuple[int, 
     return icon_id, label_id
 
 
+BG_ROLES = {BG: "THEME_BG", TILE: "THEME_TILE", NAV: "THEME_NAV"}
+FG_ROLES = {FG: "THEME_TEXT", MUTED: "THEME_MUTED"}
+
+
+def theme_table(pages: list[Page]) -> list[str]:
+    """C++ table: which theme colour each component's background and text take."""
+    rows = []
+    for page_id, page in enumerate(pages):
+        for comp in page.components:
+            bco, pco = comp.get("bco"), comp.get("pco")
+            if bco is None:
+                continue  # timers and variables
+            fg = FG_ROLES.get(str(pco), "THEME_NONE")
+            if str(comp["name"]).endswith("i") and str(comp["name"])[:2] in ("hs", "gs"):
+                fg = "THEME_NONE"  # slot icons take the slot's own colour
+            pressed = 1 if comp.get("type") == "button" else 0
+            rows.append(f'    {{{page_id}, "{comp["name"]}", {BG_ROLES[str(bco)]}, {fg}, {pressed}}},')
+    return [
+        "enum ThemeRole : uint8_t { THEME_BG, THEME_TILE, THEME_NAV, THEME_TEXT, THEME_MUTED, THEME_ACCENT, "
+        "THEME_TILE_PRESSED, THEME_NONE };",
+        "",
+        "struct ThemedComponent {",
+        "  uint8_t page;",
+        "  const char *name;",
+        "  ThemeRole bg;",
+        "  ThemeRole fg;",
+        "  uint8_t pressed;  // 1: button, also set its pressed colours",
+        "};",
+        "",
+        "static const ThemedComponent THEMED_COMPONENTS[] = {",
+        *rows,
+        "};",
+        "",
+        "static const char *const PAGE_NAMES[] = {" + ", ".join(f'"{pg.name}"' for pg in pages) + "};",
+        "",
+    ]
+
+
 def build() -> tuple[list[Page], list[str]]:
     defs: list[str] = []
 
@@ -162,7 +200,9 @@ def build() -> tuple[list[Page], list[str]]:
     defs += ["  return 0;", "}", "", "inline uint8_t grid_slot_for(uint8_t component_id) {"]
     for n, (a, b) in enumerate(grid_ids, 1):
         defs.append(f"  if (component_id == {a} || component_id == {b}) return {n};")
-    defs += ["  return 0;", "}", "", "}  // namespace nspanel_custom", ""]
+    defs += ["  return 0;", "}", ""]
+    defs += theme_table([home, grid, notify])
+    defs += ["}  // namespace nspanel_custom", ""]
 
     return [home, grid, notify], defs
 

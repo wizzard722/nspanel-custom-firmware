@@ -15,6 +15,8 @@ substitutions:
   friendly_name: NSPanel
   tft_url: "https://raw.githubusercontent.com/wizzard722/nspanel-custom-firmware/main/hmi/nspanel_custom.tft"
   long_press_ms: "800"
+  # TFT upload: send at 921600 baud (about 8x faster than 115200), retry dropped HTTP reads
+  tft_upload_baud: "921600"
 
 esphome:
   name: ${name}
@@ -137,9 +139,18 @@ api:
         relay1_local: bool
         relay2_local: bool
         home_after_s: int
+        decimal_separator: string
+        temp_decimals: int
+        temp_unit: string
+        unit_space: bool
       then:
         - lambda: |-
             auto &st = nspanel_custom::state().settings;
+            st.decimal_separator = decimal_separator.empty() ? "." : decimal_separator;
+            st.temp_decimals = std::max<int>(0, std::min<int>(temp_decimals, 3));
+            if (!temp_unit.empty()) st.temp_unit = temp_unit;
+            st.unit_space = unit_space;
+            nspanel_custom::draw_temp_in(id(disp1));
             st.home_after_s = std::max<int>(0, home_after_s);
             if (!time_format.empty()) st.time_format = time_format;
             if (!date_format.empty()) st.date_format = date_format;
@@ -149,6 +160,25 @@ api:
             id(disp1).set_touch_sleep_timeout(std::max<int>(0, sleep_s));
             id(disp1).set_backlight_brightness(std::max<int>(1, std::min<int>(brightness, 100)) / 100.0f);
             nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
+
+    - action: theme
+      variables:
+        name: string
+        background: int
+        tile: int
+        nav: int
+        text_color: int
+        muted: int
+        accent: int
+        tile_pressed: int
+      then:
+        - lambda: |-
+            auto &t = nspanel_custom::state().theme;
+            t.name = name;
+            const int c[7] = {background, tile, nav, text_color, muted, accent, tile_pressed};
+            for (int i = 0; i < 7; i++) t.color[i] = (uint16_t) std::max<int>(0, std::min<int>(c[i], 65535));
+            id(theme_name).publish_state(name);
+        - script.execute: redraw
 
     - action: config_done
       variables:
@@ -181,7 +211,7 @@ api:
             id(disp1).set_component_text("t_ntitle", title.c_str());
             id(disp1).set_component_text("t_ntext", message.c_str());
             id(disp1).send_command("sleep=0");  // wake the screen
-            const uint16_t color = level == "alarm" ? 0xF800 : (level == "warning" ? 0xFD20 : 0xFFFF);
+            const uint16_t color = level == "alarm" ? 0xF800 : (level == "warning" ? s.theme.color[nspanel_custom::THEME_ACCENT] : s.theme.color[nspanel_custom::THEME_TEXT]);
             id(disp1).set_component_font_color("t_ntitle", color);
             if (beep) {
               if (level == "alarm") id(buzzer).play("alarm:d=8,o=6,b=200:c,p,c,p,c,p,c,p,c,p,c");
@@ -195,6 +225,30 @@ api:
               - script.execute:
                   id: notify_timeout
                   seconds: !lambda return timeout_s;
+
+    # Same actions as NSPanel Easy, so tools that already send messages to NSPanel Easy panels
+    # (such as RoomControl's nspanel_message) work unchanged.
+    - action: notification_show
+      variables:
+        label: string
+        message: string
+      then:
+        - script.stop: notify_timeout
+        - lambda: |-
+            auto &s = nspanel_custom::state();
+            if (!s.notify_shown) { s.page_before_notify = s.display_page; s.notify_shown = true; }
+            s.notify_id = "";
+            id(disp1).goto_page("notify");
+            id(disp1).set_component_text("t_ntitle", label.c_str());
+            id(disp1).set_component_text("t_ntext", message.c_str());
+            id(disp1).set_component_font_color("t_ntitle", s.theme.color[nspanel_custom::THEME_TEXT]);
+            id(disp1).send_command("sleep=0");
+
+    - action: notification_clear
+      then:
+        - script.execute:
+            id: notify_close
+            reason: cleared
 
     - action: notify_clear
       then:
@@ -234,7 +288,7 @@ api:
         - script.wait: before_tft_upload
         - lambda: |-
             if (!url.empty()) id(disp1).set_tft_url(url);
-            id(disp1).upload_tft();
+            id(disp1).upload_tft(${tft_upload_baud});
 
     - action: resync
       then:
@@ -414,6 +468,8 @@ display:
     id: disp1
     uart_id: tf_uart
     tft_url: ${tft_url}
+    tft_upload_http_retries: 5
+    tft_upload_http_timeout: 15s
     exit_reparse_on_start: true  # needed to leave the Sonoff display software
     touch_sleep_timeout: 60
     auto_wake_on_touch: true
@@ -432,6 +488,7 @@ display:
         - lambda: |-
             auto &s = nspanel_custom::state();
             s.display_page = x;
+            if (x == nspanel_custom::PAGE_NOTIFY) nspanel_custom::apply_theme(id(disp1), x);
             if (x == nspanel_custom::PAGE_HOME) nspanel_custom::draw_home(id(disp1), id(ha_time).now());
             else if (x == nspanel_custom::PAGE_GRID) nspanel_custom::draw_grid(id(disp1));
             id(ev_page).execute(nspanel_custom::event_page());
@@ -499,6 +556,10 @@ switch:
 
 text_sensor:
   - platform: template
+    id: theme_name
+    name: Theme
+    entity_category: diagnostic
+  - platform: template
     id: config_version
     name: Config version
     entity_category: diagnostic
@@ -515,7 +576,7 @@ button:
     on_press:
       - script.execute: before_tft_upload
       - script.wait: before_tft_upload
-      - lambda: id(disp1).upload_tft();
+      - lambda: id(disp1).upload_tft(${tft_upload_baud});
   - platform: restart
     name: Restart
 

@@ -36,4 +36,54 @@ inline uint8_t grid_slot_for(uint8_t component_id) {
   return 0;
 }
 
+enum ThemeRole : uint8_t { THEME_BG, THEME_TILE, THEME_NAV, THEME_TEXT, THEME_MUTED, THEME_ACCENT, THEME_TILE_PRESSED, THEME_NONE };
+
+struct ThemedComponent {
+  uint8_t page;
+  const char *name;
+  ThemeRole bg;
+  ThemeRole fg;
+  uint8_t pressed;  // 1: button, also set its pressed colours
+};
+
+static const ThemedComponent THEMED_COMPONENTS[] = {
+    {0, "t_time", THEME_BG, THEME_TEXT, 0},
+    {0, "t_date", THEME_BG, THEME_MUTED, 0},
+    {0, "i_weather", THEME_BG, THEME_TEXT, 0},
+    {0, "t_temp_out", THEME_BG, THEME_TEXT, 0},
+    {0, "t_temp_in", THEME_BG, THEME_MUTED, 0},
+    {0, "t_status", THEME_BG, THEME_MUTED, 0},
+    {0, "hs1i", THEME_TILE, THEME_NONE, 1},
+    {0, "hs1l", THEME_TILE, THEME_MUTED, 0},
+    {0, "hs2i", THEME_TILE, THEME_NONE, 1},
+    {0, "hs2l", THEME_TILE, THEME_MUTED, 0},
+    {0, "hs3i", THEME_TILE, THEME_NONE, 1},
+    {0, "hs3l", THEME_TILE, THEME_MUTED, 0},
+    {0, "hs4i", THEME_TILE, THEME_NONE, 1},
+    {0, "hs4l", THEME_TILE, THEME_MUTED, 0},
+    {0, "b_more", THEME_NAV, THEME_TEXT, 1},
+    {1, "t_title", THEME_BG, THEME_TEXT, 0},
+    {1, "t_index", THEME_BG, THEME_MUTED, 0},
+    {1, "gs1i", THEME_TILE, THEME_NONE, 1},
+    {1, "gs1l", THEME_TILE, THEME_MUTED, 0},
+    {1, "gs2i", THEME_TILE, THEME_NONE, 1},
+    {1, "gs2l", THEME_TILE, THEME_MUTED, 0},
+    {1, "gs3i", THEME_TILE, THEME_NONE, 1},
+    {1, "gs3l", THEME_TILE, THEME_MUTED, 0},
+    {1, "gs4i", THEME_TILE, THEME_NONE, 1},
+    {1, "gs4l", THEME_TILE, THEME_MUTED, 0},
+    {1, "gs5i", THEME_TILE, THEME_NONE, 1},
+    {1, "gs5l", THEME_TILE, THEME_MUTED, 0},
+    {1, "gs6i", THEME_TILE, THEME_NONE, 1},
+    {1, "gs6l", THEME_TILE, THEME_MUTED, 0},
+    {1, "b_home", THEME_NAV, THEME_TEXT, 1},
+    {1, "b_prev", THEME_NAV, THEME_TEXT, 1},
+    {1, "b_next", THEME_NAV, THEME_TEXT, 1},
+    {2, "t_ntitle", THEME_BG, THEME_TEXT, 0},
+    {2, "t_ntext", THEME_BG, THEME_MUTED, 0},
+    {2, "b_ok", THEME_NAV, THEME_TEXT, 1},
+};
+
+static const char *const PAGE_NAMES[] = {"home", "grid", "notify"};
+
 }  // namespace nspanel_custom

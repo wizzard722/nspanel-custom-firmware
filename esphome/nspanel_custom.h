@@ -1,6 +1,7 @@
 #pragma once
 // State and drawing for the NSPanel custom firmware. See docs/api.md.
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -17,7 +18,6 @@ static const char *const API_VERSION = "1";
 static const char *const FIRMWARE_VERSION = "0.1.0";
 static const uint8_t MAX_GRID_PAGES = 4;
 static const uint16_t COLOR_UNAVAILABLE = 0x4208;  // dark grey
-static const uint16_t COLOR_LABEL = 0x9D99;        // #9fb3c8
 static const uint8_t PAGE_EVENT_NOTIFY = 9;
 
 struct Slot {
@@ -29,6 +29,12 @@ struct Slot {
   bool empty() const { return icon.empty() && label.empty(); }
 };
 
+// Colours of the current theme, RGB565, indexed by ThemeRole. Default: dark blue with an amber accent.
+struct Theme {
+  uint16_t color[7]{0x08D5, 0x19CB, 0x1127, 0xFFFF, 0x9D99, 0xFD20, 0x2AB0};
+  std::string name{"default-dark"};
+};
+
 struct Settings {
   std::string time_format{"%H:%M"};
   std::string date_format{"%A %e %B"};
@@ -36,6 +42,10 @@ struct Settings {
   bool relay1_local{true};
   bool relay2_local{true};
   int home_after_s{0};
+  std::string decimal_separator{"."};
+  int temp_decimals{1};
+  std::string temp_unit{"°C"};
+  bool unit_space{false};  // "21.5 °C" instead of "21.5°C"
 };
 
 struct State {
@@ -51,6 +61,7 @@ struct State {
   std::string temp_out, temp_in, status, weather_icon;
   float own_temp{NAN};
   Settings settings;
+  Theme theme;
   bool config_done{false};
 };
 
@@ -90,7 +101,37 @@ inline void draw_slot(Nextion *d, const char *prefix, int n, const Slot &slot) {
   uint16_t color = slot.state < 0 ? COLOR_UNAVAILABLE : (slot.state > 0 ? slot.color_on : slot.color_off);
   d->set_component_font_color(icon, color);
   d->set_component_pressed_font_color(icon, color);
-  d->set_component_font_color(label, slot.state < 0 ? COLOR_UNAVAILABLE : COLOR_LABEL);
+  d->set_component_font_color(label, slot.state < 0 ? COLOR_UNAVAILABLE : state().theme.color[THEME_MUTED]);
+}
+
+// Paint the page's background and every component on it in the theme's colours.
+inline void apply_theme(Nextion *d, uint8_t page) {
+  const auto &t = state().theme;
+  if (page < sizeof(PAGE_NAMES) / sizeof(PAGE_NAMES[0])) {
+    char cmd[40];
+    snprintf(cmd, sizeof(cmd), "%s.bco=%u", PAGE_NAMES[page], t.color[THEME_BG]);
+    d->send_command(cmd);
+  }
+  for (const auto &c : THEMED_COMPONENTS) {
+    if (c.page != page) continue;
+    d->set_component_background_color(c.name, t.color[c.bg]);
+    if (c.fg != THEME_NONE) d->set_component_font_color(c.name, t.color[c.fg]);
+    if (c.pressed) {
+      d->set_component_pressed_background_color(c.name, t.color[THEME_TILE_PRESSED]);
+      if (c.fg != THEME_NONE) d->set_component_pressed_font_color(c.name, t.color[c.fg]);
+    }
+  }
+}
+
+// A number with the configured decimal separator, e.g. 21,5
+inline std::string format_number(float value, int decimals) {
+  char buf[24];
+  snprintf(buf, sizeof(buf), "%.*f", std::max(0, std::min(decimals, 3)), value);
+  std::string out(buf);
+  const auto &sep = state().settings.decimal_separator;
+  auto pos = out.find('.');
+  if (pos != std::string::npos && sep != ".") out.replace(pos, 1, sep);
+  return out;
 }
 
 // Day and month names for %A %a %B %b, since the ESP has only the C locale.
@@ -133,14 +174,15 @@ inline void draw_temp_in(Nextion *d) {
   if (!s.temp_in.empty()) {
     d->set_component_text("t_temp_in", s.temp_in.c_str());
   } else if (!std::isnan(s.own_temp)) {
-    char buf[16];
-    snprintf(buf, sizeof(buf), "%.1f°C", s.own_temp);
-    d->set_component_text("t_temp_in", buf);
+    const auto &st = s.settings;
+    std::string txt = format_number(s.own_temp, st.temp_decimals) + (st.unit_space ? " " : "") + st.temp_unit;
+    d->set_component_text("t_temp_in", txt.c_str());
   }
 }
 
 inline void draw_home(Nextion *d, esphome::ESPTime now) {
   auto &s = state();
+  apply_theme(d, PAGE_HOME);
   draw_clock(d, now);
   d->set_component_text("t_temp_out", s.temp_out.c_str());
   d->set_component_text("t_status", s.status.c_str());
@@ -154,6 +196,7 @@ inline void draw_grid(Nextion *d) {
   auto &s = state();
   if (s.grid_shown < 1 || s.grid_shown > s.grid_count) s.grid_shown = 1;
   const int p = s.grid_shown;
+  apply_theme(d, PAGE_GRID);
   d->set_component_text("t_title", s.grid_title[p - 1].c_str());
   char idx[8];
   snprintf(idx, sizeof(idx), "%d/%d", p, s.grid_count);
