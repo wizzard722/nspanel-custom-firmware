@@ -1,0 +1,68 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  esphome:
+    name: Compile ESPHome firmware
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ESPHome
+        run: pip install esphome==2026.11.2
+      - name: Check generated IDs are up to date
+        run: |
+          python3 tools/gen_pages.py
+          git diff --exit-code -- esphome/nspanel_custom_ids.h hmi/src/nspanel_custom/pages
+      - name: Compile
+        run: |
+          mkdir -p build
+          cp esphome/* build/
+          sed 's|github://wizzard722/nspanel-custom-firmware/esphome/nspanel_custom.yaml@main|!include nspanel_custom.yaml|' \
+            examples/nspanel-woonkamer.yaml > build/ci.yaml
+          printf 'wifi_ssid: "ci"\nwifi_password: "cipassword"\nnspanel_woonkamer_api_key: "%s"\nota_password: "ci"\n' \
+            "$(head -c32 /dev/urandom | base64)" > build/secrets.yaml
+          esphome compile build/ci.yaml
+      - name: Compile with the Bluetooth proxy add-on
+        run: |
+          sed 's|nspanel: !include nspanel_custom.yaml|nspanel: !include nspanel_custom.yaml\n  bluetooth_proxy: !include addon_bluetooth_proxy.yaml|' \
+            build/ci.yaml > build/ci_ble.yaml
+          esphome compile build/ci_ble.yaml
+
+  tft:
+    name: Build TFT (nxwright)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install nxwright
+        run: pip install "git+https://github.com/nixiewright/nxwright@a392a62fc16d63975990988f9d68930ed75a1ecb"
+      - name: Compile TFT
+        run: nxwright compile hmi/src/nspanel_custom hmi/nspanel_custom.tft --download --overwrite --no-backup
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nspanel_custom.tft
+          path: hmi/nspanel_custom.tft
+      - name: Commit TFT to main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add hmi/nspanel_custom.tft
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "build: TFT from hmi/src [skip ci]"
+          git push

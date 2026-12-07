@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Generate the Nextion page files and the matching component-ID header.
+
+The layout lives here, in code, so that the HMI (hmi/src/nspanel_custom/pages/*.page.toml)
+and the firmware (esphome/nspanel_custom_ids.h) always agree on component IDs.
+
+Run from the repository root:  python3 tools/gen_pages.py
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PAGES_DIR = ROOT / "hmi" / "src" / "nspanel_custom" / "pages"
+HEADER = ROOT / "esphome" / "nspanel_custom_ids.h"
+
+# Colours (dark theme, amber accent)
+BG = "#0b1a2e"
+FG = "#ffffff"
+MUTED = "#9fb3c8"
+TILE = "#1c3a5e"
+TILE_PRESSED = "#2a5585"
+NAV = "#13263f"
+
+# NSPanel EU: 480x320, the right ~30 px sit behind the bezel, so keep x + w <= 450.
+SCREEN_W, SCREEN_H, USABLE_W = 480, 320, 450
+
+HOME_SLOTS = 4
+GRID_SLOTS = 6
+
+# MDI glyphs: codepoint = U+E000 + the icon's position in the NSPanel Easy icon table
+# (nspanel-easy-integration: custom_components/nspanel_easy/data/icon_names.txt).
+ICON_HOME = "\ue2db"           # mdi:home
+ICON_PREV = "\ue140"           # mdi:chevron-left
+ICON_NEXT = "\ue141"           # mdi:chevron-right
+ICON_GRID = "\ue56f"           # mdi:view-grid
+
+
+def toml_value(v: object) -> str:
+    if isinstance(v, str):
+        return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return str(v)
+
+
+class Page:
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.components: list[dict[str, object]] = []
+
+    def add(self, **attrs: object) -> int:
+        """Add a component and return its component ID (the page itself is 0)."""
+        x, w = attrs.get("x"), attrs.get("w")
+        if isinstance(x, int) and isinstance(w, int):
+            assert x + w <= USABLE_W, f"{self.name}.{attrs['name']} reaches past x={USABLE_W}"
+        self.components.append(attrs)
+        return len(self.components)
+
+    def toml(self) -> str:
+        lines = [
+            "[page]",
+            f'name = "{self.name}"',
+            'type = "page"',
+            "x = 0",
+            "y = 0",
+            f"w = {SCREEN_W}",
+            f"h = {SCREEN_H}",
+            "sta = 1",
+            f'bco = "{BG}"',
+            "",
+        ]
+        for comp in self.components:
+            lines.append("[[component]]")
+            lines += [f"{k} = {toml_value(v)}" for k, v in comp.items()]
+            lines.append("")
+        return "\n".join(lines)
+
+
+def text(name: str, x: int, y: int, w: int, h: int, font: str, color: str = FG, xcen: int = 0,
+         txt: str = "", maxl: int = 30, touch: bool = False, bco: str = BG, wrap: bool = False) -> dict[str, object]:
+    comp: dict[str, object] = {"name": name, "type": "text"}
+    if touch:
+        comp["sendkey"] = 3
+    comp.update(x=x, y=y, w=w, h=h, sta=1, font=font, bco=bco, pco=color, xcen=xcen, txt=txt, txt_maxl=maxl)
+    if wrap:
+        comp["isbr"] = 1
+        comp["ycen"] = 0
+    return comp
+
+
+def button(name: str, x: int, y: int, w: int, h: int, font: str, txt: str = "", maxl: int = 8,
+           bco: str = TILE, bco2: str = TILE_PRESSED, color: str = FG) -> dict[str, object]:
+    return {
+        "name": name, "type": "button", "sendkey": 3, "x": x, "y": y, "w": w, "h": h, "sta": 1, "style": 0,
+        "font": font, "bco": bco, "bco2": bco2, "pco": color, "pco2": color, "txt": txt, "txt_maxl": maxl,
+    }
+
+
+def slot(page: Page, prefix: str, n: int, x: int, y: int, w: int) -> tuple[int, int]:
+    """A slot is an icon button with a label under it; both report touches."""
+    icon_id = page.add(**button(f"{prefix}{n}i", x, y, w, 70, "Icons32", ""))
+    label_id = page.add(**text(f"{prefix}{n}l", x, y + 70, w, 38, "Sarasa16", MUTED, 1, "", 40,
+                               touch=True, bco=TILE))
+    return icon_id, label_id
+
+
+def build() -> tuple[list[Page], list[str]]:
+    defs: list[str] = []
+
+    # ---- page 0: home ----
+    home = Page("home")
+    home.add(**text("t_time", 10, 0, 230, 84, "Sarasa72", txt="00:00", maxl=8))
+    home.add(**text("t_date", 15, 84, 280, 30, "Sarasa22", MUTED, maxl=40))
+    home.add(**text("i_weather", 290, 8, 64, 64, "Icons48", FG, 1, "", 8))
+    home.add(**text("t_temp_out", 355, 12, 95, 32, "Sarasa26", FG, 2, "", 12))
+    home.add(**text("t_temp_in", 355, 48, 95, 32, "Sarasa26", MUTED, 2, "", 12))
+    home.add(**text("t_status", 15, 116, 435, 26, "Sarasa16", MUTED, maxl=60))
+    home_ids = [slot(home, "hs", n, 15 + (n - 1) * 108, 148, 100) for n in range(1, HOME_SLOTS + 1)]
+    more = home.add(**button("b_more", 339, 270, 100, 44, "Icons32", ICON_GRID, bco=NAV))
+
+    # ---- page 1: grid (one page, filled per grid page by the firmware) ----
+    grid = Page("grid")
+    grid.add(**text("t_title", 15, 4, 330, 36, "Sarasa26", maxl=40))
+    grid.add(**text("t_index", 350, 8, 95, 30, "Sarasa16", MUTED, 2, "", 8))
+    grid_ids = [slot(grid, "gs", n, 15 + ((n - 1) % 3) * 142, 44 + ((n - 1) // 3) * 114, 136)
+                for n in range(1, GRID_SLOTS + 1)]
+    g_home = grid.add(**button("b_home", 15, 274, 136, 44, "Icons32", ICON_HOME, bco=NAV))
+    g_prev = grid.add(**button("b_prev", 157, 274, 136, 44, "Icons32", ICON_PREV, bco=NAV))
+    g_next = grid.add(**button("b_next", 299, 274, 136, 44, "Icons32", ICON_NEXT, bco=NAV))
+
+    # ---- page 2: notification ----
+    notify = Page("notify")
+    notify.add(**text("t_ntitle", 15, 10, 435, 36, "Sarasa26", maxl=40))
+    notify.add(**text("t_ntext", 15, 52, 435, 200, "Sarasa22", MUTED, maxl=255, wrap=True))
+    n_ok = notify.add(**button("b_ok", 15, 262, 435, 50, "Sarasa22", "OK", 12, bco=NAV))
+
+    defs += [
+        "#pragma once",
+        "// Generated by tools/gen_pages.py - do not edit by hand.",
+        "#include <cstdint>",
+        "",
+        "namespace nspanel_custom {",
+        "",
+        "static const uint8_t PAGE_HOME = 0;",
+        "static const uint8_t PAGE_GRID = 1;",
+        "static const uint8_t PAGE_NOTIFY = 2;",
+        f"static const uint8_t HOME_SLOTS = {HOME_SLOTS};",
+        f"static const uint8_t GRID_SLOTS = {GRID_SLOTS};",
+        "",
+        "// Component IDs that report touches.",
+        f"static const uint8_t HOME_MORE = {more};",
+        f"static const uint8_t GRID_HOME = {g_home};",
+        f"static const uint8_t GRID_PREV = {g_prev};",
+        f"static const uint8_t GRID_NEXT = {g_next};",
+        f"static const uint8_t NOTIFY_OK = {n_ok};",
+        "",
+        "// Slot number (1-based) for a touched component ID, 0 if it is not a slot.",
+        "inline uint8_t home_slot_for(uint8_t component_id) {",
+    ]
+    for n, (a, b) in enumerate(home_ids, 1):
+        defs.append(f"  if (component_id == {a} || component_id == {b}) return {n};")
+    defs += ["  return 0;", "}", "", "inline uint8_t grid_slot_for(uint8_t component_id) {"]
+    for n, (a, b) in enumerate(grid_ids, 1):
+        defs.append(f"  if (component_id == {a} || component_id == {b}) return {n};")
+    defs += ["  return 0;", "}", "", "}  // namespace nspanel_custom", ""]
+
+    return [home, grid, notify], defs
+
+
+def main() -> None:
+    pages, header = build()
+    PAGES_DIR.mkdir(parents=True, exist_ok=True)
+    for page in pages:
+        (PAGES_DIR / f"{page.name}.page.toml").write_text(page.toml(), encoding="utf-8")
+    HEADER.write_text("\n".join(header), encoding="utf-8")
+    print(f"Wrote {len(pages)} pages and {HEADER.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,5 @@
+build/
+.esphome/
+secrets.yaml
+__pycache__/
+*.HMI.bak

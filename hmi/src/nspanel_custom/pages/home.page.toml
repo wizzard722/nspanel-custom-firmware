@@ -1,0 +1,253 @@
+[page]
+name = "home"
+type = "page"
+x = 0
+y = 0
+w = 480
+h = 320
+sta = 1
+bco = "#0b1a2e"
+
+[[component]]
+name = "t_time"
+type = "text"
+x = 10
+y = 0
+w = 230
+h = 84
+sta = 1
+font = "Sarasa72"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 0
+txt = "00:00"
+txt_maxl = 8
+
+[[component]]
+name = "t_date"
+type = "text"
+x = 15
+y = 84
+w = 280
+h = 30
+sta = 1
+font = "Sarasa22"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "i_weather"
+type = "text"
+x = 290
+y = 8
+w = 64
+h = 64
+sta = 1
+font = "Icons48"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 1
+txt = ""
+txt_maxl = 8
+
+[[component]]
+name = "t_temp_out"
+type = "text"
+x = 355
+y = 12
+w = 95
+h = 32
+sta = 1
+font = "Sarasa26"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "t_temp_in"
+type = "text"
+x = 355
+y = 48
+w = 95
+h = 32
+sta = 1
+font = "Sarasa26"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 2
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "t_status"
+type = "text"
+x = 15
+y = 116
+w = 435
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "hs1i"
+type = "button"
+sendkey = 3
+x = 15
+y = 148
+w = 100
+h = 70
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 8
+
+[[component]]
+name = "hs1l"
+type = "text"
+sendkey = 3
+x = 15
+y = 218
+w = 100
+h = 38
+sta = 1
+font = "Sarasa16"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 1
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "hs2i"
+type = "button"
+sendkey = 3
+x = 123
+y = 148
+w = 100
+h = 70
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 8
+
+[[component]]
+name = "hs2l"
+type = "text"
+sendkey = 3
+x = 123
+y = 218
+w = 100
+h = 38
+sta = 1
+font = "Sarasa16"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 1
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "hs3i"
+type = "button"
+sendkey = 3
+x = 231
+y = 148
+w = 100
+h = 70
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 8
+
+[[component]]
+name = "hs3l"
+type = "text"
+sendkey = 3
+x = 231
+y = 218
+w = 100
+h = 38
+sta = 1
+font = "Sarasa16"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 1
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "hs4i"
+type = "button"
+sendkey = 3
+x = 339
+y = 148
+w = 100
+h = 70
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 8
+
+[[component]]
+name = "hs4l"
+type = "text"
+sendkey = 3
+x = 339
+y = 218
+w = 100
+h = 38
+sta = 1
+font = "Sarasa16"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 1
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "b_more"
+type = "button"
+sendkey = 3
+x = 339
+y = 270
+w = 100
+h = 44
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#13263f"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 8

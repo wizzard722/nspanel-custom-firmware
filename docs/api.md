@@ -1,0 +1,88 @@
+# API contract, version 1
+
+How the NSPanel custom firmware and the Home Assistant integration
+([nspanel-easy-integration](https://github.com/wizzard722/nspanel-easy-integration)) talk to each other.
+ESPHome is the transport, as for NSPanel Easy: the panel fires Home Assistant events, and the integration calls
+the panel's ESPHome actions. There is no other connection.
+
+The panel only draws. What a slot shows and what a tap does is decided by the integration.
+
+## Screen model
+
+| Page | What it holds |
+| --- | --- |
+| `home` (0) | Clock, date, weather icon, outdoor and indoor temperature, a status line, **4 slots**, a button to the grid |
+| `grid` (1) | A title and **6 slots**, shown for grid page 1 to 4; buttons for home, previous and next |
+| `notify` (2) | A notification with a title, text and OK |
+
+A **slot** is a tile with an icon and a label. The firmware keeps every slot in memory (4 on home, 4 x 6 on the
+grid) and draws the ones on the page that is shown. A slot with an empty icon and label is hidden.
+
+Slot addresses: `page` 0 = home (slots 1-4), `page` 1-4 = grid page 1-4 (slots 1-6).
+
+Icons are MDI glyphs from the NSPanel Easy icon font: the integration sends the glyph itself, codepoint
+U+E000 + the icon's position in `data/icon_names.txt`. Colours are RGB565 numbers, as in NSPanel Easy.
+
+## Events: panel to Home Assistant
+
+Every event is `esphome.nspanel_custom` with these fields, plus the fields of its `type`:
+
+| Field | Value |
+| --- | --- |
+| `device_name` | The ESPHome node name, e.g. `nspanel-woonkamer` |
+| `type` | See below |
+| `api_version` | `"1"` |
+| `firmware_version` | e.g. `"0.1.0"` |
+
+| `type` | Extra fields | When |
+| --- | --- | --- |
+| `boot` | none | The panel and its display have started. The integration sends the whole configuration. |
+| `config_request` | none | The panel has no configuration: 20 s after `boot` without `config_done`, or after a `resync`. |
+| `tap` | `page` (0-4), `slot` (1-6), `action` (`short` or `long`, long = held 0.8 s or more) | A slot is tapped. |
+| `hw_button` | `button` (`left` or `right`), `action` (`short` or `long`) | A hardware button is pressed. Sent always, also when the button switches its relay itself. |
+| `page` | `page` (0-4, grid pages as 1-4; 9 = notification) | The page shown changes. |
+| `notify_closed` | `reason` (`ok`, `timeout` or `cleared`), `notify_id` | The notification page closes. |
+
+## Actions: Home Assistant to panel
+
+Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.nspanel_woonkamer_slot`.
+
+| Action | Fields | What it does |
+| --- | --- | --- |
+| `slot` | `page` int, `slot` int, `icon` string, `label` string, `state` int, `color_on` int, `color_off` int | Sets one slot. `state`: 1 on, 0 off, -1 unavailable (dimmed). The icon has `color_on` when on, else `color_off`. |
+| `slot_state` | `page` int, `slot` int, `state` int | Changes only the state of a slot, for state changes of its entity. |
+| `grid_page` | `page` int (1-4), `title` string | Sets a grid page's title. |
+| `grid_pages` | `count` int (0-4) | How many grid pages are used. 0 hides the grid button on home. |
+| `home_text` | `field` string, `value` string | `field`: `temp_out`, `temp_in`, `status` or `weather_icon` (a glyph). An empty `temp_in` shows the panel's own sensor. |
+| `settings` | `time_format` string, `date_format` string, `language` string, `sleep_s` int, `brightness` int, `relay1_local` bool, `relay2_local` bool, `home_after_s` int | `strftime` formats; `language` `nl` or `en` for day and month names (`%A %a %B %b`); `sleep_s` 0 = screen never off; `brightness` 1-100; `relayN_local`: the hardware button switches its relay itself; `home_after_s`: back from the grid to home after this many seconds without a touch (0 = never). |
+| `config_done` | `version` string | The integration has sent everything. The panel stops asking and remembers `version` (in `text_sensor` "Config version"). |
+| `notify` | `title` string, `message` string, `timeout_s` int, `level` string, `notify_id` string, `beep` bool | Shows the notification page. `level`: `info`, `warning` (amber title) or `alarm` (red title); with `beep` each level has its own sound. `notify_id` comes back in `notify_closed`, so the integration knows which message was confirmed. It closes by itself after `timeout_s` seconds (0 = stays until OK or `notify_clear`), and the panel goes back to the page it came from. A new message replaces the one shown and starts its own time. The screen wakes up for it. |
+| `notify_clear` | none | Closes the notification page. |
+| `show_page` | `page` int (0 = home, 1-4 = grid page) | Goes to a page. |
+| `upload_tft` | `url` string | Puts a new TFT file on the display; an empty `url` uses the panel's `tft_url`. The panel restarts the display afterwards and fires `boot` again. |
+| `resync` | none | Forgets the configuration and fires `config_request`. |
+| `wake` | none | Wakes the screen, e.g. on motion in the room. |
+| `beep` | `melody` string (RTTTL) | Plays an RTTTL melody on the buzzer. |
+
+Event fields arrive in Home Assistant as strings (ESPHome sends them so): `page` "2", not 2.
+
+## Updates (OTA)
+
+The integration updates panels one by one or all at once, in two parts:
+
+- **Firmware:** through the ESPHome dashboard, as the integration already does for NSPanel Easy (build, then install over the air).
+- **Display (TFT):** with the `upload_tft` action. Upload the TFT after the firmware, one panel at a time: an
+  upload takes a few minutes and the display is blank meanwhile.
+
+## Order at start
+
+1. The panel starts and fires `boot`.
+2. The integration sends `settings`, `grid_pages`, `grid_page` per page, `slot` per slot, `home_text`, then `config_done`.
+3. Without `config_done` within 20 s the panel fires `config_request`, and does that again every 60 s.
+
+A changed profile only needs the changed actions and a new `config_done`.
+
+## Versions
+
+`api_version` goes up by one for a change that breaks the integration. Adding an action or an event field does
+not count as one. The integration refuses a panel whose `api_version` it does not know, and says so in Repairs.

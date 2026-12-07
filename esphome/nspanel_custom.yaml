@@ -1,0 +1,623 @@
+# NSPanel custom firmware - Sonoff NSPanel EU
+# The panel only draws; what it shows comes from the Home Assistant integration (see docs/api.md).
+# Pins from NSPanel Easy (MIT, github.com/edwardtfn/NSPanel-Easy).
+#
+# Use it from your own device YAML:
+#
+#   substitutions:
+#     name: nspanel-woonkamer
+#     friendly_name: NSPanel woonkamer
+#   packages:
+#     nspanel: github://wizzard722/nspanel-custom-firmware/esphome/nspanel_custom.yaml@main
+
+substitutions:
+  name: nspanel
+  friendly_name: NSPanel
+  tft_url: "https://raw.githubusercontent.com/wizzard722/nspanel-custom-firmware/main/hmi/nspanel_custom.tft"
+  long_press_ms: "800"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  comment: NSPanel custom firmware
+  project:
+    name: wizzard722.nspanel-custom-firmware
+    version: "0.1.0"
+  includes:
+    - nspanel_custom_ids.h
+    - nspanel_custom.h
+  on_boot:
+    priority: 200
+    then:
+      - switch.turn_on: screen_power
+
+esp32:
+  board: esp32dev
+  flash_size: 4MB  # the NSPanel's whole flash
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      # The NSPanel's 4 MB PSRAM sits on non-standard pins (as in NSPanel Easy)
+      CONFIG_D0WD_PSRAM_CLK_IO: "5"
+      CONFIG_D0WD_PSRAM_CS_IO: "18"
+      # Put large allocations, Wi-Fi and network buffers in PSRAM, keep internal RAM free
+      CONFIG_SPIRAM_USE_MALLOC: y
+      CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL: "1024"
+      CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: y
+
+psram:
+  ignore_not_found: false  # the NSPanel always has it: fail loudly if it is not found
+
+debug:
+  update_interval: 60s
+
+logger:
+  baud_rate: 0  # keep UART0 free
+
+api:
+  actions:
+    - action: slot
+      variables:
+        page: int
+        slot: int
+        icon: string
+        label: string
+        state: int
+        color_on: int
+        color_off: int
+      then:
+        - lambda: |-
+            auto *s = nspanel_custom::slot_at(page, slot);
+            if (s == nullptr) { ESP_LOGW("nspanel", "slot: no slot %d on page %d", slot, page); return; }
+            s->icon = icon;
+            s->label = label;
+            s->state = state < 0 ? -1 : (state > 0 ? 1 : 0);
+            s->color_on = color_on;
+            s->color_off = color_off;
+            if (nspanel_custom::slot_visible(page, slot))
+              nspanel_custom::draw_slot(id(disp1), page == 0 ? "hs" : "gs", slot, *s);
+
+    - action: slot_state
+      variables:
+        page: int
+        slot: int
+        state: int
+      then:
+        - lambda: |-
+            auto *s = nspanel_custom::slot_at(page, slot);
+            if (s == nullptr) return;
+            s->state = state < 0 ? -1 : (state > 0 ? 1 : 0);
+            if (nspanel_custom::slot_visible(page, slot))
+              nspanel_custom::draw_slot(id(disp1), page == 0 ? "hs" : "gs", slot, *s);
+
+    - action: grid_page
+      variables:
+        page: int
+        title: string
+      then:
+        - lambda: |-
+            if (page < 1 || page > nspanel_custom::MAX_GRID_PAGES) return;
+            nspanel_custom::state().grid_title[page - 1] = title;
+            if (nspanel_custom::slot_visible(page, 1)) id(disp1).set_component_text("t_title", title.c_str());
+
+    - action: grid_pages
+      variables:
+        count: int
+      then:
+        - lambda: |-
+            auto &s = nspanel_custom::state();
+            s.grid_count = std::max(0, std::min(count, (int) nspanel_custom::MAX_GRID_PAGES));
+            if (s.display_page == nspanel_custom::PAGE_HOME) {
+              if (s.grid_count > 0) id(disp1).show_component("b_more"); else id(disp1).hide_component("b_more");
+            } else if (s.display_page == nspanel_custom::PAGE_GRID) {
+              if (s.grid_count == 0) id(disp1).goto_page("home"); else nspanel_custom::draw_grid(id(disp1));
+            }
+
+    - action: home_text
+      variables:
+        field: string
+        value: string
+      then:
+        - lambda: |-
+            auto &s = nspanel_custom::state();
+            const bool shown = s.display_page == nspanel_custom::PAGE_HOME;
+            if (field == "temp_out") { s.temp_out = value; if (shown) id(disp1).set_component_text("t_temp_out", value.c_str()); }
+            else if (field == "temp_in") { s.temp_in = value; nspanel_custom::draw_temp_in(id(disp1)); }
+            else if (field == "status") { s.status = value; if (shown) id(disp1).set_component_text("t_status", value.c_str()); }
+            else if (field == "weather_icon") { s.weather_icon = value; if (shown) id(disp1).set_component_text("i_weather", value.c_str()); }
+            else ESP_LOGW("nspanel", "home_text: unknown field %s", field.c_str());
+
+    - action: settings
+      variables:
+        time_format: string
+        date_format: string
+        language: string
+        sleep_s: int
+        brightness: int
+        relay1_local: bool
+        relay2_local: bool
+        home_after_s: int
+      then:
+        - lambda: |-
+            auto &st = nspanel_custom::state().settings;
+            st.home_after_s = std::max(0, home_after_s);
+            if (!time_format.empty()) st.time_format = time_format;
+            if (!date_format.empty()) st.date_format = date_format;
+            st.language = language == "en" ? "en" : "nl";
+            st.relay1_local = relay1_local;
+            st.relay2_local = relay2_local;
+            id(disp1).set_touch_sleep_timeout(std::max(0, sleep_s));
+            id(disp1).set_backlight_brightness(std::max(1, std::min(brightness, 100)) / 100.0f);
+            nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
+
+    - action: config_done
+      variables:
+        version: string
+      then:
+        - lambda: |-
+            nspanel_custom::state().config_done = true;
+            id(config_version).publish_state(version);
+        - script.stop: ask_config
+        - script.execute: redraw
+
+    - action: notify
+      variables:
+        title: string
+        message: string
+        timeout_s: int
+        level: string
+        notify_id: string
+        beep: bool
+      then:
+        - script.stop: notify_timeout
+        - lambda: |-
+            auto &s = nspanel_custom::state();
+            s.notify_id = notify_id;
+            if (!s.notify_shown) {
+              s.page_before_notify = s.display_page;
+              s.notify_shown = true;
+            }
+            id(disp1).goto_page("notify");
+            id(disp1).set_component_text("t_ntitle", title.c_str());
+            id(disp1).set_component_text("t_ntext", message.c_str());
+            id(disp1).send_command("sleep=0");  // wake the screen
+            const uint16_t color = level == "alarm" ? 0xF800 : (level == "warning" ? 0xFD20 : 0xFFFF);
+            id(disp1).set_component_font_color("t_ntitle", color);
+            if (beep) {
+              if (level == "alarm") id(buzzer).play("alarm:d=8,o=6,b=200:c,p,c,p,c,p,c,p,c,p,c");
+              else if (level == "warning") id(buzzer).play("warn:d=8,o=6,b=180:e,c,e,c");
+              else id(buzzer).play("info:d=8,o=6,b=180:c,e");
+            }
+        - if:
+            condition:
+              lambda: return timeout_s > 0;
+            then:
+              - script.execute:
+                  id: notify_timeout
+                  seconds: !lambda return timeout_s;
+
+    - action: notify_clear
+      then:
+        - script.execute:
+            id: notify_close
+            reason: cleared
+
+    - action: show_page
+      variables:
+        page: int
+      then:
+        - lambda: |-
+            auto &s = nspanel_custom::state();
+            if (page >= 1 && page <= s.grid_count) {
+              s.grid_shown = page;
+              if (s.display_page == nspanel_custom::PAGE_GRID) nspanel_custom::draw_grid(id(disp1));
+              else id(disp1).goto_page("grid");
+            } else {
+              id(disp1).goto_page("home");
+            }
+
+    - action: wake
+      then:
+        - lambda: id(disp1).send_command("sleep=0");
+
+    - action: beep
+      variables:
+        melody: string
+      then:
+        - lambda: id(buzzer).play(melody);
+
+    - action: upload_tft
+      variables:
+        url: string
+      then:
+        - script.execute: before_tft_upload
+        - script.wait: before_tft_upload
+        - lambda: |-
+            if (!url.empty()) id(disp1).set_tft_url(url);
+            id(disp1).upload_tft();
+
+    - action: resync
+      then:
+        - lambda: nspanel_custom::state().config_done = false;
+        - script.execute: ask_config
+
+ota:
+  - platform: esphome
+
+wifi:
+  ap: {}
+
+captive_portal:
+
+time:
+  - platform: homeassistant
+    id: ha_time
+    on_time:
+      - seconds: 0
+        then:
+          - lambda: nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
+    on_time_sync:
+      then:
+        - lambda: nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
+
+globals:
+  - id: touch_started_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: touch_component
+    type: uint8_t
+    initial_value: "0"
+
+script:
+  # ---- events to Home Assistant (esphome.nspanel_custom) ----
+  - id: ev_simple
+    parameters:
+      type: string
+    then:
+      - homeassistant.event:
+          event: esphome.nspanel_custom
+          data:
+            device_name: ${name}
+            type: !lambda return type;
+            api_version: !lambda return nspanel_custom::API_VERSION;
+            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+
+  - id: ev_tap
+    mode: queued
+    parameters:
+      page: int
+      slot: int
+      action: string
+    then:
+      - homeassistant.event:
+          event: esphome.nspanel_custom
+          data:
+            device_name: ${name}
+            type: tap
+            api_version: !lambda return nspanel_custom::API_VERSION;
+            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+            page: !lambda return to_string(page);
+            slot: !lambda return to_string(slot);
+            action: !lambda return action;
+
+  - id: ev_hw_button
+    mode: queued
+    parameters:
+      button: string
+      action: string
+    then:
+      - homeassistant.event:
+          event: esphome.nspanel_custom
+          data:
+            device_name: ${name}
+            type: hw_button
+            api_version: !lambda return nspanel_custom::API_VERSION;
+            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+            button: !lambda return button;
+            action: !lambda return action;
+
+  - id: ev_page
+    mode: queued
+    parameters:
+      page: int
+    then:
+      - homeassistant.event:
+          event: esphome.nspanel_custom
+          data:
+            device_name: ${name}
+            type: page
+            api_version: !lambda return nspanel_custom::API_VERSION;
+            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+            page: !lambda return to_string(page);
+
+  - id: ev_notify_closed
+    mode: queued
+    parameters:
+      reason: string
+    then:
+      - homeassistant.event:
+          event: esphome.nspanel_custom
+          data:
+            device_name: ${name}
+            type: notify_closed
+            api_version: !lambda return nspanel_custom::API_VERSION;
+            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+            reason: !lambda return reason;
+            notify_id: !lambda return nspanel_custom::state().notify_id;
+
+  # ---- configuration from the integration ----
+  - id: ask_config  # config_request 20 s after boot, then every 60 s, until config_done
+    mode: restart
+    then:
+      - delay: 20s
+      - while:
+          condition:
+            lambda: return !nspanel_custom::state().config_done;
+          then:
+            - script.execute:
+                id: ev_simple
+                type: config_request
+            - delay: 60s
+
+  - id: before_tft_upload  # add-ons extend this to free the radio and memory before a TFT upload
+    then:
+      - logger.log: "Starting TFT upload"
+
+  # ---- drawing ----
+  - id: redraw
+    then:
+      - lambda: |-
+          auto &s = nspanel_custom::state();
+          if (s.display_page == nspanel_custom::PAGE_HOME) nspanel_custom::draw_home(id(disp1), id(ha_time).now());
+          else if (s.display_page == nspanel_custom::PAGE_GRID) nspanel_custom::draw_grid(id(disp1));
+
+  - id: idle_home  # back to home after home_after_s without a touch
+    mode: restart
+    then:
+      - delay: !lambda return nspanel_custom::state().settings.home_after_s * 1000;
+      - lambda: |-
+          auto &s = nspanel_custom::state();
+          if (s.settings.home_after_s > 0 && s.display_page == nspanel_custom::PAGE_GRID) id(disp1).goto_page("home");
+
+  # ---- notifications ----
+  - id: notify_timeout
+    mode: restart
+    parameters:
+      seconds: int
+    then:
+      - delay: !lambda return seconds * 1000;
+      - script.execute:
+          id: notify_close
+          reason: timeout
+
+  - id: notify_close
+    parameters:
+      reason: string
+    then:
+      - lambda: |-
+          auto &s = nspanel_custom::state();
+          if (!s.notify_shown) return;
+          s.notify_shown = false;
+          id(notify_timeout).stop();
+          id(disp1).goto_page(s.page_before_notify == nspanel_custom::PAGE_GRID ? "grid" : "home");
+          id(ev_notify_closed).execute(reason);
+
+# ---------------- Display (Nextion) ----------------
+uart:
+  - id: tf_uart
+    tx_pin: 16
+    rx_pin: 17
+    baud_rate: 115200
+
+display:
+  - platform: nextion
+    id: disp1
+    uart_id: tf_uart
+    tft_url: ${tft_url}
+    exit_reparse_on_start: true  # needed to leave the Sonoff display software
+    touch_sleep_timeout: 60
+    auto_wake_on_touch: true
+    update_interval: never
+    on_setup:
+      then:
+        - lambda: |-
+            nspanel_custom::state().display_page = nspanel_custom::PAGE_HOME;
+            nspanel_custom::draw_home(id(disp1), id(ha_time).now());
+        - script.execute:
+            id: ev_simple
+            type: boot
+        - script.execute: ask_config
+    on_page:
+      then:
+        - lambda: |-
+            auto &s = nspanel_custom::state();
+            s.display_page = x;
+            if (x == nspanel_custom::PAGE_HOME) nspanel_custom::draw_home(id(disp1), id(ha_time).now());
+            else if (x == nspanel_custom::PAGE_GRID) nspanel_custom::draw_grid(id(disp1));
+            id(ev_page).execute(nspanel_custom::event_page());
+    on_touch:
+      then:
+        - lambda: |-
+            namespace nc = nspanel_custom;
+            auto &s = nc::state();
+            if (touch_event) {  // pressed
+              id(idle_home).execute();
+              id(touch_started_ms) = millis();
+              id(touch_component) = component_id;
+              return;
+            }
+            if (component_id != id(touch_component)) return;  // released somewhere else
+            const bool long_press = millis() - id(touch_started_ms) >= ${long_press_ms};
+            const std::string action = long_press ? "long" : "short";
+
+            if (page_id == nc::PAGE_HOME) {
+              if (component_id == nc::HOME_MORE) {
+                if (s.grid_count > 0) { s.grid_shown = 1; id(disp1).goto_page("grid"); }
+                return;
+              }
+              uint8_t slot = nc::home_slot_for(component_id);
+              if (slot > 0 && !s.home[slot - 1].empty()) id(ev_tap).execute(0, slot, action);
+            } else if (page_id == nc::PAGE_GRID) {
+              if (component_id == nc::GRID_HOME) { id(disp1).goto_page("home"); return; }
+              if (component_id == nc::GRID_PREV || component_id == nc::GRID_NEXT) {
+                if (s.grid_count < 2) return;
+                int p = s.grid_shown + (component_id == nc::GRID_NEXT ? 1 : -1);
+                if (p < 1) p = s.grid_count;
+                if (p > s.grid_count) p = 1;
+                s.grid_shown = p;
+                nc::draw_grid(id(disp1));
+                id(ev_page).execute(p);
+                return;
+              }
+              uint8_t slot = nc::grid_slot_for(component_id);
+              if (slot > 0 && !s.grid[s.grid_shown - 1][slot - 1].empty())
+                id(ev_tap).execute(s.grid_shown, slot, action);
+            } else if (page_id == nc::PAGE_NOTIFY && component_id == nc::NOTIFY_OK) {
+              id(notify_close).execute("ok");
+            }
+
+# ---------------- Entities ----------------
+switch:
+  - platform: gpio
+    id: screen_power
+    name: Display power
+    pin:
+      number: 4
+      inverted: true
+    restore_mode: ALWAYS_ON
+    internal: true
+  - platform: gpio
+    id: relay1
+    name: Relay 1
+    pin: 22
+    restore_mode: RESTORE_DEFAULT_OFF
+  - platform: gpio
+    id: relay2
+    name: Relay 2
+    pin: 19
+    restore_mode: RESTORE_DEFAULT_OFF
+
+text_sensor:
+  - platform: template
+    id: config_version
+    name: Config version
+    entity_category: diagnostic
+  - platform: template
+    name: API version
+    entity_category: diagnostic
+    lambda: return std::string(nspanel_custom::API_VERSION);
+    update_interval: never
+
+button:
+  - platform: template
+    name: Upload TFT
+    entity_category: config
+    on_press:
+      - script.execute: before_tft_upload
+      - script.wait: before_tft_upload
+      - lambda: id(disp1).upload_tft();
+  - platform: restart
+    name: Restart
+
+binary_sensor:
+  - platform: gpio
+    name: Left button
+    pin:
+      number: 14
+      inverted: true
+    on_click:
+      - min_length: 20ms
+        max_length: ${long_press_ms}ms
+        then:
+          - if:
+              condition:
+                lambda: return nspanel_custom::state().settings.relay1_local;
+              then:
+                - switch.toggle: relay1
+          - script.execute:
+              id: ev_hw_button
+              button: left
+              action: short
+      - min_length: ${long_press_ms}ms
+        max_length: 10s
+        then:
+          - script.execute:
+              id: ev_hw_button
+              button: left
+              action: long
+  - platform: gpio
+    name: Right button
+    pin:
+      number: 27
+      inverted: true
+    on_click:
+      - min_length: 20ms
+        max_length: ${long_press_ms}ms
+        then:
+          - if:
+              condition:
+                lambda: return nspanel_custom::state().settings.relay2_local;
+              then:
+                - switch.toggle: relay2
+          - script.execute:
+              id: ev_hw_button
+              button: right
+              action: short
+      - min_length: ${long_press_ms}ms
+        max_length: 10s
+        then:
+          - script.execute:
+              id: ev_hw_button
+              button: right
+              action: long
+
+sensor:
+  - platform: debug
+    free:
+      name: Heap free
+      entity_category: diagnostic
+    block:
+      name: Heap max block
+      entity_category: diagnostic
+    psram:
+      name: PSRAM free
+      entity_category: diagnostic
+  - platform: adc
+    id: ntc_source
+    pin: 38
+    attenuation: 12db
+    samples: 16
+    update_interval: 10s
+    internal: true
+  - platform: resistance
+    id: ntc_resistance
+    sensor: ntc_source
+    configuration: DOWNSTREAM
+    resistor: 11.2kOhm
+    internal: true
+  - platform: ntc
+    id: temp_nspanel
+    name: Temperature
+    sensor: ntc_resistance
+    calibration:
+      b_constant: 3950
+      reference_temperature: 25°C
+      reference_resistance: 10kOhm
+    filters:
+      - sliding_window_moving_average:
+          window_size: 6
+          send_every: 1
+      - delta: 0.1
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().own_temp = x;
+          nspanel_custom::draw_temp_in(id(disp1));
+
+output:
+  - platform: ledc
+    id: buzzer_out
+    pin: 21
+
+rtttl:
+  id: buzzer
+  output: buzzer_out

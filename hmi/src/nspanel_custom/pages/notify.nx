@@ -1,0 +1,4 @@
+// All logic lives in the firmware. The display only reports touches (sendkey = 3)
+// and its current page.
+on notify.load:
+  sendme

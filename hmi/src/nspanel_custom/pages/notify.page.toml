@@ -1,0 +1,59 @@
+[page]
+name = "notify"
+type = "page"
+x = 0
+y = 0
+w = 480
+h = 320
+sta = 1
+bco = "#0b1a2e"
+
+[[component]]
+name = "t_ntitle"
+type = "text"
+x = 15
+y = 10
+w = 435
+h = 36
+sta = 1
+font = "Sarasa26"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "t_ntext"
+type = "text"
+x = 15
+y = 52
+w = 435
+h = 200
+sta = 1
+font = "Sarasa22"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 255
+isbr = 1
+ycen = 0
+
+[[component]]
+name = "b_ok"
+type = "button"
+sendkey = 3
+x = 15
+y = 262
+w = 435
+h = 50
+sta = 1
+style = 0
+font = "Sarasa22"
+bco = "#13263f"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = "OK"
+txt_maxl = 12
