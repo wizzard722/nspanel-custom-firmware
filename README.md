@@ -15,6 +15,7 @@ see [docs/api.md](docs/api.md). What is done and what follows: [docs/plan.md](do
 | `esphome/nspanel_custom.yaml` | The firmware, as an ESPHome package |
 | `esphome/nspanel_custom.h` | Slot memory and drawing |
 | `esphome/nspanel_custom_ids.h` | Component IDs of the display, generated |
+| `esphome/addon_encryption.yaml` | Encrypted connection (on in the example, remove to switch off) |
 | `esphome/addon_bluetooth_proxy.yaml` | Optional Bluetooth proxy |
 | `hmi/src/nspanel_custom/` | The display, as text in the [nxwright](https://github.com/nixiewright/nxwright) format |
 | `hmi/nspanel_custom.tft` | The built display file, made by CI on every push to `main` |
@@ -36,7 +37,8 @@ see [docs/api.md](docs/api.md). What is done and what follows: [docs/plan.md](do
    (3.3 V serial adapter, GPIO0 to GND at power-on). After that, updates go over the air.
 3. In Home Assistant press **Upload TFT** on the panel's device page. If the first upload from the Sonoff screen
    fails, first upload NSPanel Easy's small `nspanel_blank.tft` (set its URL in `tft_url`), then this one.
-4. Add the Bluetooth proxy if you want it, as shown at the top of `esphome/addon_bluetooth_proxy.yaml`.
+4. Encryption is on in the example (`addon_encryption.yaml`); remove that line to switch it off. Uncomment the
+   Bluetooth proxy line to switch that on.
 
 ## Changing the display
 

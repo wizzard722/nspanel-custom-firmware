@@ -24,20 +24,19 @@ jobs:
         run: |
           python3 tools/gen_pages.py
           git diff --exit-code -- esphome/nspanel_custom_ids.h hmi/src/nspanel_custom/pages
-      - name: Compile
+      - name: Compile (encryption on, Bluetooth proxy on)
         run: |
           mkdir -p build
           cp esphome/* build/
-          sed 's|github://wizzard722/nspanel-custom-firmware/esphome/nspanel_custom.yaml@main|!include nspanel_custom.yaml|' \
-            examples/nspanel-woonkamer.yaml > build/ci.yaml
-          printf 'wifi_ssid: "ci"\nwifi_password: "cipassword"\nnspanel_woonkamer_api_key: "%s"\nota_password: "ci"\n' \
+          sed -e 's|github://wizzard722/nspanel-custom-firmware/esphome/\([a-z_]*\.yaml\)@main|!include \1|' \
+              -e 's|# bluetooth_proxy:|bluetooth_proxy:|' examples/nspanel-woonkamer.yaml > build/full.yaml
+          printf 'wifi_ssid: "ci"\nwifi_password: "cipassword"\nnspanel_woonkamer_api_key: "%s"\n' \
             "$(head -c32 /dev/urandom | base64)" > build/secrets.yaml
-          esphome compile build/ci.yaml
-      - name: Compile with the Bluetooth proxy add-on
+          esphome compile build/full.yaml
+      - name: Compile (no add-ons)
         run: |
-          sed 's|nspanel: !include nspanel_custom.yaml|nspanel: !include nspanel_custom.yaml\n  bluetooth_proxy: !include addon_bluetooth_proxy.yaml|' \
-            build/ci.yaml > build/ci_ble.yaml
-          esphome compile build/ci_ble.yaml
+          grep -v -e "encryption:" -e "bluetooth_proxy:" -e "api_encryption_key:" build/full.yaml > build/plain.yaml
+          esphome compile build/plain.yaml
 
   tft:
     name: Build TFT (nxwright)

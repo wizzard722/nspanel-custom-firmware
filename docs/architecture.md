@@ -25,7 +25,7 @@ The NSPanel custom firmware draws what the
 | Generated IDs | `esphome/nspanel_custom_ids.h` | Component IDs, slot lookups, theme table |
 | Display source | `hmi/src/nspanel_custom/` | Pages in nxwright format, fonts |
 | Layout | `tools/gen_pages.py` | The one source of the pages and the IDs |
-| Add-ons | `esphome/addon_*.yaml` | Optional packages (Bluetooth proxy) |
+| Add-ons | `esphome/addon_*.yaml` | Optional packages (encryption, Bluetooth proxy) |
 | Contract | `docs/api.md` | Events and actions, API version |
 
 ## Principles
@@ -54,7 +54,9 @@ The NSPanel custom firmware draws what the
     ([ADR 0014](adr/0014-tft-upload.md), [ADR 0015](adr/0015-ota-per-panel-or-all.md))
 12. **Be a good neighbour.** Keep the actions other tools already use (NSPanel Easy's notifications), credit what
     we reuse. ([ADR 0009](adr/0009-easy-compatible-notifications.md), [ADR 0018](adr/0018-mit-license.md))
-13. **English everywhere in the repositories.** Other languages are a display setting.
+13. **Secure by default, switchable.** The connection to Home Assistant is encrypted unless the user takes the
+    add-on out. ([ADR 0020](adr/0020-encryption-optional.md))
+14. **English everywhere in the repositories.** Other languages are a display setting.
     ([ADR 0016](adr/0016-english.md))
 
 ## Decisions

@@ -1,0 +1,15 @@
+# Optional add-on (recommended): encrypted connection to Home Assistant. ESPHome uses the same key to
+# secure OTA updates, so no separate OTA password is needed.
+# Add it to your device YAML next to the main package, with the key in your secrets:
+#
+#   substitutions:
+#     api_encryption_key: !secret nspanel_woonkamer_api_key   # 32 bytes, base64 (esphome.io/components/api)
+#   packages:
+#     nspanel: github://wizzard722/nspanel-custom-firmware/esphome/nspanel_custom.yaml@main
+#     encryption: github://wizzard722/nspanel-custom-firmware/esphome/addon_encryption.yaml@main
+#
+# Leave this package out to switch encryption off. Home Assistant then asks for no key.
+
+api:
+  encryption:
+    key: ${api_encryption_key}

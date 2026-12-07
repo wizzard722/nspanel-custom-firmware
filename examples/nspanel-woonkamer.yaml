@@ -2,17 +2,14 @@
 substitutions:
   name: nspanel-woonkamer
   friendly_name: NSPanel woonkamer
+  api_encryption_key: !secret nspanel_woonkamer_api_key
 
 packages:
   nspanel: github://wizzard722/nspanel-custom-firmware/esphome/nspanel_custom.yaml@main
-
-api:
-  encryption:
-    key: !secret nspanel_woonkamer_api_key
-
-ota:
-  - platform: esphome
-    password: !secret ota_password
+  # Encrypted connection (also secures OTA): remove this line to switch it off
+  encryption: github://wizzard722/nspanel-custom-firmware/esphome/addon_encryption.yaml@main
+  # Bluetooth proxy: add this line to switch it on
+  # bluetooth_proxy: github://wizzard722/nspanel-custom-firmware/esphome/addon_bluetooth_proxy.yaml@main
 
 wifi:
   ssid: !secret wifi_ssid
