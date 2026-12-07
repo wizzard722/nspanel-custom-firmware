@@ -4,7 +4,7 @@ Own ESPHome firmware and Nextion display for the **Sonoff NSPanel (EU)**, set up
 [nspanel-easy-integration](https://github.com/wizzard722/nspanel-easy-integration).
 
 The panel only draws. What it shows and what a tap does comes from the integration, through a small API:
-see [docs/api.md](docs/api.md). What is done and what follows: [docs/plan.md](docs/plan.md).
+see [docs/api.md](docs/api.md). What is done and what follows: [docs/plan.md](docs/plan.md). How it is built and why: [docs/architecture.md](docs/architecture.md) and [docs/adr/](docs/adr/README.md).
 
 > Status: 0.1, not yet tested on a panel.
 

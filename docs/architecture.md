@@ -1,0 +1,62 @@
+# Architecture
+
+The NSPanel custom firmware draws what the
+[nspanel-easy-integration](https://github.com/wizzard722/nspanel-easy-integration) tells it to draw.
+
+## Overview
+
+```
+ NSPanel (this firmware)                                  Home Assistant
+ ┌──────────────────────────────┐   event esphome.nspanel_custom    ┌──────────────────────────────┐
+ │ ESPHome: nextion, relays,     │ ─────────────────────────────▶  │ nspanel-easy-integration      │
+ │ buttons, NTC, buzzer, BLE     │   (boot, config_request, tap,   │  driver for this firmware      │
+ │ nspanel_custom.h: slot state, │    hw_button, page, notify_...) │  profiles, themes, NSPanels    │
+ │ drawing, themes               │                                  │  page, OTA                     │
+ │                               │ ◀─────────────────────────────  │                                │
+ │ Nextion display (TFT)         │   actions esphome.<node>_slot,  │ RoomControl (messages via      │
+ │  home, grid, notify           │   settings, theme, notify, ...  │  notification_show)            │
+ └──────────────────────────────┘                                  └──────────────────────────────┘
+```
+
+| Part | Where | Role |
+| --- | --- | --- |
+| ESPHome package | `esphome/nspanel_custom.yaml` | Hardware, API actions, events, touch handling |
+| State and drawing | `esphome/nspanel_custom.h` | Slots, settings, theme; draws a page from state |
+| Generated IDs | `esphome/nspanel_custom_ids.h` | Component IDs, slot lookups, theme table |
+| Display source | `hmi/src/nspanel_custom/` | Pages in nxwright format, fonts |
+| Layout | `tools/gen_pages.py` | The one source of the pages and the IDs |
+| Add-ons | `esphome/addon_*.yaml` | Optional packages (Bluetooth proxy) |
+| Contract | `docs/api.md` | Events and actions, API version |
+
+## Principles
+
+1. **The panel draws, the integration decides.** The firmware holds no Home Assistant entity IDs and no
+   behaviour per entity. It shows slots and reports taps. ([ADR 0005](adr/0005-panel-only-draws.md))
+2. **The contract is written down and versioned.** Every event and action is in `docs/api.md` before it is used;
+   `api_version` changes only for a breaking change. ([ADR 0006](adr/0006-own-api.md))
+3. **The panel asks, the integration answers.** After a start the panel asks for its configuration until it has it.
+   ([ADR 0007](adr/0007-panel-asks-for-config.md))
+4. **Everything is configurable, with a sane default.** No display choice is a constant on the panel.
+   ([ADR 0011](adr/0011-everything-configurable.md))
+5. **One source for the layout.** Pages and component IDs come from `tools/gen_pages.py`; generated files are never
+   edited by hand. ([ADR 0004](adr/0004-one-layout-source.md))
+6. **Stay close to ESPHome.** Use ESPHome's own components; our C++ stays small and in one header.
+   ([ADR 0002](adr/0002-esphome-nextion-component.md))
+7. **Everything is text and is built by CI.** The display is source in git; CI compiles the firmware and the TFT.
+   ([ADR 0003](adr/0003-display-source-as-text.md), [ADR 0017](adr/0017-ci-builds.md))
+8. **Look is data, not firmware.** Themes and formats are sent at runtime; changing them needs no upload.
+   ([ADR 0010](adr/0010-themes.md))
+9. **Use the hardware fully, fail loudly.** All flash and PSRAM are used; missing PSRAM stops the boot.
+   ([ADR 0012](adr/0012-use-all-memory.md))
+10. **Options are packages.** A feature that costs memory or radio time is an add-on package, off by default.
+    ([ADR 0013](adr/0013-bluetooth-proxy-optional.md))
+11. **Updates never take the house down.** Panels update one at a time; the TFT upload is fast and retried.
+    ([ADR 0014](adr/0014-tft-upload.md), [ADR 0015](adr/0015-ota-per-panel-or-all.md))
+12. **Be a good neighbour.** Keep the actions other tools already use (NSPanel Easy's notifications), credit what
+    we reuse. ([ADR 0009](adr/0009-easy-compatible-notifications.md), [ADR 0018](adr/0018-mit-license.md))
+13. **English everywhere in the repositories.** Other languages are a display setting.
+    ([ADR 0016](adr/0016-english.md))
+
+## Decisions
+
+See [adr/](adr/README.md).

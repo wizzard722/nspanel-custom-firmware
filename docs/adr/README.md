@@ -1,0 +1,25 @@
+# Architecture Decision Records
+
+Every decision with lasting consequences gets an ADR. New ADR: copy `template.md`, give it the next number and
+set the status to *Proposed* until it is accepted.
+
+| No. | Title | Status |
+| --- | --- | --- |
+| [0001](0001-own-firmware.md) | Own firmware instead of NSPanel Easy | Accepted |
+| [0002](0002-esphome-nextion-component.md) | ESPHome's own nextion component, no external component | Accepted |
+| [0003](0003-display-source-as-text.md) | The display as text, compiled with nxwright | Accepted |
+| [0004](0004-one-layout-source.md) | One layout source for the pages and the component IDs | Accepted |
+| [0005](0005-panel-only-draws.md) | The panel only draws; the integration decides | Accepted |
+| [0006](0006-own-api.md) | Own API over ESPHome events and actions, versioned | Accepted |
+| [0007](0007-panel-asks-for-config.md) | The panel asks for its configuration | Accepted |
+| [0008](0008-timed-priority-messages.md) | Messages with a timeout, a level and a confirm | Accepted |
+| [0009](0009-easy-compatible-notifications.md) | NSPanel Easy compatible message actions | Accepted |
+| [0010](0010-themes.md) | Themes as colour sets, sent at runtime | Accepted |
+| [0011](0011-everything-configurable.md) | Everything configurable from the integration | Accepted |
+| [0012](0012-use-all-memory.md) | Use all of the panel's memory | Accepted |
+| [0013](0013-bluetooth-proxy-optional.md) | Bluetooth proxy as an optional package | Accepted |
+| [0014](0014-tft-upload.md) | Fast and stable TFT upload | Accepted |
+| [0015](0015-ota-per-panel-or-all.md) | Updates per panel or for all panels | Accepted |
+| [0016](0016-english.md) | English for every text in the repositories | Accepted |
+| [0017](0017-ci-builds.md) | CI compiles the firmware and builds the TFT | Accepted |
+| [0018](0018-mit-license.md) | MIT license with attribution | Accepted |
