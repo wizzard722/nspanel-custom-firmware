@@ -23,3 +23,4 @@ set the status to *Proposed* until it is accepted.
 | [0016](0016-english.md) | English for every text in the repositories | Accepted |
 | [0017](0017-ci-builds.md) | CI compiles the firmware and builds the TFT | Accepted |
 | [0018](0018-mit-license.md) | MIT license with attribution | Accepted |
+| [0019](0019-ship-with-the-integration.md) | Ship the TFT and the firmware package with the integration | Proposed |
