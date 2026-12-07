@@ -75,11 +75,24 @@ API addition and a driver mapping.
 | Priority messages with confirm | Done in the firmware; driver and RoomControl use `level` and `notify_closed` |
 | Doorbell popup | Text and buttons first; camera picture only if the slow drawing is acceptable |
 | Alarm with PIN | `keypad` page; the code goes to HA, never checked on the panel |
+| Countdown when the alarm is armed | `countdown` action (title, seconds): a full-screen countdown that runs on the panel itself (no message per second); a tap on *Use panel* hides it and leaves a small countdown chip on top, so the panel stays usable; `countdown_cancel` when the alarm is disarmed. The driver starts it on the alarm's `arming` state |
 | Energy and waste | Slots and the utilities page |
 | Timer and kitchen timer | `timer` page with the buzzer |
 | Room-aware panels and RoomControl | The panel's area picks a profile template; RoomControl's rooms, messages, doorbell and alarm go to the panels of that room |
 | RoomControl alarm clocks on the panel | A slot on the room's alarm clock switch (`switch` *Alarm clock name*) turns it on and off, its state shows on the slot; a long press can stop a ringing alarm clock (its *stop* button). Driver work only, no firmware change |
 | Backup and restore of panel settings | In the integration's existing backup (ADR 0021) |
+
+## Phase 4b - HMI editor (5-8 sessions)
+
+Change the screens without code, from the NSPanels page in Home Assistant.
+
+| Step | Notes |
+| --- | --- |
+| Layout as data | Move the layout from `tools/gen_pages.py` into `layout/*.json` (pages, components, positions, fonts, roles); the generator reads it. Same output, same IDs table (ADR 0004) |
+| Editor in the NSPanels page | Drag, resize and align components on a 480 x 320 canvas, with the EU bezel marked; pick fonts, icons and theme roles; add slots and pages |
+| Checks while editing | Nothing past x = 450, no overlap of touch areas, slot numbering intact, firmware API still matches |
+| Build | The integration saves the layout; CI (or nxwright on the HA host) builds the TFT and the IDs header; the integration uploads both to the panels (ADR 0019) |
+| Preview | The same drawing code as the live preview (integration ADR 0012) |
 
 ## Phase 5 - 1.0 (1-2 sessions)
 
@@ -88,7 +101,7 @@ integration can pin a firmware release.
 
 ## Total
 
-About 17 to 29 sessions. Phases 3 and 4 can be split into small releases, one page or feature at a time.
+About 22 to 37 sessions. Phases 3 and 4 can be split into small releases, one page or feature at a time.
 
 ## Decided (2026-12-07)
 

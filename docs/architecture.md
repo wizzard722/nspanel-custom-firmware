@@ -56,7 +56,9 @@ The NSPanel custom firmware draws what the
     we reuse. ([ADR 0009](adr/0009-easy-compatible-notifications.md), [ADR 0018](adr/0018-mit-license.md))
 13. **Secure by default, switchable.** The connection to Home Assistant is encrypted unless the user takes the
     add-on out. ([ADR 0020](adr/0020-encryption-optional.md))
-14. **English everywhere in the repositories.** Other languages are a display setting.
+14. **Spare the ESP32.** Build for the exact chip, send the display only what changed, and let timers on the
+    panel do the counting. ([ADR 0022](adr/0022-built-for-the-esp32-d0wd-v3.md))
+15. **English everywhere in the repositories.** Other languages are a display setting.
     ([ADR 0016](adr/0016-english.md))
 
 ## Decisions

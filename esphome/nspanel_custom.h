@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <cstdio>
 #include <string>
 
@@ -31,7 +32,8 @@ struct Slot {
 
 // Colours of the current theme, RGB565, indexed by ThemeRole. Default: dark blue with an amber accent.
 struct Theme {
-  uint16_t color[7]{0x08D5, 0x19CB, 0x1127, 0xFFFF, 0x9D99, 0xFD20, 0x2AB0};
+  uint16_t color[7]{DEFAULT_THEME[0], DEFAULT_THEME[1], DEFAULT_THEME[2], DEFAULT_THEME[3],
+                    DEFAULT_THEME[4], DEFAULT_THEME[5], DEFAULT_THEME[6]};
   std::string name{"default-dark"};
 };
 
@@ -70,6 +72,79 @@ inline State &state() {
   return s;
 }
 
+// ---- send only what changed ----
+// Every command to the display costs UART time and CPU on the ESP32. The display keeps what it shows until its
+// page changes, so we remember what we sent per component and skip repeats. The cache is cleared on every page
+// change and display restart (clear_cache), because the display then redraws from its own defaults.
+struct SentCache {
+  std::map<std::string, std::string> text;
+  std::map<std::string, uint32_t> value;  // colours and visibility, key "name.attr"
+};
+
+inline SentCache &sent() {
+  static SentCache c;
+  return c;
+}
+
+inline bool changed_value(const std::string &key, uint32_t v);
+
+// Forget what was sent, and remember what the page shows right after it loads (its compiled defaults).
+inline void clear_cache(int page = -1) {
+  sent().text.clear();
+  sent().value.clear();
+  if (page < 0) return;
+  for (const auto &c : THEMED_COMPONENTS) {
+    if (c.page != page) continue;
+    const std::string n(c.name);
+    sent().text[n] = c.default_txt;
+    sent().value[n + ".bco"] = c.default_bco;
+    sent().value[n + ".pco"] = c.default_pco;
+    sent().value[n + ".bco2"] = c.default_bco2;
+    sent().value[n + ".pco2"] = c.default_pco2;
+    sent().value[n + ".vis"] = 1;
+  }
+  char key[24];
+  snprintf(key, sizeof(key), "page%d.bco", page);
+  sent().value[key] = DEFAULT_THEME[THEME_BG];
+}
+
+inline bool changed_value(const std::string &key, uint32_t v) {
+  auto &m = sent().value;
+  auto it = m.find(key);
+  if (it != m.end() && it->second == v) return false;
+  m[key] = v;
+  return true;
+}
+
+inline void text(Nextion *d, const char *name, const std::string &value) {
+  auto &m = sent().text;
+  auto it = m.find(name);
+  if (it != m.end() && it->second == value) return;
+  m[name] = value;
+  d->set_component_text(name, value.c_str());
+}
+
+inline void font_color(Nextion *d, const char *name, uint16_t c) {
+  if (changed_value(std::string(name) + ".pco", c)) d->set_component_font_color(name, c);
+}
+
+inline void pressed_font_color(Nextion *d, const char *name, uint16_t c) {
+  if (changed_value(std::string(name) + ".pco2", c)) d->set_component_pressed_font_color(name, c);
+}
+
+inline void bg_color(Nextion *d, const char *name, uint16_t c) {
+  if (changed_value(std::string(name) + ".bco", c)) d->set_component_background_color(name, c);
+}
+
+inline void pressed_bg_color(Nextion *d, const char *name, uint16_t c) {
+  if (changed_value(std::string(name) + ".bco2", c)) d->set_component_pressed_background_color(name, c);
+}
+
+inline void visible(Nextion *d, const char *name, bool show) {
+  if (!changed_value(std::string(name) + ".vis", show ? 1 : 0)) return;
+  if (show) d->show_component(name); else d->hide_component(name);
+}
+
 // ---- helpers ----
 
 inline Slot *slot_at(int page, int slot) {
@@ -90,35 +165,37 @@ inline void draw_slot(Nextion *d, const char *prefix, int n, const Slot &slot) {
   snprintf(icon, sizeof(icon), "%s%di", prefix, n);
   snprintf(label, sizeof(label), "%s%dl", prefix, n);
   if (slot.empty()) {
-    d->hide_component(icon);
-    d->hide_component(label);
+    visible(d, icon, false);
+    visible(d, label, false);
     return;
   }
-  d->show_component(icon);
-  d->show_component(label);
-  d->set_component_text(icon, slot.icon.c_str());
-  d->set_component_text(label, slot.label.c_str());
+  visible(d, icon, true);
+  visible(d, label, true);
+  text(d, icon, slot.icon);
+  text(d, label, slot.label);
   uint16_t color = slot.state < 0 ? COLOR_UNAVAILABLE : (slot.state > 0 ? slot.color_on : slot.color_off);
-  d->set_component_font_color(icon, color);
-  d->set_component_pressed_font_color(icon, color);
-  d->set_component_font_color(label, slot.state < 0 ? COLOR_UNAVAILABLE : state().theme.color[THEME_MUTED]);
+  font_color(d, icon, color);
+  pressed_font_color(d, icon, color);
+  font_color(d, label, slot.state < 0 ? COLOR_UNAVAILABLE : state().theme.color[THEME_MUTED]);
 }
 
 // Paint the page's background and every component on it in the theme's colours.
 inline void apply_theme(Nextion *d, uint8_t page) {
   const auto &t = state().theme;
-  if (page < sizeof(PAGE_NAMES) / sizeof(PAGE_NAMES[0])) {
+  char key[24];
+  snprintf(key, sizeof(key), "page%d.bco", page);
+  if (page < sizeof(PAGE_NAMES) / sizeof(PAGE_NAMES[0]) && changed_value(key, t.color[THEME_BG])) {
     char cmd[40];
     snprintf(cmd, sizeof(cmd), "%s.bco=%u", PAGE_NAMES[page], t.color[THEME_BG]);
     d->send_command(cmd);
   }
   for (const auto &c : THEMED_COMPONENTS) {
     if (c.page != page) continue;
-    d->set_component_background_color(c.name, t.color[c.bg]);
-    if (c.fg != THEME_NONE) d->set_component_font_color(c.name, t.color[c.fg]);
+    bg_color(d, c.name, t.color[c.bg]);
+    if (c.fg != THEME_NONE) font_color(d, c.name, t.color[c.fg]);
     if (c.pressed) {
-      d->set_component_pressed_background_color(c.name, t.color[THEME_TILE_PRESSED]);
-      if (c.fg != THEME_NONE) d->set_component_pressed_font_color(c.name, t.color[c.fg]);
+      pressed_bg_color(d, c.name, t.color[THEME_TILE_PRESSED]);
+      if (c.fg != THEME_NONE) pressed_font_color(d, c.name, t.color[c.fg]);
     }
   }
 }
@@ -164,19 +241,19 @@ inline std::string localize(const std::string &format, esphome::ESPTime now, con
 inline void draw_clock(Nextion *d, esphome::ESPTime now) {
   auto &s = state();
   if (s.display_page != PAGE_HOME || !now.is_valid()) return;
-  d->set_component_text("t_time", now.strftime(s.settings.time_format).c_str());
-  d->set_component_text("t_date", localize(s.settings.date_format, now, s.settings.language).c_str());
+  text(d, "t_time", now.strftime(s.settings.time_format));
+  text(d, "t_date", localize(s.settings.date_format, now, s.settings.language));
 }
 
 inline void draw_temp_in(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_HOME) return;
   if (!s.temp_in.empty()) {
-    d->set_component_text("t_temp_in", s.temp_in.c_str());
+    text(d, "t_temp_in", s.temp_in);
   } else if (!std::isnan(s.own_temp)) {
     const auto &st = s.settings;
     std::string txt = format_number(s.own_temp, st.temp_decimals) + (st.unit_space ? " " : "") + st.temp_unit;
-    d->set_component_text("t_temp_in", txt.c_str());
+    text(d, "t_temp_in", txt);
   }
 }
 
@@ -184,12 +261,12 @@ inline void draw_home(Nextion *d, esphome::ESPTime now) {
   auto &s = state();
   apply_theme(d, PAGE_HOME);
   draw_clock(d, now);
-  d->set_component_text("t_temp_out", s.temp_out.c_str());
-  d->set_component_text("t_status", s.status.c_str());
-  d->set_component_text("i_weather", s.weather_icon.c_str());
+  text(d, "t_temp_out", s.temp_out);
+  text(d, "t_status", s.status);
+  text(d, "i_weather", s.weather_icon);
   draw_temp_in(d);
   for (int n = 1; n <= HOME_SLOTS; n++) draw_slot(d, "hs", n, s.home[n - 1]);
-  if (s.grid_count > 0) d->show_component("b_more"); else d->hide_component("b_more");
+  if (s.grid_count > 0) visible(d, "b_more", true); else visible(d, "b_more", false);
 }
 
 inline void draw_grid(Nextion *d) {
@@ -197,17 +274,17 @@ inline void draw_grid(Nextion *d) {
   if (s.grid_shown < 1 || s.grid_shown > s.grid_count) s.grid_shown = 1;
   const int p = s.grid_shown;
   apply_theme(d, PAGE_GRID);
-  d->set_component_text("t_title", s.grid_title[p - 1].c_str());
+  text(d, "t_title", s.grid_title[p - 1]);
   char idx[8];
   snprintf(idx, sizeof(idx), "%d/%d", p, s.grid_count);
-  d->set_component_text("t_index", idx);
+  text(d, "t_index", idx);
   for (int n = 1; n <= GRID_SLOTS; n++) draw_slot(d, "gs", n, s.grid[p - 1][n - 1]);
   if (s.grid_count > 1) {
-    d->show_component("b_prev");
-    d->show_component("b_next");
+    visible(d, "b_prev", true);
+    visible(d, "b_next", true);
   } else {
-    d->hide_component("b_prev");
-    d->hide_component("b_next");
+    visible(d, "b_prev", false);
+    visible(d, "b_next", false);
   }
 }
 

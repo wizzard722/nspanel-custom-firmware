@@ -15,6 +15,7 @@ substitutions:
   friendly_name: NSPanel
   tft_url: "https://raw.githubusercontent.com/wizzard722/nspanel-custom-firmware/main/hmi/nspanel_custom.tft"
   long_press_ms: "800"
+  log_level: INFO  # DEBUG for troubleshooting; DEBUG costs CPU on every display command
   # TFT upload: send at 921600 baud (about 8x faster than 115200), retry dropped HTTP reads
   tft_upload_baud: "921600"
 
@@ -33,11 +34,18 @@ esphome:
     then:
       - switch.turn_on: screen_power
 
+# The NSPanel EU has an ESP32-D0WD-V3 (dual core, chip revision 3), 4 MB Winbond flash and external PSRAM.
+# Built for exactly that chip: revision 3 drops the workarounds older ESP32 revisions need (among them the
+# PSRAM cache workaround, which slows every PSRAM access), and only the generic SPI flash driver is linked.
 esp32:
   board: esp32dev
+  variant: esp32
   flash_size: 4MB  # the NSPanel's whole flash
   framework:
     type: esp-idf
+    advanced:
+      minimum_chip_revision: "3.0"
+      flash_chip: generic
     sdkconfig_options:
       # The NSPanel's 4 MB PSRAM sits on non-standard pins (as in NSPanel Easy)
       CONFIG_D0WD_PSRAM_CLK_IO: "5"
@@ -55,6 +63,7 @@ debug:
 
 logger:
   baud_rate: 0  # keep UART0 free
+  level: ${log_level}
 
 api:
   actions:
@@ -100,7 +109,7 @@ api:
         - lambda: |-
             if (page < 1 || page > nspanel_custom::MAX_GRID_PAGES) return;
             nspanel_custom::state().grid_title[page - 1] = title;
-            if (nspanel_custom::slot_visible(page, 1)) id(disp1).set_component_text("t_title", title.c_str());
+            if (nspanel_custom::slot_visible(page, 1)) nspanel_custom::text(id(disp1), "t_title", title);
 
     - action: grid_pages
       variables:
@@ -110,7 +119,7 @@ api:
             auto &s = nspanel_custom::state();
             s.grid_count = std::max<int>(0, std::min<int>(count, (int) nspanel_custom::MAX_GRID_PAGES));
             if (s.display_page == nspanel_custom::PAGE_HOME) {
-              if (s.grid_count > 0) id(disp1).show_component("b_more"); else id(disp1).hide_component("b_more");
+              if (s.grid_count > 0) nspanel_custom::visible(id(disp1), "b_more", true); else nspanel_custom::visible(id(disp1), "b_more", false);
             } else if (s.display_page == nspanel_custom::PAGE_GRID) {
               if (s.grid_count == 0) id(disp1).goto_page("home"); else nspanel_custom::draw_grid(id(disp1));
             }
@@ -123,10 +132,10 @@ api:
         - lambda: |-
             auto &s = nspanel_custom::state();
             const bool shown = s.display_page == nspanel_custom::PAGE_HOME;
-            if (field == "temp_out") { s.temp_out = value; if (shown) id(disp1).set_component_text("t_temp_out", value.c_str()); }
+            if (field == "temp_out") { s.temp_out = value; if (shown) nspanel_custom::text(id(disp1), "t_temp_out", value); }
             else if (field == "temp_in") { s.temp_in = value; nspanel_custom::draw_temp_in(id(disp1)); }
-            else if (field == "status") { s.status = value; if (shown) id(disp1).set_component_text("t_status", value.c_str()); }
-            else if (field == "weather_icon") { s.weather_icon = value; if (shown) id(disp1).set_component_text("i_weather", value.c_str()); }
+            else if (field == "status") { s.status = value; if (shown) nspanel_custom::text(id(disp1), "t_status", value); }
+            else if (field == "weather_icon") { s.weather_icon = value; if (shown) nspanel_custom::text(id(disp1), "i_weather", value); }
             else ESP_LOGW("nspanel", "home_text: unknown field %s", field.c_str());
 
     - action: settings
@@ -208,11 +217,11 @@ api:
               s.notify_shown = true;
             }
             id(disp1).goto_page("notify");
-            id(disp1).set_component_text("t_ntitle", title.c_str());
-            id(disp1).set_component_text("t_ntext", message.c_str());
+            nspanel_custom::text(id(disp1), "t_ntitle", title);
+            nspanel_custom::text(id(disp1), "t_ntext", message);
             id(disp1).send_command("sleep=0");  // wake the screen
             const uint16_t color = level == "alarm" ? 0xF800 : (level == "warning" ? s.theme.color[nspanel_custom::THEME_ACCENT] : s.theme.color[nspanel_custom::THEME_TEXT]);
-            id(disp1).set_component_font_color("t_ntitle", color);
+            nspanel_custom::font_color(id(disp1), "t_ntitle", color);
             if (beep) {
               if (level == "alarm") id(buzzer).play("alarm:d=8,o=6,b=200:c,p,c,p,c,p,c,p,c,p,c");
               else if (level == "warning") id(buzzer).play("warn:d=8,o=6,b=180:e,c,e,c");
@@ -239,9 +248,9 @@ api:
             if (!s.notify_shown) { s.page_before_notify = s.display_page; s.notify_shown = true; }
             s.notify_id = "";
             id(disp1).goto_page("notify");
-            id(disp1).set_component_text("t_ntitle", label.c_str());
-            id(disp1).set_component_text("t_ntext", message.c_str());
-            id(disp1).set_component_font_color("t_ntitle", s.theme.color[nspanel_custom::THEME_TEXT]);
+            nspanel_custom::text(id(disp1), "t_ntitle", label);
+            nspanel_custom::text(id(disp1), "t_ntext", message);
+            nspanel_custom::font_color(id(disp1), "t_ntitle", s.theme.color[nspanel_custom::THEME_TEXT]);
             id(disp1).send_command("sleep=0");
 
     - action: notification_clear
@@ -479,6 +488,7 @@ display:
       then:
         - lambda: |-
             nspanel_custom::state().display_page = nspanel_custom::PAGE_HOME;
+            nspanel_custom::clear_cache(nspanel_custom::PAGE_HOME);
             nspanel_custom::draw_home(id(disp1), id(ha_time).now());
         - script.execute:
             id: ev_simple
@@ -488,6 +498,7 @@ display:
       then:
         - lambda: |-
             auto &s = nspanel_custom::state();
+            nspanel_custom::clear_cache(x);  // the display redrew the page from its defaults
             s.display_page = x;
             if (x == nspanel_custom::PAGE_NOTIFY) nspanel_custom::apply_theme(id(disp1), x);
             if (x == nspanel_custom::PAGE_HOME) nspanel_custom::draw_home(id(disp1), id(ha_time).now());

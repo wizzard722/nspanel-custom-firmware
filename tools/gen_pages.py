@@ -21,6 +21,7 @@ FG = "#ffffff"
 MUTED = "#9fb3c8"
 TILE = "#1c3a5e"
 TILE_PRESSED = "#2a5585"
+ACCENT = "#f0a020"
 NAV = "#13263f"
 
 # NSPanel EU: 480x320, the right ~30 px sit behind the bezel, so keep x + w <= 450.
@@ -108,6 +109,16 @@ BG_ROLES = {BG: "THEME_BG", TILE: "THEME_TILE", NAV: "THEME_NAV"}
 FG_ROLES = {FG: "THEME_TEXT", MUTED: "THEME_MUTED"}
 
 
+def rgb565(color: str) -> int:
+    r, g, b = int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16)
+    return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)
+
+
+def cpp_string(value: str) -> str:
+    return '"' + "".join(c if c.isascii() and c not in '"\\' else "\\u{:04x}".format(ord(c)) if not c.isascii()
+                         else "\\" + c for c in value) + '"'
+
+
 def theme_table(pages: list[Page]) -> list[str]:
     """C++ table: which theme colour each component's background and text take."""
     rows = []
@@ -120,7 +131,10 @@ def theme_table(pages: list[Page]) -> list[str]:
             if str(comp["name"]).endswith("i") and str(comp["name"])[:2] in ("hs", "gs"):
                 fg = "THEME_NONE"  # slot icons take the slot's own colour
             pressed = 1 if comp.get("type") == "button" else 0
-            rows.append(f'    {{{page_id}, "{comp["name"]}", {BG_ROLES[str(bco)]}, {fg}, {pressed}}},')
+            bco2, pco2 = comp.get("bco2", bco), comp.get("pco2", pco)
+            rows.append(f'    {{{page_id}, "{comp["name"]}", {BG_ROLES[str(bco)]}, {fg}, {pressed}, '
+                        f'{rgb565(str(bco))}, {rgb565(str(pco))}, {rgb565(str(bco2))}, {rgb565(str(pco2))}, '
+                        f'{cpp_string(str(comp.get("txt", "")))}}},')
     return [
         "enum ThemeRole : uint8_t { THEME_BG, THEME_TILE, THEME_NAV, THEME_TEXT, THEME_MUTED, THEME_ACCENT, "
         "THEME_TILE_PRESSED, THEME_NONE };",
@@ -131,7 +145,14 @@ def theme_table(pages: list[Page]) -> list[str]:
         "  ThemeRole bg;",
         "  ThemeRole fg;",
         "  uint8_t pressed;  // 1: button, also set its pressed colours",
+        "  // What the compiled display shows after a page load, so the firmware sends only differences.",
+        "  uint16_t default_bco, default_pco, default_bco2, default_pco2;",
+        "  const char *default_txt;",
         "};",
+        "",
+        "// The colours compiled into the display, in ThemeRole order (accent: amber).",
+        "static const uint16_t DEFAULT_THEME[7] = {"
+        + ", ".join(str(rgb565(c)) for c in (BG, TILE, NAV, FG, MUTED, ACCENT, TILE_PRESSED)) + "};",
         "",
         "static const ThemedComponent THEMED_COMPONENTS[] = {",
         *rows,

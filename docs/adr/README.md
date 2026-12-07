@@ -26,3 +26,4 @@ set the status to *Proposed* until it is accepted.
 | [0019](0019-ship-with-the-integration.md) | Ship the TFT and the firmware package with the integration | Accepted |
 | [0020](0020-encryption-optional.md) | Encrypted connection, on by default, can be switched off | Accepted |
 | [0021](0021-screen-layout.md) | Screen layout follows the integration's options | Accepted |
+| [0022](0022-built-for-the-esp32-d0wd-v3.md) | Built for the ESP32-D0WD-V3, and as little work for it as possible | Accepted |
