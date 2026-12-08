@@ -6,7 +6,8 @@ Own ESPHome firmware and Nextion display for the **Sonoff NSPanel (EU)**, set up
 The panel only draws. What it shows and what a tap does comes from the integration, through a small API:
 see [docs/api.md](docs/api.md). What is done and what follows: [docs/plan.md](docs/plan.md). How it is built and why: [docs/architecture.md](docs/architecture.md) and [docs/adr/](docs/adr/README.md).
 
-> Status: 0.9.0, all phases built; not yet tested on a real panel ([test list](docs/panel-test.md)).
+> Status: [v0.9.0](https://github.com/wizzard722/nspanel-custom-firmware/releases/tag/v0.9.0) (pre-release): all
+> phases built, not yet tested on a real panel ([test list](docs/panel-test.md)).
 
 ## What is where
 
@@ -20,6 +21,9 @@ see [docs/api.md](docs/api.md). What is done and what follows: [docs/plan.md](do
 | `hmi/src/nspanel_custom/` | The display, as text in the [nxwright](https://github.com/nixiewright/nxwright) format |
 | `hmi/nspanel_custom.tft` | The built display file, made by CI on every push to `main` |
 | `tools/gen_pages.py` | Generates the display pages and the ID header from one layout |
+| `layout/layout.json` | Every page and component, for the HMI editor; generated |
+| `layout/overrides.json` | Position, size and font changes from the HMI editor, applied by the generator |
+| `.github/workflows/` | `build.yml` compiles the firmware and builds the TFT; `release.yml` tags a release |
 | `examples/nspanel-woonkamer.yaml` | Example device configuration, Wi-Fi from `secrets.yaml` |
 | `examples/nspanel-setup-on-panel.yaml` | Example without Wi-Fi settings: the panel asks for them |
 
@@ -34,6 +38,56 @@ see [docs/api.md](docs/api.md). What is done and what follows: [docs/plan.md](do
 - **notify**: messages queued by priority, with an optional action button (e.g. a doorbell).
 
 480x320, landscape. The right 30 px of the EU panel sit behind the bezel, so nothing is drawn there.
+
+## Mockups
+
+Design mockups of the screens on the real panel (black or white housing, two flat push buttons). The firmware
+follows them as far as the Nextion display allows; colours, fonts and icons on the panel can differ a little.
+
+**Boot screen** (the chosen *classic* one is built, ADR 0025)
+
+|   |   |   |
+| --- | --- | --- |
+| <img src="docs/mockups/11-boot-classic.png" width="280" alt="Boot, classic (built)"><br>Boot, classic (built) | <img src="docs/mockups/white-11-boot-classic.png" width="280" alt="Boot, classic, white panel"><br>Boot, classic, white panel | <img src="docs/mockups/12-boot-modern.png" width="280" alt="Boot, modern"><br>Boot, modern |
+
+**Flat dark**
+
+|   |   |   |
+| --- | --- | --- |
+| <img src="docs/mockups/01-home-clock-weather.png" width="280" alt="Home: clock and weather"><br>Home: clock and weather | <img src="docs/mockups/02-lights.png" width="280" alt="Lights"><br>Lights | <img src="docs/mockups/03-climate.png" width="280" alt="Climate"><br>Climate |
+| <img src="docs/mockups/04-scenes.png" width="280" alt="Scenes"><br>Scenes | <img src="docs/mockups/05-media.png" width="280" alt="Media"><br>Media | <img src="docs/mockups/white-01-home.png" width="280" alt="Home, white panel"><br>Home, white panel |
+| <img src="docs/mockups/white-02-lights.png" width="280" alt="Lights, white panel"><br>Lights, white panel |   |   |
+
+**Modern**
+
+|   |   |   |
+| --- | --- | --- |
+| <img src="docs/mockups/06-modern-home-light.png" width="280" alt="Home, light"><br>Home, light | <img src="docs/mockups/07-modern-bento.png" width="280" alt="Overview (bento)"><br>Overview (bento) | <img src="docs/mockups/08-modern-thermostat.png" width="280" alt="Thermostat"><br>Thermostat |
+| <img src="docs/mockups/09-modern-scenes.png" width="280" alt="Colour scenes"><br>Colour scenes | <img src="docs/mockups/10-modern-alarm.png" width="280" alt="Alarm keypad"><br>Alarm keypad | <img src="docs/mockups/white-06-modern-home.png" width="280" alt="Home, light, white panel"><br>Home, light, white panel |
+
+**Light themes for the white panel** (`linen`, `frost`, `sage`, integration ADR 0025)
+
+|   |   |   |
+| --- | --- | --- |
+| <img src="docs/mockups/theme-linen-home.png" width="280" alt="Linen: home"><br>Linen: home | <img src="docs/mockups/theme-frost-home.png" width="280" alt="Frost: home"><br>Frost: home | <img src="docs/mockups/theme-sage-home.png" width="280" alt="Sage: home"><br>Sage: home |
+| <img src="docs/mockups/theme-linen-lights.png" width="280" alt="Linen: lights"><br>Linen: lights | <img src="docs/mockups/theme-frost-lights.png" width="280" alt="Frost: lights"><br>Frost: lights | <img src="docs/mockups/theme-sage-lights.png" width="280" alt="Sage: lights"><br>Sage: lights |
+
+## Features
+
+- **Set up from Home Assistant**: buttons, values, chips, pages, theme (dark, or light themes for the white panel),
+  language (English, Dutch) and timings come from the integration; changes apply live, without a restart.
+- **Messages**: a queue by priority with a timeout, a sound, an optional action button and a confirm; the doorbell
+  shows on top. Home Assistant hears how each message was closed.
+- **Screen**: brightness by day and by night, a clock screensaver, wake on motion, cleaning mode (touch off for a
+  while) and a child lock (hold the left button 5 s to unlock).
+- **Kitchen timer** with buzzer, **thermostat** on a chosen relay with a temperature offset, **alarm keypad** with
+  arm modes and an arming countdown that can be dismissed.
+- **Energy and waste**: utilities page with flows, and a 24-hour graph behind every home value.
+- **Diagnostics** on the panel: hold the clock on the home page.
+- **Hardware buttons**: short and long press go to Home Assistant; each button can also switch its relay directly.
+- **Robust start**: boot screen with every step, Wi-Fi from `secrets.yaml` or set up on the panel, offline banner,
+  only changes are sent to the display, and as few restarts as possible.
+- **Light on the ESP32**: the panel draws and remembers; all logic lives in Home Assistant.
 
 ## Installing
 
@@ -53,6 +107,16 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md). In short:
 The Wi-Fi network comes from `secrets.yaml` (`wifi_ssid`, `wifi_password`). Without it, or when the network
 cannot be reached for 2 minutes, the panel opens the hotspot `<name>-setup` and shows on its screen how to
 connect: join it and open http://192.168.4.1. The panel saves the network you choose.
+
+## Releases
+
+A release is a tag `v<version>` with the display file attached; see [CHANGELOG.md](CHANGELOG.md) and
+[ADR 0037](docs/adr/0037-releases-and-versions.md). Set `firmware_ref` in your device configuration to a tag to stay
+on a release, or `main` to follow the newest build. The integration serves the display file of its pinned release
+from Home Assistant, so updating the display (per panel or for all) works over the local network.
+
+To make a release: update `FIRMWARE_VERSION` and `CHANGELOG.md`, wait for green CI on `main`, then run the
+*Release* workflow from the Actions tab.
 
 ## Changing the display
 
