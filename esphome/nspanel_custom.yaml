@@ -550,8 +550,10 @@ script:
           std::string ip = "-", wifi_text = "-";
           if (w->is_connected()) {
             auto addrs = w->get_ip_addresses();
-            if (!addrs.empty()) ip = addrs[0].str();
-            wifi_text = to_string(w->wifi_rssi()) + " dBm " + w->wifi_ssid().substr(0, 6);
+            char ipbuf[network::IP_ADDRESS_BUFFER_SIZE];
+            if (!addrs.empty()) ip = addrs[0].str_to(ipbuf);
+            char ssid[wifi::SSID_BUFFER_SIZE];
+            wifi_text = to_string(w->wifi_rssi()) + " dBm " + std::string(w->wifi_ssid_to(ssid)).substr(0, 6);
           } else if (w->is_ap_active()) {
             wifi_text = "setup hotspot";
           }
