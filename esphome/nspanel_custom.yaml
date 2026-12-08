@@ -35,9 +35,30 @@ esphome:
       then:
         - switch.turn_on: screen_power
         - lambda: |-
-            nspanel_custom::boot_log(nullptr, "boot: ${name}, firmware " + std::string(nspanel_custom::FIRMWARE_VERSION));
-            nspanel_custom::boot_log(nullptr, esp_reset_reason() == ESP_RST_POWERON ? "boot: power on" : "boot: restart");
-            nspanel_custom::boot_log(nullptr, "psram: " + to_string(heap_caps_get_total_size(MALLOC_CAP_SPIRAM) / 1048576) + " MB found");
+            char line[64];
+            snprintf(line, sizeof(line), "app: Running setup(), ESPHome %s", ESPHOME_VERSION);
+            nspanel_custom::boot_log(nullptr, line);
+            esp_chip_info_t chip;
+            esp_chip_info(&chip);
+            snprintf(line, sizeof(line), "esp32: ESP32 rev%d.%d, %d cores", chip.revision / 100, chip.revision % 100,
+                     chip.cores);
+            nspanel_custom::boot_log(nullptr, line);
+            const char *reason = "OTHER";
+            switch (esp_reset_reason()) {
+              case ESP_RST_POWERON: reason = "POWERON"; break;
+              case ESP_RST_SW: reason = "SOFTWARE"; break;
+              case ESP_RST_PANIC: reason = "PANIC"; break;
+              case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: reason = "WATCHDOG"; break;
+              case ESP_RST_BROWNOUT: reason = "BROWNOUT"; break;
+              default: break;
+            }
+            nspanel_custom::boot_log(nullptr, std::string("boot: Reset reason ") + reason,
+                                     esp_reset_reason() == ESP_RST_PANIC || esp_reset_reason() == ESP_RST_BROWNOUT ? 'W' : 'I');
+            nspanel_custom::boot_log(nullptr, "relay: Relay 1+2 restored, display on");
+            snprintf(line, sizeof(line), "psram: %.0f MB found, %.1f MB free",
+                     heap_caps_get_total_size(MALLOC_CAP_SPIRAM) / 1048576.0f,
+                     heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1048576.0f);
+            nspanel_custom::boot_log(nullptr, line);
     - priority: -100  # after everything has started
       then:
         - script.execute: display_watchdog
@@ -86,7 +107,7 @@ api:
           then:
             - lambda: |-
                 auto &s = nspanel_custom::state();
-                if (!s.boot_done) nspanel_custom::boot_log(id(disp1), "api: Home Assistant disconnected", 'W');
+                if (!s.boot_done) nspanel_custom::boot_log(id(disp1), "api: Home Assistant client disconnected", 'W');
                 s.offline = true;
                 if (s.display_page == nspanel_custom::PAGE_HOME)
                   nspanel_custom::text(id(disp1), "t_status", "Home Assistant offline");
@@ -95,7 +116,7 @@ api:
       - lambda: |-
           auto &s = nspanel_custom::state();
           if (!s.boot_done) {
-            nspanel_custom::boot_log(id(disp1), "api: Home Assistant connected");
+            nspanel_custom::boot_log(id(disp1), "api: Home Assistant client connected");
             nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_API);
           }
           s.offline = false;
@@ -240,7 +261,7 @@ api:
             id(config_version).publish_state(version);
         - script.stop: ask_config
         - lambda: |-
-            nspanel_custom::boot_log(id(disp1), "api: configuration received");
+            nspanel_custom::boot_log(id(disp1), "api: Configuration received");
             nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_CONFIG);
         - script.execute: boot_finish
         - script.execute: redraw
@@ -365,12 +386,20 @@ wifi:
   # and survive restarts and updates.
   on_connect:
     - lambda: |-
-        nspanel_custom::boot_log(id(disp1), "wifi: connected, " + to_string(wifi::global_wifi_component->wifi_rssi()) + " dBm");
+        {
+          auto *w = wifi::global_wifi_component;
+          char ssid[wifi::SSID_BUFFER_SIZE];
+          nspanel_custom::boot_log(id(disp1), "wifi: Connected to '" + std::string(w->wifi_ssid_to(ssid)) + "', " +
+                                                  to_string(w->wifi_rssi()) + " dBm");
+          auto addrs = w->get_ip_addresses();
+          char ipbuf[network::IP_ADDRESS_BUFFER_SIZE];
+          if (!addrs.empty()) nspanel_custom::boot_log(id(disp1), std::string("wifi: IP ") + addrs[0].str_to(ipbuf));
+        }
         nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_WIFI);
     - script.execute: update_boot_info
   on_disconnect:
     - lambda: |-
-        nspanel_custom::boot_log(id(disp1), "wifi: disconnected", 'W');
+        nspanel_custom::boot_log(id(disp1), "wifi: Disconnected", 'W');
     - script.execute: update_boot_info
   ap:
     ssid: ${name}-setup
@@ -395,7 +424,7 @@ interval:
           auto &s = nspanel_custom::state();
           const bool ap = wifi::global_wifi_component->is_ap_active();
           if (ap && id(display_ready) && !s.wifi_setup_shown) {
-            nspanel_custom::boot_log(id(disp1), "wifi: setup hotspot ${name}-setup open", 'W');
+            nspanel_custom::boot_log(id(disp1), "wifi: Setup hotspot ${name}-setup open", 'W');
             s.boot_done = true;
             s.wifi_setup_shown = true;
             if (!s.notify_shown) { s.page_before_notify = s.display_page; s.notify_shown = true; }
@@ -427,7 +456,7 @@ time:
         - lambda: |-
             nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
             if (!nspanel_custom::state().boot_done) {
-              nspanel_custom::boot_log(id(disp1), "time: synced " + id(ha_time).now().strftime("%H:%M:%S"));
+              nspanel_custom::boot_log(id(disp1), "time: Synced " + id(ha_time).now().strftime("%Y-%m-%d %H:%M:%S"));
               nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_TIME);
             }
 
@@ -552,10 +581,9 @@ script:
             auto addrs = w->get_ip_addresses();
             char ipbuf[network::IP_ADDRESS_BUFFER_SIZE];
             if (!addrs.empty()) ip = addrs[0].str_to(ipbuf);
-            char ssid[wifi::SSID_BUFFER_SIZE];
-            wifi_text = to_string(w->wifi_rssi()) + " dBm " + std::string(w->wifi_ssid_to(ssid)).substr(0, 6);
+            wifi_text = to_string(w->wifi_rssi()) + " dBm";
           } else if (w->is_ap_active()) {
-            wifi_text = "setup hotspot";
+            wifi_text = "hotspot";
           }
           std::string mac = get_mac_address_pretty();
           uint32_t up = millis() / 1000;
@@ -569,8 +597,7 @@ script:
           c[5] = mac.size() > 8 ? "..." + mac.substr(mac.size() - 8) : mac;
           snprintf(buf, sizeof(buf), "%u KB", (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024));
           c[6] = buf;
-          snprintf(buf, sizeof(buf), "%.1f / %.1f MB", heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1048576.0f,
-                   heap_caps_get_total_size(MALLOC_CAP_SPIRAM) / 1048576.0f);
+          snprintf(buf, sizeof(buf), "%.1f MB", heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1048576.0f);
           c[7] = buf;
           snprintf(buf, sizeof(buf), "%02u:%02u:%02u", (unsigned) (up / 3600), (unsigned) (up / 60 % 60),
                    (unsigned) (up % 60));
@@ -584,7 +611,7 @@ script:
           if (s.boot_done) return;
           s.boot_done = true;
           nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_READY);
-          nspanel_custom::boot_log(id(disp1), "Ready");
+          nspanel_custom::boot_log(id(disp1), "app: Ready");
       - delay: 1s  # let the full bar be seen
       - lambda: |-
           if (nspanel_custom::state().display_page == nspanel_custom::PAGE_BOOT) id(disp1).goto_page("home");
@@ -596,7 +623,8 @@ script:
           condition:
             lambda: return !nspanel_custom::state().boot_done;
           then:
-            - lambda: nspanel_custom::boot_log(id(disp1), "No configuration, starting without HA", 'W');
+            - lambda: |-
+                nspanel_custom::boot_log(id(disp1), "api: No configuration, starting without HA", 'W');
             - delay: 3s
             - script.execute: boot_finish
 
@@ -613,7 +641,7 @@ script:
           then:
             - lambda: |-
                 id(display_restarts) += 1;
-                nspanel_custom::boot_log(nullptr, "Display silent, power cycle " + to_string(id(display_restarts)) + "/3", 'W');
+                nspanel_custom::boot_log(nullptr, "nextion: No answer, power cycle " + to_string(id(display_restarts)) + "/3", 'W');
             - switch.turn_off: screen_power
             - delay: 2s
             - switch.turn_on: screen_power
@@ -622,7 +650,8 @@ script:
           condition:
             lambda: return !id(display_ready);
           then:
-            - lambda: nspanel_custom::boot_log(nullptr, "Display not answering after 3 power cycles", 'E');
+            - lambda: |-
+                nspanel_custom::boot_log(nullptr, "nextion: No answer after 3 power cycles", 'E');
 
   # ---- drawing ----
   - id: redraw
@@ -692,7 +721,7 @@ display:
               s.display_page = nspanel_custom::PAGE_BOOT;
               nspanel_custom::clear_cache(nspanel_custom::PAGE_BOOT);
               id(update_boot_info).execute();
-              nspanel_custom::boot_log(id(disp1), "nextion: display ready");
+              nspanel_custom::boot_log(id(disp1), "nextion: Display ready");
               nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_DISPLAY);
               if (wifi::global_wifi_component->is_connected())
                 nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_WIFI);

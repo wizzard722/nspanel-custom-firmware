@@ -56,6 +56,16 @@ jobs:
           python-version: "3.12"
       - name: Install nxwright
         run: pip install "git+https://github.com/nixiewright/nxwright@a392a62fc16d63975990988f9d68930ed75a1ecb"
+      - name: Make missing fonts
+        # The boot log font is drawn once from JetBrains Mono (SIL OFL 1.1) and committed with the sources.
+        run: |
+          if [ ! -f hmi/src/nspanel_custom/fonts/JetBrainsMono12.zi ]; then
+            curl -sSfL -o "$RUNNER_TEMP/JetBrainsMono.ttf" \
+              https://raw.githubusercontent.com/JetBrains/JetBrainsMono/v2.304/fonts/ttf/JetBrainsMono-Regular.ttf
+            nxwright font hmi/src/nspanel_custom "$RUNNER_TEMP/JetBrainsMono.ttf" 12
+          fi
+          ls hmi/src/nspanel_custom/fonts
+          grep -A12 "^fonts" hmi/src/nspanel_custom/app.toml
       - name: Compile TFT
         run: nxwright compile hmi/src/nspanel_custom hmi/nspanel_custom.tft --download --overwrite --no-backup
       - uses: actions/upload-artifact@v4
@@ -67,7 +77,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add hmi/nspanel_custom.tft
+          git add hmi/nspanel_custom.tft hmi/src/nspanel_custom/fonts hmi/src/nspanel_custom/app.toml
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "build: TFT from hmi/src [skip ci]"
           git push

@@ -9,7 +9,7 @@ static const uint8_t PAGE_GRID = 1;
 static const uint8_t PAGE_NOTIFY = 2;
 static const uint8_t PAGE_BOOT = 3;
 static const uint8_t BOOT_STEPS = 6;
-static const uint8_t BOOT_LOG_LINES = 9;
+static const uint8_t BOOT_LOG_LINES = 14;
 static const uint8_t BOOT_CARDS = 9;
 static const uint8_t HOME_SLOTS = 4;
 static const uint8_t GRID_SLOTS = 8;
@@ -107,6 +107,10 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {3, "t_bstep4", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
     {3, "t_bstep5", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
     {3, "t_bstep6", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
+    {3, "t_bfacts_b", THEME_ACCENT, THEME_TEXT, 0, 62724, 65535, 62724, 65535, ""},
+    {3, "t_bfacts", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
+    {3, "t_blogbox_b", THEME_ACCENT, THEME_TEXT, 0, 62724, 65535, 62724, 65535, ""},
+    {3, "t_blogbox", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
     {3, "t_bk1", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "Firmware"},
     {3, "t_bv1", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
     {3, "t_bk2", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "Start"},
@@ -125,15 +129,20 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {3, "t_bv8", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
     {3, "t_bk9", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "Uptime"},
     {3, "t_bv9", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
-    {3, "t_bl1", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
-    {3, "t_bl2", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
-    {3, "t_bl3", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
-    {3, "t_bl4", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
-    {3, "t_bl5", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
-    {3, "t_bl6", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
-    {3, "t_bl7", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
-    {3, "t_bl8", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
-    {3, "t_bl9", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
+    {3, "t_bl1", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {3, "t_bl2", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {3, "t_bl3", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {3, "t_bl4", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {3, "t_bl5", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {3, "t_bl6", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {3, "t_bl7", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {3, "t_bl8", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {3, "t_bl9", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {3, "t_bl10", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {3, "t_bl11", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {3, "t_bl12", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {3, "t_bl13", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {3, "t_bl14", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
 };
 
 static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot"};

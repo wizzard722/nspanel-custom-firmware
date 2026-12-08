@@ -23,6 +23,7 @@ TILE = "#1c3a5e"
 TILE_PRESSED = "#2a5585"
 ACCENT = "#f0a020"
 NAV = "#13263f"
+BOX = BG  # inside of the boxes on the boot screen
 
 # NSPanel EU: 480x320, the right ~30 px sit behind the bezel, so keep x + w <= 450.
 SCREEN_W, SCREEN_H, USABLE_W = 480, 320, 450
@@ -78,7 +79,9 @@ class Page:
 
 
 BOOT_STEPS = 6
-BOOT_LOG_LINES = 9
+BOOT_LOG_LINES = 14
+# Monospaced font for the boot log, made in CI from JetBrains Mono (OFL) by `nxwright font`.
+MONO = "JetBrainsMono12"
 # The device facts on the boot screen, top to bottom (the firmware fills boot_cards in this order).
 BOOT_CARDS = ("Firmware", "Start", "ESPHome", "IP", "Wi-Fi", "MAC", "Free heap", "PSRAM", "Uptime")
 
@@ -111,7 +114,7 @@ def slot(page: Page, prefix: str, n: int, x: int, y: int, w: int) -> tuple[int, 
     return icon_id, label_id
 
 
-BG_ROLES = {BG: "THEME_BG", TILE: "THEME_TILE", NAV: "THEME_NAV"}
+BG_ROLES = {BG: "THEME_BG", TILE: "THEME_TILE", NAV: "THEME_NAV", ACCENT: "THEME_ACCENT"}
 FG_ROLES = {FG: "THEME_TEXT", MUTED: "THEME_MUTED"}
 
 
@@ -200,20 +203,24 @@ def build() -> tuple[list[Page], list[str]]:
     n_ok = notify.add(**button("b_ok", 15, 262, 435, 50, "Sarasa22", "OK", 12, bco=NAV))
 
     # ---- page 3: boot (the display starts here; program.nx opens it by name) ----
-    # Mockup 11 "Classic" at 480x320: header with step and percentage, a bar of 6 steps,
-    # 9 device facts on the left, the last 9 log lines on the right.
+    # Mockup 11 "Classic" at 480x320: header with step and percentage, a bar of 6 steps, then two boxes with an
+    # accent border: 9 device facts on the left, the last 14 log lines in ESPHome style on the right.
     boot = Page("boot")
     boot.add(**text("t_btitle", 12, 2, 300, 28, "Sarasa22", txt="Starting up", maxl=24))
     boot.add(**text("t_bpct", 330, 2, 108, 28, "Sarasa22", ACCENT, 2, "0%", 5))
     boot.add(**text("t_bsub", 12, 30, 426, 18, "Sarasa16", MUTED, txt="NSPanel", maxl=60))
     for n in range(1, BOOT_STEPS + 1):
         boot.add(**text(f"t_bstep{n}", 12 + (n - 1) * 72, 52, 69, 5, "Sarasa16", FG, maxl=1, bco=NAV))
+    box_y, box_h = 62, 252
+    for name, x, w in (("t_bfacts", 12, 140), ("t_blogbox", 158, 280)):
+        boot.add(**text(f"{name}_b", x, box_y, w, box_h, MONO, FG, maxl=1, bco=ACCENT))  # the border
+        boot.add(**text(name, x + 1, box_y + 1, w - 2, box_h - 2, MONO, FG, maxl=1, bco=BOX))
     for n in range(1, len(BOOT_CARDS) + 1):
-        y = 64 + (n - 1) * 28
-        boot.add(**text(f"t_bk{n}", 12, y, 80, 26, "Sarasa16", MUTED, txt=BOOT_CARDS[n - 1], maxl=16))
-        boot.add(**text(f"t_bv{n}", 92, y, 104, 26, "Sarasa16", FG, 2, "-", 24))
+        y = box_y + 6 + (n - 1) * 27
+        boot.add(**text(f"t_bk{n}", 20, y, 56, 24, MONO, MUTED, txt=BOOT_CARDS[n - 1], maxl=12, bco=BOX))
+        boot.add(**text(f"t_bv{n}", 76, y, 68, 24, MONO, FG, 2, "-", 16, bco=BOX))
     for n in range(1, BOOT_LOG_LINES + 1):
-        boot.add(**text(f"t_bl{n}", 204, 64 + (n - 1) * 28, 234, 26, "Sarasa16", MUTED, maxl=60, bco=NAV))
+        boot.add(**text(f"t_bl{n}", 165, box_y + 6 + (n - 1) * 17, 268, 17, MONO, MUTED, maxl=64, bco=BOX))
 
     defs += [
         "#pragma once",

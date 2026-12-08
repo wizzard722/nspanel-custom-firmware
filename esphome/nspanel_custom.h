@@ -10,6 +10,7 @@
 
 #include "esphome/components/nextion/nextion.h"
 #include <esp_heap_caps.h>
+#include <esp_chip_info.h>
 #include <esp_system.h>
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"

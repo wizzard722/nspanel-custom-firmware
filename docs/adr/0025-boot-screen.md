@@ -13,9 +13,12 @@ device data and a log of what the device is doing.
 
 - A `boot` page (page 3) is the display's first page (`program.nx`). Its layout is mockup 11 "Classic", chosen by
   Paul, drawn for the real 480x320 screen: "Starting up" with the node name, "step N of 6" and a percentage, a bar of
-  6 steps (display, Wi-Fi, Home Assistant, time, configuration, ready), 9 device facts on the left (firmware, start
-  reason, ESPHome, IP, Wi-Fi, MAC, free heap, PSRAM, uptime; refreshed every 2 s while shown) and the last 9 log
-  lines on the right, in the ESPHome log style (`07.01 I wifi: connected`), warnings amber and errors red.
+  6 steps (display, Wi-Fi, Home Assistant, time, configuration, ready), and two boxes with an accent border: 9 device
+  facts on the left (firmware, start reason, ESPHome, IP, Wi-Fi signal, MAC, free heap, free PSRAM, uptime; refreshed
+  every 2 s while shown) and the last 14 log lines on the right in ESPHome style
+  (`02.85 I wifi: Connected to 'Home', -58 dBm`), warnings amber and errors red.
+- The boxes use a 12 px monospaced font drawn from JetBrains Mono (OFL) by `nxwright font` in CI, so log lines
+  line up as in a terminal.
 - The firmware writes each step with `boot_log()`: power on or restart, display ready, Wi-Fi connected or lost,
   Home Assistant connected, configuration received, display power cycles. Each line also goes to the ESPHome log.
   Lines from before the display is up are kept and shown once it is.

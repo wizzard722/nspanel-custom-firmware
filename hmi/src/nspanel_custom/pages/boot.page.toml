@@ -144,406 +144,541 @@ txt = ""
 txt_maxl = 1
 
 [[component]]
-name = "t_bk1"
+name = "t_bfacts_b"
 type = "text"
 x = 12
-y = 64
-w = 80
-h = 26
+y = 62
+w = 140
+h = 252
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
+bco = "#f0a020"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 1
+
+[[component]]
+name = "t_bfacts"
+type = "text"
+x = 13
+y = 63
+w = 138
+h = 250
+sta = 1
+font = "JetBrainsMono12"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 1
+
+[[component]]
+name = "t_blogbox_b"
+type = "text"
+x = 158
+y = 62
+w = 280
+h = 252
+sta = 1
+font = "JetBrainsMono12"
+bco = "#f0a020"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 1
+
+[[component]]
+name = "t_blogbox"
+type = "text"
+x = 159
+y = 63
+w = 278
+h = 250
+sta = 1
+font = "JetBrainsMono12"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 1
+
+[[component]]
+name = "t_bk1"
+type = "text"
+x = 20
+y = 68
+w = 56
+h = 24
+sta = 1
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = "Firmware"
-txt_maxl = 16
+txt_maxl = 12
 
 [[component]]
 name = "t_bv1"
 type = "text"
-x = 92
-y = 64
-w = 104
-h = 26
+x = 76
+y = 68
+w = 68
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#ffffff"
 xcen = 2
 txt = "-"
-txt_maxl = 24
+txt_maxl = 16
 
 [[component]]
 name = "t_bk2"
 type = "text"
-x = 12
-y = 92
-w = 80
-h = 26
+x = 20
+y = 95
+w = 56
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = "Start"
-txt_maxl = 16
+txt_maxl = 12
 
 [[component]]
 name = "t_bv2"
 type = "text"
-x = 92
-y = 92
-w = 104
-h = 26
+x = 76
+y = 95
+w = 68
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#ffffff"
 xcen = 2
 txt = "-"
-txt_maxl = 24
+txt_maxl = 16
 
 [[component]]
 name = "t_bk3"
 type = "text"
-x = 12
-y = 120
-w = 80
-h = 26
+x = 20
+y = 122
+w = 56
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = "ESPHome"
-txt_maxl = 16
+txt_maxl = 12
 
 [[component]]
 name = "t_bv3"
 type = "text"
-x = 92
-y = 120
-w = 104
-h = 26
+x = 76
+y = 122
+w = 68
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#ffffff"
 xcen = 2
 txt = "-"
-txt_maxl = 24
+txt_maxl = 16
 
 [[component]]
 name = "t_bk4"
 type = "text"
-x = 12
-y = 148
-w = 80
-h = 26
+x = 20
+y = 149
+w = 56
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = "IP"
-txt_maxl = 16
+txt_maxl = 12
 
 [[component]]
 name = "t_bv4"
 type = "text"
-x = 92
-y = 148
-w = 104
-h = 26
+x = 76
+y = 149
+w = 68
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#ffffff"
 xcen = 2
 txt = "-"
-txt_maxl = 24
+txt_maxl = 16
 
 [[component]]
 name = "t_bk5"
 type = "text"
-x = 12
+x = 20
 y = 176
-w = 80
-h = 26
+w = 56
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = "Wi-Fi"
-txt_maxl = 16
+txt_maxl = 12
 
 [[component]]
 name = "t_bv5"
 type = "text"
-x = 92
+x = 76
 y = 176
-w = 104
-h = 26
+w = 68
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#ffffff"
 xcen = 2
 txt = "-"
-txt_maxl = 24
+txt_maxl = 16
 
 [[component]]
 name = "t_bk6"
 type = "text"
-x = 12
-y = 204
-w = 80
-h = 26
+x = 20
+y = 203
+w = 56
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = "MAC"
-txt_maxl = 16
+txt_maxl = 12
 
 [[component]]
 name = "t_bv6"
 type = "text"
-x = 92
-y = 204
-w = 104
-h = 26
+x = 76
+y = 203
+w = 68
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#ffffff"
 xcen = 2
 txt = "-"
-txt_maxl = 24
+txt_maxl = 16
 
 [[component]]
 name = "t_bk7"
 type = "text"
-x = 12
-y = 232
-w = 80
-h = 26
+x = 20
+y = 230
+w = 56
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = "Free heap"
-txt_maxl = 16
+txt_maxl = 12
 
 [[component]]
 name = "t_bv7"
 type = "text"
-x = 92
-y = 232
-w = 104
-h = 26
+x = 76
+y = 230
+w = 68
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#ffffff"
 xcen = 2
 txt = "-"
-txt_maxl = 24
+txt_maxl = 16
 
 [[component]]
 name = "t_bk8"
 type = "text"
-x = 12
-y = 260
-w = 80
-h = 26
+x = 20
+y = 257
+w = 56
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = "PSRAM"
-txt_maxl = 16
+txt_maxl = 12
 
 [[component]]
 name = "t_bv8"
 type = "text"
-x = 92
-y = 260
-w = 104
-h = 26
+x = 76
+y = 257
+w = 68
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#ffffff"
 xcen = 2
 txt = "-"
-txt_maxl = 24
+txt_maxl = 16
 
 [[component]]
 name = "t_bk9"
 type = "text"
-x = 12
-y = 288
-w = 80
-h = 26
+x = 20
+y = 284
+w = 56
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = "Uptime"
-txt_maxl = 16
+txt_maxl = 12
 
 [[component]]
 name = "t_bv9"
 type = "text"
-x = 92
-y = 288
-w = 104
-h = 26
+x = 76
+y = 284
+w = 68
+h = 24
 sta = 1
-font = "Sarasa16"
+font = "JetBrainsMono12"
 bco = "#0b1a2e"
 pco = "#ffffff"
 xcen = 2
 txt = "-"
-txt_maxl = 24
+txt_maxl = 16
 
 [[component]]
 name = "t_bl1"
 type = "text"
-x = 204
-y = 64
-w = 234
-h = 26
+x = 165
+y = 68
+w = 268
+h = 17
 sta = 1
-font = "Sarasa16"
-bco = "#13263f"
+font = "JetBrainsMono12"
+bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = ""
-txt_maxl = 60
+txt_maxl = 64
 
 [[component]]
 name = "t_bl2"
 type = "text"
-x = 204
-y = 92
-w = 234
-h = 26
+x = 165
+y = 85
+w = 268
+h = 17
 sta = 1
-font = "Sarasa16"
-bco = "#13263f"
+font = "JetBrainsMono12"
+bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = ""
-txt_maxl = 60
+txt_maxl = 64
 
 [[component]]
 name = "t_bl3"
 type = "text"
-x = 204
-y = 120
-w = 234
-h = 26
+x = 165
+y = 102
+w = 268
+h = 17
 sta = 1
-font = "Sarasa16"
-bco = "#13263f"
+font = "JetBrainsMono12"
+bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = ""
-txt_maxl = 60
+txt_maxl = 64
 
 [[component]]
 name = "t_bl4"
 type = "text"
-x = 204
-y = 148
-w = 234
-h = 26
+x = 165
+y = 119
+w = 268
+h = 17
 sta = 1
-font = "Sarasa16"
-bco = "#13263f"
+font = "JetBrainsMono12"
+bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = ""
-txt_maxl = 60
+txt_maxl = 64
 
 [[component]]
 name = "t_bl5"
 type = "text"
-x = 204
-y = 176
-w = 234
-h = 26
+x = 165
+y = 136
+w = 268
+h = 17
 sta = 1
-font = "Sarasa16"
-bco = "#13263f"
+font = "JetBrainsMono12"
+bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = ""
-txt_maxl = 60
+txt_maxl = 64
 
 [[component]]
 name = "t_bl6"
 type = "text"
-x = 204
-y = 204
-w = 234
-h = 26
+x = 165
+y = 153
+w = 268
+h = 17
 sta = 1
-font = "Sarasa16"
-bco = "#13263f"
+font = "JetBrainsMono12"
+bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = ""
-txt_maxl = 60
+txt_maxl = 64
 
 [[component]]
 name = "t_bl7"
 type = "text"
-x = 204
-y = 232
-w = 234
-h = 26
+x = 165
+y = 170
+w = 268
+h = 17
 sta = 1
-font = "Sarasa16"
-bco = "#13263f"
+font = "JetBrainsMono12"
+bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = ""
-txt_maxl = 60
+txt_maxl = 64
 
 [[component]]
 name = "t_bl8"
 type = "text"
-x = 204
-y = 260
-w = 234
-h = 26
+x = 165
+y = 187
+w = 268
+h = 17
 sta = 1
-font = "Sarasa16"
-bco = "#13263f"
+font = "JetBrainsMono12"
+bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = ""
-txt_maxl = 60
+txt_maxl = 64
 
 [[component]]
 name = "t_bl9"
 type = "text"
-x = 204
-y = 288
-w = 234
-h = 26
+x = 165
+y = 204
+w = 268
+h = 17
 sta = 1
-font = "Sarasa16"
-bco = "#13263f"
+font = "JetBrainsMono12"
+bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
 txt = ""
-txt_maxl = 60
+txt_maxl = 64
+
+[[component]]
+name = "t_bl10"
+type = "text"
+x = 165
+y = 221
+w = 268
+h = 17
+sta = 1
+font = "JetBrainsMono12"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 64
+
+[[component]]
+name = "t_bl11"
+type = "text"
+x = 165
+y = 238
+w = 268
+h = 17
+sta = 1
+font = "JetBrainsMono12"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 64
+
+[[component]]
+name = "t_bl12"
+type = "text"
+x = 165
+y = 255
+w = 268
+h = 17
+sta = 1
+font = "JetBrainsMono12"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 64
+
+[[component]]
+name = "t_bl13"
+type = "text"
+x = 165
+y = 272
+w = 268
+h = 17
+sta = 1
+font = "JetBrainsMono12"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 64
+
+[[component]]
+name = "t_bl14"
+type = "text"
+x = 165
+y = 289
+w = 268
+h = 17
+sta = 1
+font = "JetBrainsMono12"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 64
