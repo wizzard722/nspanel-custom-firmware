@@ -234,9 +234,10 @@ def build() -> tuple[list[Page], list[str]]:
 
     # ---- page 2: notification ----
     notify = Page("notify")
-    notify.add(**text("t_ntitle", 15, 10, 435, 36, "Sarasa26", maxl=40))
-    notify.add(**text("t_ntext", 15, 52, 435, 200, "Sarasa22", MUTED, maxl=255, wrap=True))
-    n_ok = notify.add(**button("b_ok", 15, 262, 435, 50, "Sarasa22", "OK", 12, bco=NAV))
+    notify.add(**text("t_ntitle", 15, 10, 420, 36, "Sarasa26", maxl=48))
+    notify.add(**text("t_ntext", 15, 52, 420, 200, "Sarasa22", MUTED, maxl=255, wrap=True))
+    n_action = notify.add(**button("b_naction", 15, 262, 212, 50, "Sarasa22", "", 20))
+    n_ok = notify.add(**button("b_ok", 233, 262, 202, 50, "Sarasa22", "OK", 12, bco=NAV))
 
     # ---- page 3: boot (the display starts here; program.nx opens it by name) ----
     # Mockup 11 "Classic" at 480x320: header with step and percentage, a bar of 6 steps, then two boxes with an
@@ -461,6 +462,7 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const uint8_t GRID_PREV = {g_prev};",
         f"static const uint8_t GRID_NEXT = {g_next};",
         f"static const uint8_t NOTIFY_OK = {n_ok};",
+        f"static const uint8_t NOTIFY_ACTION = {n_action};",
         f"static const uint8_t HOME_WEATHER = {h_weather};",
         f"static const uint8_t ENT_HOME = {e_home};",
         f"static const uint8_t ENT_PREV = {e_prev};",

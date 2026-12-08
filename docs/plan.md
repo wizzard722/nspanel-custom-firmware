@@ -74,8 +74,8 @@ API addition and a driver mapping.
 | Diagnostics page | Done (ADR 0035): hold the clock on home |
 | Languages and themes | All on-screen texts English by default, Dutch as an option; themes as files the integration loads and sends with one action |
 | Night clock, brightness by time of day, wake on motion | Done in the firmware (ADR 0031): night brightness window, checked by the panel every minute; wake on motion in the driver |
-| Priority messages with confirm | Done in the firmware; driver and RoomControl use `level` and `notify_closed` |
-| Doorbell popup | Text and buttons first; camera picture only if the slow drawing is acceptable |
+| Priority messages with confirm | Done in the firmware (ADR 0036): queue by priority, action button; driver and RoomControl use `level` and `notify_closed` |
+| Doorbell popup | Done in the firmware (ADR 0036): `doorbell` level with chime and an action button; no camera |
 | Alarm with PIN | Done in the firmware (ADR 0034): `alarm` page; the code goes to HA, never checked on the panel |
 | Countdown when the alarm is armed | Done in the firmware (ADR 0034). `countdown` action (title, seconds): a full-screen countdown that runs on the panel itself (no message per second); a tap on *Use panel* hides it and leaves a small countdown chip on top, so the panel stays usable; `countdown_cancel` when the alarm is disarmed. The driver starts it on the alarm's `arming` state |
 | Energy and waste | Slots and the utilities page |

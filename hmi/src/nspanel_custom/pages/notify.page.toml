@@ -13,7 +13,7 @@ name = "t_ntitle"
 type = "text"
 x = 15
 y = 10
-w = 435
+w = 420
 h = 36
 sta = 1
 font = "Sarasa26"
@@ -21,14 +21,14 @@ bco = "#0b1a2e"
 pco = "#ffffff"
 xcen = 0
 txt = ""
-txt_maxl = 40
+txt_maxl = 48
 
 [[component]]
 name = "t_ntext"
 type = "text"
 x = 15
 y = 52
-w = 435
+w = 420
 h = 200
 sta = 1
 font = "Sarasa22"
@@ -41,12 +41,30 @@ isbr = 1
 ycen = 0
 
 [[component]]
-name = "b_ok"
+name = "b_naction"
 type = "button"
 sendkey = 3
 x = 15
 y = 262
-w = 435
+w = 212
+h = 50
+sta = 1
+style = 0
+font = "Sarasa22"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "b_ok"
+type = "button"
+sendkey = 3
+x = 233
+y = 262
+w = 202
 h = 50
 sta = 1
 style = 0

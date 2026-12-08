@@ -40,3 +40,4 @@ set the status to *Proposed* until it is accepted.
 | [0033](0033-thermostat-on-the-panel.md) | A thermostat on the panel | Accepted |
 | [0034](0034-alarm-keypad-and-countdown.md) | An alarm keypad and a countdown that runs on the panel | Accepted |
 | [0035](0035-diagnostics-page.md) | A diagnostics page | Accepted |
+| [0036](0036-message-queue-with-priority.md) | A message queue with priority, and a doorbell message | Accepted |

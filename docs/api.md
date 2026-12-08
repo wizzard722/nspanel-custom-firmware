@@ -57,7 +57,7 @@ Every event is `esphome.nspanel_custom` with these fields, plus the fields of it
 | `detail` | `key`, `index` (1-6), `action` (`short` or `long`) | A control button on the details page is tapped; `key` is the one given in `details_show`. |
 | `timer` | `state` (`started`, `paused`, `reset` or `finished`), `seconds` (left) | The kitchen timer changes. |
 | `alarm` | `mode` (the key of the mode button), `code` (digits typed, may be empty) | A mode is chosen on the alarm page. Home Assistant checks the code; the panel forgets it at once. |
-| `notify_closed` | `reason` (`ok`, `timeout` or `cleared`), `notify_id` | The notification page closes. |
+| `notify_closed` | `reason` (`ok`, `action`, `timeout` or `cleared`), `notify_id` | A message closes; `action` = its second button. |
 
 ## Actions: Home Assistant to panel
 
@@ -100,8 +100,9 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `thermostat` | `relay` int (0, 1 or 2) | The relay the thermostat on the panel switches; 0 turns it off. Kept over restarts. The hardware button of that relay no longer toggles it. The thermostat is also a `climate` entity. |
 | `calibration` | `offset` float (-10 to 10) | Added to the panel's temperature sensor; also a number entity "Temperature offset". |
 | `config_done` | `version` string | The integration has sent everything. The panel stops asking and remembers `version` (in `text_sensor` "Config version"). |
-| `notify` | `title` string, `message` string, `timeout_s` int, `level` string, `notify_id` string, `beep` bool | Shows the notification page. `level`: `info`, `warning` (amber title) or `alarm` (red title); with `beep` each level has its own sound. `notify_id` comes back in `notify_closed`, so the integration knows which message was confirmed. It closes by itself after `timeout_s` seconds (0 = stays until OK or `notify_clear`), and the panel goes back to the page it came from. A new message replaces the one shown and starts its own time. The screen wakes up for it. |
-| `notify_clear` | none | Closes the notification page. |
+| `notify` | `title` string, `message` string, `timeout_s` int, `level` string, `notify_id` string, `beep` bool, `priority` int, `action` string | Adds a message. Messages wait in a queue of 8: the highest `priority` is shown first, equal ones oldest first; a message with the same `notify_id` replaces the earlier one. The title shows "(1/3)" while more wait. `level`: `info`, `warning` (accent title), `doorbell` (accent title, chime) or `alarm` (red title); with `beep` each level has its own sound. `action` labels a second button (e.g. *Open door*); empty hides it. It closes by itself after `timeout_s` seconds from when it is shown (0 = stays until a button or `notify_clear`), then the next one shows, else the panel goes back to the page it came from. The screen wakes up. |
+| `notify_clear` | none | Closes all messages; each is reported as `cleared`. |
+| `notification_show`, `notification_clear` | as NSPanel Easy | Kept so tools that message NSPanel Easy panels (e.g. RoomControl) work unchanged: an `info` message of priority 0. |
 | `show_page` | `page` int (0 = home, 1-4 = grid page) | Goes to a page. |
 | `upload_tft` | `url` string | Puts a new TFT file on the display; an empty `url` uses the panel's `tft_url`. The panel restarts the display afterwards and fires `boot` again. |
 | `resync` | none | Forgets the configuration and fires `config_request`. |

@@ -545,7 +545,7 @@ api:
         - script.execute: boot_finish
         - script.execute: redraw
 
-    - action: notify
+    - action: notify  # a message; messages queue by priority (firmware ADR 0036)
       variables:
         title: string
         message: string
@@ -553,33 +553,21 @@ api:
         level: string
         notify_id: string
         beep: bool
+        priority: int
+        action: string
       then:
-        - script.stop: notify_timeout
         - lambda: |-
-            auto &s = nspanel_custom::state();
-            s.notify_id = notify_id;
-            if (!s.notify_shown) {
-              s.page_before_notify = s.display_page;
-              s.notify_shown = true;
-            }
-            id(disp1).goto_page("notify");
-            nspanel_custom::text(id(disp1), "t_ntitle", title);
-            nspanel_custom::text(id(disp1), "t_ntext", message);
-            id(disp1).send_command("sleep=0");  // wake the screen
-            const uint16_t color = level == "alarm" ? 0xF800 : (level == "warning" ? s.theme.color[nspanel_custom::THEME_ACCENT] : s.theme.color[nspanel_custom::THEME_TEXT]);
-            nspanel_custom::font_color(id(disp1), "t_ntitle", color);
-            if (beep) {
-              if (level == "alarm") id(buzzer).play("alarm:d=8,o=6,b=200:c,p,c,p,c,p,c,p,c,p,c");
-              else if (level == "warning") id(buzzer).play("warn:d=8,o=6,b=180:e,c,e,c");
-              else id(buzzer).play("info:d=8,o=6,b=180:c,e");
-            }
-        - if:
-            condition:
-              lambda: return timeout_s > 0;
-            then:
-              - script.execute:
-                  id: notify_timeout
-                  seconds: !lambda return timeout_s;
+            nspanel_custom::Message m;
+            m.id = notify_id;
+            m.title = title;
+            m.text = message;
+            m.level = level.empty() ? std::string("info") : std::string(level);
+            m.action = action;
+            m.priority = priority;
+            m.timeout_s = std::max<int>(0, timeout_s);
+            m.beep = beep;
+            nspanel_custom::add_message(m);
+        - script.execute: notify_show
 
     # Same actions as NSPanel Easy, so tools that already send messages to NSPanel Easy panels
     # (such as RoomControl's nspanel_message) work unchanged.
@@ -588,28 +576,21 @@ api:
         label: string
         message: string
       then:
-        - script.stop: notify_timeout
         - lambda: |-
-            auto &s = nspanel_custom::state();
-            if (!s.notify_shown) { s.page_before_notify = s.display_page; s.notify_shown = true; }
-            s.notify_id = "";
-            id(disp1).goto_page("notify");
-            nspanel_custom::text(id(disp1), "t_ntitle", label);
-            nspanel_custom::text(id(disp1), "t_ntext", message);
-            nspanel_custom::font_color(id(disp1), "t_ntitle", s.theme.color[nspanel_custom::THEME_TEXT]);
-            id(disp1).send_command("sleep=0");
+            nspanel_custom::Message m;
+            m.title = label;
+            m.text = message;
+            m.level = "info";
+            nspanel_custom::add_message(m);
+        - script.execute: notify_show
 
     - action: notification_clear
       then:
-        - script.execute:
-            id: notify_close
-            reason: cleared
+        - script.execute: notify_clear_all
 
-    - action: notify_clear
+    - action: notify_clear  # closes all messages (each reported as cleared)
       then:
-        - script.execute:
-            id: notify_close
-            reason: cleared
+        - script.execute: notify_clear_all
 
     - action: timer_page  # the kitchen timer page; enabled puts it in the page ring
       variables:
@@ -855,15 +836,17 @@ interval:
             nspanel_custom::boot_log(id(disp1), "wifi: Setup hotspot ${name}-setup open", 'W');
             s.boot_done = true;
             s.wifi_setup_shown = true;
-            if (!s.notify_shown) { s.page_before_notify = s.display_page; s.notify_shown = true; }
-            id(disp1).goto_page("notify");
-            nspanel_custom::text(id(disp1), "t_ntitle", "Wi-Fi setup");
-            nspanel_custom::text(id(disp1), "t_ntext",
-                "Connect to the Wi-Fi network \"${name}-setup\" and open http://192.168.4.1 "
-                "to choose your network. The panel saves it and connects.");
+            nspanel_custom::Message m;
+            m.id = "wifi_setup";
+            m.title = "Wi-Fi setup";
+            m.text = "Connect to the Wi-Fi network \"${name}-setup\" and open http://192.168.4.1 "
+                     "to choose your network. The panel saves it and connects.";
+            m.priority = 100;
+            nspanel_custom::add_message(m);
+            id(notify_show).execute();
           } else if (!ap && s.wifi_setup_shown) {
             s.wifi_setup_shown = false;
-            id(notify_close).execute("cleared");
+            if (!s.messages.empty() && s.messages.front().id == "wifi_setup") id(notify_close).execute("cleared");
           }
 
 # After several boots in a row that do not get far, start in safe mode: only Wi-Fi and OTA, so a broken
@@ -990,8 +973,10 @@ script:
 
   - id: ev_notify_closed
     mode: queued
+    max_runs: 10
     parameters:
       reason: string
+      notify_id: string
     then:
       - homeassistant.event:
           event: esphome.nspanel_custom
@@ -1001,7 +986,7 @@ script:
             api_version: !lambda return nspanel_custom::API_VERSION;
             firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
             reason: !lambda return reason;
-            notify_id: !lambda return nspanel_custom::state().notify_id;
+            notify_id: !lambda return notify_id;
 
   # ---- configuration from the integration ----
   - id: ask_config  # config_request 20 s after boot, then every 60 s, until config_done
@@ -1121,6 +1106,7 @@ script:
           else if (s.display_page == nspanel_custom::PAGE_UTILITIES) nspanel_custom::draw_utilities(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_GRAPH) nspanel_custom::draw_graph(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_TIMER) nspanel_custom::draw_timer(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_NOTIFY) nspanel_custom::draw_notify(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_ALARM) nspanel_custom::draw_alarm(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_COUNTDOWN) nspanel_custom::draw_countdown(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_THERMOSTAT) id(update_thermostat).execute();
@@ -1214,7 +1200,7 @@ script:
     then:
       - lambda: |-
           auto &t = nspanel_custom::state().thermostat;
-          auto *c = &id(panel_thermostat);
+          auto *c = id(panel_thermostat);
           t.current = c->current_temperature;
           t.target = c->target_temperature;
           t.heat = c->mode == climate::CLIMATE_MODE_HEAT;
@@ -1277,17 +1263,61 @@ script:
           id: notify_close
           reason: timeout
 
-  - id: notify_close
+  - id: notify_show  # show the first message of the queue; its sound and timeout start once
+    then:
+      - lambda: |-
+          auto &s = nspanel_custom::state();
+          if (s.messages.empty()) return;
+          if (!s.notify_shown) {
+            s.page_before_notify = s.display_page;
+            s.notify_shown = true;
+          }
+          id(disp1).send_command("sleep=0");  // wake the screen
+          if (s.display_page != nspanel_custom::PAGE_NOTIFY) id(disp1).goto_page("notify");
+          else nspanel_custom::draw_notify(id(disp1));
+          const auto &m = s.messages.front();
+          if (m.seq == s.shown_seq) return;  // already running (a lower message was queued behind it)
+          s.shown_seq = m.seq;
+          if (m.beep) {
+            if (m.level == "alarm") id(buzzer).play("alarm:d=8,o=6,b=200:c,p,c,p,c,p,c,p,c,p,c");
+            else if (m.level == "doorbell") id(buzzer).play("doorbell:d=4,o=6,b=100:e,c");
+            else if (m.level == "warning") id(buzzer).play("warn:d=8,o=6,b=180:e,c,e,c");
+            else id(buzzer).play("info:d=8,o=6,b=180:c,e");
+          }
+          if (m.timeout_s > 0) id(notify_timeout).execute(m.timeout_s);
+          else id(notify_timeout).stop();
+
+  - id: notify_close  # the message shown is closed (ok, action, timeout or cleared): next one, or back
     parameters:
       reason: string
     then:
       - lambda: |-
           auto &s = nspanel_custom::state();
-          if (!s.notify_shown) return;
-          s.notify_shown = false;
+          if (!s.notify_shown || s.messages.empty()) return;
+          const std::string closed = s.messages.front().id;
+          s.messages.erase(s.messages.begin());
           id(notify_timeout).stop();
-          id(disp1).goto_page(s.page_before_notify == nspanel_custom::PAGE_GRID ? "grid" : "home");
-          id(ev_notify_closed).execute(reason);
+          id(ev_notify_closed).execute(reason, closed);
+          if (!s.messages.empty()) {
+            id(notify_show).execute();
+            return;
+          }
+          s.notify_shown = false;
+          id(disp1).goto_page(nspanel_custom::PAGE_NAMES[s.page_before_notify == nspanel_custom::PAGE_NOTIFY ?
+                                                         nspanel_custom::PAGE_HOME : s.page_before_notify]);
+
+  - id: notify_clear_all
+    then:
+      - lambda: |-
+          auto &s = nspanel_custom::state();
+          for (const auto &m : s.messages) id(ev_notify_closed).execute("cleared", m.id);
+          s.messages.clear();
+          id(notify_timeout).stop();
+          if (s.notify_shown) {
+            s.notify_shown = false;
+            id(disp1).goto_page(nspanel_custom::PAGE_NAMES[s.page_before_notify == nspanel_custom::PAGE_NOTIFY ?
+                                                           nspanel_custom::PAGE_HOME : s.page_before_notify]);
+          }
 
 # ---------------- Display (Nextion) ----------------
 uart:
@@ -1337,7 +1367,10 @@ display:
             auto &s = nspanel_custom::state();
             nspanel_custom::clear_cache(x);  // the display redrew the page from its defaults
             s.display_page = x;
-            if (x == nspanel_custom::PAGE_NOTIFY) nspanel_custom::apply_theme(id(disp1), x);
+            if (x == nspanel_custom::PAGE_NOTIFY) {
+              nspanel_custom::apply_theme(id(disp1), x);
+              nspanel_custom::draw_notify(id(disp1));
+            }
             if (x == nspanel_custom::PAGE_HOME) nspanel_custom::draw_home(id(disp1), id(ha_time).now());
             else if (x == nspanel_custom::PAGE_GRID) nspanel_custom::draw_grid(id(disp1));
             else if (x == nspanel_custom::PAGE_BOOT) nspanel_custom::draw_boot(id(disp1));
@@ -1495,8 +1528,9 @@ display:
               if (component_id == nc::DIAG_HOME) id(disp1).goto_page("home");
             } else if (page_id == nc::PAGE_WEATHER) {
               if (component_id == nc::WEATHER_HOME) id(disp1).goto_page("home");
-            } else if (page_id == nc::PAGE_NOTIFY && component_id == nc::NOTIFY_OK) {
-              id(notify_close).execute("ok");
+            } else if (page_id == nc::PAGE_NOTIFY) {
+              if (component_id == nc::NOTIFY_OK) id(notify_close).execute("ok");
+              else if (component_id == nc::NOTIFY_ACTION) id(notify_close).execute("action");
             }
 
 # ---------------- Entities ----------------

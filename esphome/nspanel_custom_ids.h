@@ -46,7 +46,8 @@ static const uint8_t HOME_MORE = 37;
 static const uint8_t GRID_HOME = 19;
 static const uint8_t GRID_PREV = 20;
 static const uint8_t GRID_NEXT = 21;
-static const uint8_t NOTIFY_OK = 3;
+static const uint8_t NOTIFY_OK = 4;
+static const uint8_t NOTIFY_ACTION = 3;
 static const uint8_t HOME_WEATHER = 11;
 static const uint8_t ENT_HOME = 27;
 static const uint8_t ENT_PREV = 28;
@@ -233,6 +234,7 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {1, "b_next", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue141"},
     {2, "t_ntitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
     {2, "t_ntext", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {2, "b_naction", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
     {2, "b_ok", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "OK"},
     {3, "t_btitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "Starting up"},
     {3, "t_bpct", THEME_BG, THEME_NONE, 0, 2245, 62724, 2245, 62724, "0%"},

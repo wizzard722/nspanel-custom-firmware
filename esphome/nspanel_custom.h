@@ -28,6 +28,7 @@ static const char *const API_VERSION = "1";
 static const char *const FIRMWARE_VERSION = "0.1.0";
 static const uint8_t MAX_GRID_PAGES = 4;
 static const uint16_t COLOR_UNAVAILABLE = 0x4208;  // dark grey
+static const uint16_t COLOR_ALARM = 0xF800;        // red
 static const uint8_t PAGE_EVENT_NOTIFY = 9;
 static const uint8_t PAGE_EVENT_BOOT = 8;
 static const uint8_t PAGE_EVENT_ENTITIES = 10;  // + entity page 1-4: 11-14
@@ -163,6 +164,16 @@ struct KitchenTimer {
   bool running{false}, done{false};
 };
 
+// A message on the notification page. Messages wait in a queue: the highest priority first, then the oldest.
+struct Message {
+  std::string id, title, text, level, action;  // action: label of the second button ("" = none)
+  int priority{0};
+  int timeout_s{0};  // 0 = until OK
+  bool beep{false};
+  uint32_t seq{0};   // arrival order
+};
+static const uint8_t MAX_MESSAGES = 8;
+
 struct State {
   Slot home[HOME_SLOTS];
   Slot grid[MAX_GRID_PAGES][GRID_SLOTS];
@@ -172,7 +183,9 @@ struct State {
   uint8_t display_page{PAGE_HOME};
   uint8_t page_before_notify{PAGE_HOME};
   bool notify_shown{false};
-  std::string notify_id;
+  std::vector<Message> messages;  // sorted: front = the one shown
+  uint32_t message_seq{0};
+  uint32_t shown_seq{0};  // seq of the message whose timeout and sound have started
   std::string temp_out, temp_in, status, weather_icon, room;
   HomeValue values[HOME_VALUES];
   Chip chips[CHIPS];
@@ -661,6 +674,43 @@ inline void draw_qrcode(Nextion *d) {
   text(d, "t_qtitle", s.qr_title);
   text(d, "q_code", s.qr_value);
   text(d, "t_qtext", s.qr_text);
+}
+
+// ---- notifications ----
+inline void sort_messages() {
+  auto &m = state().messages;
+  std::stable_sort(m.begin(), m.end(), [](const Message &a, const Message &b) {
+    return a.priority != b.priority ? a.priority > b.priority : a.seq < b.seq;
+  });
+}
+
+// Adds a message (one with the same non-empty id is replaced). Returns true when it is now the one to show.
+inline bool add_message(Message msg) {
+  auto &s = state();
+  auto &m = s.messages;
+  if (!msg.id.empty())
+    m.erase(std::remove_if(m.begin(), m.end(), [&](const Message &x) { return x.id == msg.id; }), m.end());
+  msg.seq = ++s.message_seq;
+  m.push_back(msg);
+  sort_messages();
+  while (m.size() > MAX_MESSAGES) m.pop_back();  // the lowest priority, newest goes first
+  return !m.empty() && m.front().seq == msg.seq;
+}
+
+inline void draw_notify(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_NOTIFY || s.messages.empty()) return;
+  const auto &msg = s.messages.front();
+  std::string title = msg.title;
+  if (s.messages.size() > 1) title += " (1/" + std::to_string(s.messages.size()) + ")";
+  text(d, "t_ntitle", title);
+  text(d, "t_ntext", msg.text);
+  const uint16_t color = msg.level == "alarm"                              ? COLOR_ALARM
+                         : msg.level == "warning" || msg.level == "doorbell" ? s.theme.color[THEME_ACCENT]
+                                                                           : s.theme.color[THEME_TEXT];
+  font_color(d, "t_ntitle", color);
+  visible(d, "b_naction", !msg.action.empty());
+  text(d, "b_naction", msg.action);
 }
 
 // ---- utilities page ----
