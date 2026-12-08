@@ -91,9 +91,9 @@ Change the screens without code, from the NSPanels page in Home Assistant.
 | Step | Notes |
 | --- | --- |
 | Layout as data | Done (ADR 0038): `layout/layout.json` written, `layout/overrides.json` applied with checks. Planned: move the layout from `tools/gen_pages.py` into `layout/*.json` (pages, components, positions, fonts, roles); the generator reads it. Same output, same IDs table (ADR 0004) |
-| Editor in the NSPanels page | Drag, resize and align components on a 480 x 320 canvas, with the EU bezel marked; pick fonts, icons and theme roles; add slots and pages |
-| Checks while editing | Done in the generator (ADR 0038): nothing past x = 450, no overlap of touch areas, names and order fixed |
-| Build | The integration saves the layout; CI (or nxwright on the HA host) builds the TFT and the IDs header; the integration uploads both to the panels (ADR 0019) |
+| Editor in the NSPanels page | Done (integration ADR 0029): select, drag, resize (2 px steps) and pick fonts on a 480 x 320 canvas with the EU bezel hatched; Save and Download overrides.json. Left: icons and theme roles, adding slots and pages (needs API changes) |
+| Checks while editing | Done (ADR 0038): the same rules in the generator, the integration and the editor: nothing past x = 450, no overlap of touch areas, names and order fixed |
+| Build | Now: overrides.json into `layout/`, CI builds the TFT, *Upload display* installs it. Later: nxwright on the HA host |
 | Preview | The same drawing code as the live preview (integration ADR 0012) |
 
 ## Phase 5 - 1.0 (1-2 sessions)
