@@ -14,7 +14,7 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 | `home` (0) | Clock, date, weather icon, outdoor and indoor temperature, a status line, **4 slots**, a button to the grid |
 | `grid` (1) | A title and **8 slots**, shown for grid page 1 to 4; buttons for home, previous and next |
 | `notify` (2) | A notification with a title, text and OK |
-| `boot` (3) | Start-up screen: device name, firmware/API/ESPHome version, Wi-Fi, IP and MAC, and a live log of the last 7 start-up steps. Shown from power-on until `config_done`, or 90 s without Home Assistant |
+| `boot` (3) | Start-up screen (mockup 11): progress of 6 start-up steps, 9 device facts and the last 9 log lines. Shown from power-on until `config_done`, or 90 s without Home Assistant |
 
 A **slot** is a tile with an icon and a label. The firmware keeps every slot in memory (4 on home, 4 x 8 on the
 grid) and draws the ones on the page that is shown. A slot with an empty icon and label is hidden.
@@ -55,7 +55,7 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `grid_page` | `page` int (1-4), `title` string | Sets a grid page's title. |
 | `grid_pages` | `count` int (0-4) | How many grid pages are used. 0 hides the grid button on home. |
 | `home_text` | `field` string, `value` string | `field`: `temp_out`, `temp_in`, `status` or `weather_icon` (a glyph). An empty `temp_in` shows the panel's own sensor. |
-| `settings` | `time_format` string, `date_format` string, `language` string, `sleep_s` int, `brightness` int, `relay1_local` bool, `relay2_local` bool, `home_after_s` int | `strftime` formats; `language` `nl` or `en` for day and month names (`%A %a %B %b`); `sleep_s` 0 = screen never off; `brightness` 1-100; `relayN_local`: the hardware button switches its relay itself; `home_after_s`: back from the grid to home after this many seconds without a touch (0 = never). |
+| `settings` | `time_format` string, `date_format` string, `language` string, `sleep_s` int, `brightness` int, `relay1_local` bool, `relay2_local` bool, `home_after_s` int, `decimal_separator` string, `temp_decimals` int, `temp_unit` string, `unit_space` bool | `strftime` formats; `language` `nl` or `en` for day and month names (`%A %a %B %b`); `sleep_s` 0 = screen never off; `brightness` 1-100; `relayN_local`: the hardware button switches its relay itself; `home_after_s`: back from the grid to home after this many seconds without a touch (0 = never). |
 | `config_done` | `version` string | The integration has sent everything. The panel stops asking and remembers `version` (in `text_sensor` "Config version"). |
 | `notify` | `title` string, `message` string, `timeout_s` int, `level` string, `notify_id` string, `beep` bool | Shows the notification page. `level`: `info`, `warning` (amber title) or `alarm` (red title); with `beep` each level has its own sound. `notify_id` comes back in `notify_closed`, so the integration knows which message was confirmed. It closes by itself after `timeout_s` seconds (0 = stays until OK or `notify_clear`), and the panel goes back to the page it came from. A new message replaces the one shown and starts its own time. The screen wakes up for it. |
 | `notify_clear` | none | Closes the notification page. |

@@ -11,8 +11,11 @@ device data and a log of what the device is doing.
 
 ## Decision
 
-- A `boot` page (page 3) is the display's first page (`program.nx`). It shows the device name, firmware, API and
-  ESPHome version, Wi-Fi network and signal, IP and MAC address, and the last 7 start-up steps with a timestamp.
+- A `boot` page (page 3) is the display's first page (`program.nx`). Its layout is mockup 11 "Classic", chosen by
+  Paul, drawn for the real 480x320 screen: "Starting up" with the node name, "step N of 6" and a percentage, a bar of
+  6 steps (display, Wi-Fi, Home Assistant, time, configuration, ready), 9 device facts on the left (firmware, start
+  reason, ESPHome, IP, Wi-Fi, MAC, free heap, PSRAM, uptime; refreshed every 2 s while shown) and the last 9 log
+  lines on the right, in the ESPHome log style (`07.01 I wifi: connected`), warnings amber and errors red.
 - The firmware writes each step with `boot_log()`: power on or restart, display ready, Wi-Fi connected or lost,
   Home Assistant connected, configuration received, display power cycles. Each line also goes to the ESPHome log.
   Lines from before the display is up are kept and shown once it is.

@@ -9,6 +9,7 @@
 #include <string>
 
 #include "esphome/components/nextion/nextion.h"
+#include <esp_heap_caps.h>
 #include <esp_system.h>
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
@@ -57,6 +58,11 @@ struct Settings {
   bool unit_space{false};  // "21.5 °C" instead of "21.5°C"
 };
 
+struct BootLine {
+  char level;  // 'I', 'W' or 'E', as in the ESPHome log
+  std::string text;
+};
+
 struct State {
   Slot home[HOME_SLOTS];
   Slot grid[MAX_GRID_PAGES][GRID_SLOTS];
@@ -75,8 +81,10 @@ struct State {
   bool offline{false};
   bool wifi_setup_shown{false};
   // Boot screen
-  std::string device_name, boot_info;
-  std::deque<std::string> boot_log;
+  std::string device_name;
+  std::string boot_cards[BOOT_CARDS];  // values of the info cards, in the order of the generated layout
+  std::deque<BootLine> boot_log;
+  uint8_t boot_step{0};
   bool boot_done{false};  // no Home Assistant connection
 };
 
@@ -301,32 +309,75 @@ inline void draw_grid(Nextion *d) {
   }
 }
 
-// ---- boot screen ----
-static const size_t BOOT_LOG_LINES = 7;
+// ---- boot screen (mockup 11 "Classic") ----
+// Start-up steps; the bar and the percentage show the highest step reached.
+enum BootStep : uint8_t {
+  BOOT_STEP_DISPLAY = 1, BOOT_STEP_WIFI, BOOT_STEP_API, BOOT_STEP_TIME, BOOT_STEP_CONFIG, BOOT_STEP_READY
+};
+
+static const uint16_t COLOR_WARNING = 0xF520;  // amber
+static const uint16_t COLOR_ERROR = 0xF8A2;    // red
 
 inline void draw_boot(Nextion *d) {
   auto &s = state();
-  if (s.display_page != PAGE_BOOT) return;
+  if (d == nullptr || s.display_page != PAGE_BOOT) return;
+  const auto &t = s.theme;
   apply_theme(d, PAGE_BOOT);
-  text(d, "t_bname", s.device_name);
-  text(d, "t_binfo", s.boot_info);
-  std::string log;
-  for (const auto &line : s.boot_log) {
-    if (!log.empty()) log += "\r\n";
-    log += line;
+  char buf[64];
+  snprintf(buf, sizeof(buf), "%s  -  step %u of %u", s.device_name.c_str(), s.boot_step, BOOT_STEPS);
+  text(d, "t_bsub", buf);
+  snprintf(buf, sizeof(buf), "%u%%", s.boot_step * 100 / BOOT_STEPS);
+  text(d, "t_bpct", buf);
+  font_color(d, "t_bpct", t.color[THEME_ACCENT]);
+  text(d, "t_btitle", s.boot_step >= BOOT_STEP_READY ? "Ready" : "Starting up");
+  for (uint8_t n = 1; n <= BOOT_STEPS; n++) {
+    snprintf(buf, sizeof(buf), "t_bstep%u", n);
+    bg_color(d, buf, n <= s.boot_step ? t.color[THEME_ACCENT] : t.color[THEME_NAV]);
   }
-  text(d, "t_blog", log);
+  for (uint8_t n = 1; n <= BOOT_CARDS; n++) {
+    snprintf(buf, sizeof(buf), "t_bv%u", n);
+    text(d, buf, s.boot_cards[n - 1].empty() ? "-" : s.boot_cards[n - 1]);
+  }
+  // The newest line at the bottom, as a terminal; older lines muted, the newest in the text colour,
+  // warnings and errors in their own colour.
+  size_t first_row = BOOT_LOG_LINES - std::min<size_t>(BOOT_LOG_LINES, s.boot_log.size());
+  for (uint8_t row = 0; row < BOOT_LOG_LINES; row++) {
+    snprintf(buf, sizeof(buf), "t_bl%u", row + 1);
+    if (row < first_row) {
+      text(d, buf, "");
+      continue;
+    }
+    const auto &line = s.boot_log[row - first_row];
+    bool newest = row + 1 == BOOT_LOG_LINES;
+    text(d, buf, line.text);
+    uint16_t color = line.level == 'E'   ? COLOR_ERROR
+                     : line.level == 'W' ? COLOR_WARNING
+                     : newest            ? t.color[THEME_TEXT]
+                                         : t.color[THEME_MUTED];
+    font_color(d, buf, color);
+  }
 }
 
-// Add a line to the start-up log; shown on the boot screen and written to the ESPHome log.
-inline void boot_log(Nextion *d, const std::string &msg) {
+inline void boot_step(Nextion *d, uint8_t step) {
   auto &s = state();
-  char stamp[12];
-  snprintf(stamp, sizeof(stamp), "%5.1fs ", esphome::millis() / 1000.0f);
-  s.boot_log.push_back(stamp + msg);
+  if (step <= s.boot_step) return;
+  s.boot_step = step;
+  draw_boot(d);
+}
+
+// Add a line to the start-up log: shown on the boot screen, also written to the ESPHome log.
+// Lines from before the display is up are kept and shown once it is.
+inline void boot_log(Nextion *d, const std::string &msg, char level = 'I') {
+  auto &s = state();
+  char stamp[16];
+  uint32_t ms = esphome::millis();
+  snprintf(stamp, sizeof(stamp), "%02u.%02u %c ", (unsigned) (ms / 1000), (unsigned) (ms % 1000 / 10), level);
+  s.boot_log.push_back({level, stamp + msg});
   while (s.boot_log.size() > BOOT_LOG_LINES) s.boot_log.pop_front();
-  ESP_LOGI("nspanel.boot", "%s", msg.c_str());
-  if (d != nullptr) draw_boot(d);
+  if (level == 'E') ESP_LOGE("nspanel.boot", "%s", msg.c_str());
+  else if (level == 'W') ESP_LOGW("nspanel.boot", "%s", msg.c_str());
+  else ESP_LOGI("nspanel.boot", "%s", msg.c_str());
+  draw_boot(d);
 }
 
 // Page number as reported in the `page` event: 0 home, 1-4 grid page, 9 notification.

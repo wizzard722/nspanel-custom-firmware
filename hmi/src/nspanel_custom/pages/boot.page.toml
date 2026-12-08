@@ -9,50 +9,541 @@ sta = 1
 bco = "#0b1a2e"
 
 [[component]]
-name = "t_bname"
+name = "t_btitle"
 type = "text"
-x = 15
-y = 8
-w = 435
-h = 36
+x = 12
+y = 2
+w = 300
+h = 28
 sta = 1
-font = "Sarasa26"
+font = "Sarasa22"
 bco = "#0b1a2e"
 pco = "#ffffff"
 xcen = 0
-txt = "NSPanel"
-txt_maxl = 40
+txt = "Starting up"
+txt_maxl = 24
 
 [[component]]
-name = "t_binfo"
+name = "t_bpct"
 type = "text"
-x = 15
-y = 48
-w = 435
-h = 110
+x = 330
+y = 2
+w = 108
+h = 28
+sta = 1
+font = "Sarasa22"
+bco = "#0b1a2e"
+pco = "#f0a020"
+xcen = 2
+txt = "0%"
+txt_maxl = 5
+
+[[component]]
+name = "t_bsub"
+type = "text"
+x = 12
+y = 30
+w = 426
+h = 18
 sta = 1
 font = "Sarasa16"
 bco = "#0b1a2e"
 pco = "#9fb3c8"
 xcen = 0
-txt = "Starting..."
-txt_maxl = 400
-isbr = 1
-ycen = 0
+txt = "NSPanel"
+txt_maxl = 60
 
 [[component]]
-name = "t_blog"
+name = "t_bstep1"
 type = "text"
-x = 15
-y = 162
-w = 435
-h = 150
+x = 12
+y = 52
+w = 69
+h = 5
 sta = 1
 font = "Sarasa16"
 bco = "#13263f"
 pco = "#ffffff"
 xcen = 0
 txt = ""
-txt_maxl = 600
-isbr = 1
-ycen = 0
+txt_maxl = 1
+
+[[component]]
+name = "t_bstep2"
+type = "text"
+x = 84
+y = 52
+w = 69
+h = 5
+sta = 1
+font = "Sarasa16"
+bco = "#13263f"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 1
+
+[[component]]
+name = "t_bstep3"
+type = "text"
+x = 156
+y = 52
+w = 69
+h = 5
+sta = 1
+font = "Sarasa16"
+bco = "#13263f"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 1
+
+[[component]]
+name = "t_bstep4"
+type = "text"
+x = 228
+y = 52
+w = 69
+h = 5
+sta = 1
+font = "Sarasa16"
+bco = "#13263f"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 1
+
+[[component]]
+name = "t_bstep5"
+type = "text"
+x = 300
+y = 52
+w = 69
+h = 5
+sta = 1
+font = "Sarasa16"
+bco = "#13263f"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 1
+
+[[component]]
+name = "t_bstep6"
+type = "text"
+x = 372
+y = 52
+w = 69
+h = 5
+sta = 1
+font = "Sarasa16"
+bco = "#13263f"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 1
+
+[[component]]
+name = "t_bk1"
+type = "text"
+x = 12
+y = 64
+w = 80
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = "Firmware"
+txt_maxl = 16
+
+[[component]]
+name = "t_bv1"
+type = "text"
+x = 92
+y = 64
+w = 104
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 2
+txt = "-"
+txt_maxl = 24
+
+[[component]]
+name = "t_bk2"
+type = "text"
+x = 12
+y = 92
+w = 80
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = "Start"
+txt_maxl = 16
+
+[[component]]
+name = "t_bv2"
+type = "text"
+x = 92
+y = 92
+w = 104
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 2
+txt = "-"
+txt_maxl = 24
+
+[[component]]
+name = "t_bk3"
+type = "text"
+x = 12
+y = 120
+w = 80
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = "ESPHome"
+txt_maxl = 16
+
+[[component]]
+name = "t_bv3"
+type = "text"
+x = 92
+y = 120
+w = 104
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 2
+txt = "-"
+txt_maxl = 24
+
+[[component]]
+name = "t_bk4"
+type = "text"
+x = 12
+y = 148
+w = 80
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = "IP"
+txt_maxl = 16
+
+[[component]]
+name = "t_bv4"
+type = "text"
+x = 92
+y = 148
+w = 104
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 2
+txt = "-"
+txt_maxl = 24
+
+[[component]]
+name = "t_bk5"
+type = "text"
+x = 12
+y = 176
+w = 80
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = "Wi-Fi"
+txt_maxl = 16
+
+[[component]]
+name = "t_bv5"
+type = "text"
+x = 92
+y = 176
+w = 104
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 2
+txt = "-"
+txt_maxl = 24
+
+[[component]]
+name = "t_bk6"
+type = "text"
+x = 12
+y = 204
+w = 80
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = "MAC"
+txt_maxl = 16
+
+[[component]]
+name = "t_bv6"
+type = "text"
+x = 92
+y = 204
+w = 104
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 2
+txt = "-"
+txt_maxl = 24
+
+[[component]]
+name = "t_bk7"
+type = "text"
+x = 12
+y = 232
+w = 80
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = "Free heap"
+txt_maxl = 16
+
+[[component]]
+name = "t_bv7"
+type = "text"
+x = 92
+y = 232
+w = 104
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 2
+txt = "-"
+txt_maxl = 24
+
+[[component]]
+name = "t_bk8"
+type = "text"
+x = 12
+y = 260
+w = 80
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = "PSRAM"
+txt_maxl = 16
+
+[[component]]
+name = "t_bv8"
+type = "text"
+x = 92
+y = 260
+w = 104
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 2
+txt = "-"
+txt_maxl = 24
+
+[[component]]
+name = "t_bk9"
+type = "text"
+x = 12
+y = 288
+w = 80
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = "Uptime"
+txt_maxl = 16
+
+[[component]]
+name = "t_bv9"
+type = "text"
+x = 92
+y = 288
+w = 104
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 2
+txt = "-"
+txt_maxl = 24
+
+[[component]]
+name = "t_bl1"
+type = "text"
+x = 204
+y = 64
+w = 234
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#13263f"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "t_bl2"
+type = "text"
+x = 204
+y = 92
+w = 234
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#13263f"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "t_bl3"
+type = "text"
+x = 204
+y = 120
+w = 234
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#13263f"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "t_bl4"
+type = "text"
+x = 204
+y = 148
+w = 234
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#13263f"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "t_bl5"
+type = "text"
+x = 204
+y = 176
+w = 234
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#13263f"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "t_bl6"
+type = "text"
+x = 204
+y = 204
+w = 234
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#13263f"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "t_bl7"
+type = "text"
+x = 204
+y = 232
+w = 234
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#13263f"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "t_bl8"
+type = "text"
+x = 204
+y = 260
+w = 234
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#13263f"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "t_bl9"
+type = "text"
+x = 204
+y = 288
+w = 234
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#13263f"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 60

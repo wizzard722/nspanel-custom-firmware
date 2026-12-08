@@ -8,6 +8,9 @@ static const uint8_t PAGE_HOME = 0;
 static const uint8_t PAGE_GRID = 1;
 static const uint8_t PAGE_NOTIFY = 2;
 static const uint8_t PAGE_BOOT = 3;
+static const uint8_t BOOT_STEPS = 6;
+static const uint8_t BOOT_LOG_LINES = 9;
+static const uint8_t BOOT_CARDS = 9;
 static const uint8_t HOME_SLOTS = 4;
 static const uint8_t GRID_SLOTS = 8;
 
@@ -95,9 +98,42 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {2, "t_ntitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
     {2, "t_ntext", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
     {2, "b_ok", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "OK"},
-    {3, "t_bname", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "NSPanel"},
-    {3, "t_binfo", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "Starting..."},
-    {3, "t_blog", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
+    {3, "t_btitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "Starting up"},
+    {3, "t_bpct", THEME_BG, THEME_NONE, 0, 2245, 62724, 2245, 62724, "0%"},
+    {3, "t_bsub", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "NSPanel"},
+    {3, "t_bstep1", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
+    {3, "t_bstep2", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
+    {3, "t_bstep3", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
+    {3, "t_bstep4", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
+    {3, "t_bstep5", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
+    {3, "t_bstep6", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
+    {3, "t_bk1", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "Firmware"},
+    {3, "t_bv1", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
+    {3, "t_bk2", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "Start"},
+    {3, "t_bv2", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
+    {3, "t_bk3", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "ESPHome"},
+    {3, "t_bv3", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
+    {3, "t_bk4", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "IP"},
+    {3, "t_bv4", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
+    {3, "t_bk5", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "Wi-Fi"},
+    {3, "t_bv5", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
+    {3, "t_bk6", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "MAC"},
+    {3, "t_bv6", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
+    {3, "t_bk7", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "Free heap"},
+    {3, "t_bv7", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
+    {3, "t_bk8", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "PSRAM"},
+    {3, "t_bv8", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
+    {3, "t_bk9", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "Uptime"},
+    {3, "t_bv9", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
+    {3, "t_bl1", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
+    {3, "t_bl2", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
+    {3, "t_bl3", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
+    {3, "t_bl4", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
+    {3, "t_bl5", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
+    {3, "t_bl6", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
+    {3, "t_bl7", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
+    {3, "t_bl8", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
+    {3, "t_bl9", THEME_NAV, THEME_MUTED, 0, 4391, 40345, 4391, 40345, ""},
 };
 
 static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot"};

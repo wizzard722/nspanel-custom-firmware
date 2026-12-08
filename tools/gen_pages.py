@@ -77,6 +77,12 @@ class Page:
         return "\n".join(lines)
 
 
+BOOT_STEPS = 6
+BOOT_LOG_LINES = 9
+# The device facts on the boot screen, top to bottom (the firmware fills boot_cards in this order).
+BOOT_CARDS = ("Firmware", "Start", "ESPHome", "IP", "Wi-Fi", "MAC", "Free heap", "PSRAM", "Uptime")
+
+
 def text(name: str, x: int, y: int, w: int, h: int, font: str, color: str = FG, xcen: int = 0,
          txt: str = "", maxl: int = 30, touch: bool = False, bco: str = BG, wrap: bool = False) -> dict[str, object]:
     comp: dict[str, object] = {"name": name, "type": "text"}
@@ -194,10 +200,20 @@ def build() -> tuple[list[Page], list[str]]:
     n_ok = notify.add(**button("b_ok", 15, 262, 435, 50, "Sarasa22", "OK", 12, bco=NAV))
 
     # ---- page 3: boot (the display starts here; program.nx opens it by name) ----
+    # Mockup 11 "Classic" at 480x320: header with step and percentage, a bar of 6 steps,
+    # 9 device facts on the left, the last 9 log lines on the right.
     boot = Page("boot")
-    boot.add(**text("t_bname", 15, 8, 435, 36, "Sarasa26", maxl=40, txt="NSPanel"))
-    boot.add(**text("t_binfo", 15, 48, 435, 110, "Sarasa16", MUTED, maxl=400, wrap=True, txt="Starting..."))
-    boot.add(**text("t_blog", 15, 162, 435, 150, "Sarasa16", FG, maxl=600, wrap=True, txt="", bco=NAV))
+    boot.add(**text("t_btitle", 12, 2, 300, 28, "Sarasa22", txt="Starting up", maxl=24))
+    boot.add(**text("t_bpct", 330, 2, 108, 28, "Sarasa22", ACCENT, 2, "0%", 5))
+    boot.add(**text("t_bsub", 12, 30, 426, 18, "Sarasa16", MUTED, txt="NSPanel", maxl=60))
+    for n in range(1, BOOT_STEPS + 1):
+        boot.add(**text(f"t_bstep{n}", 12 + (n - 1) * 72, 52, 69, 5, "Sarasa16", FG, maxl=1, bco=NAV))
+    for n in range(1, len(BOOT_CARDS) + 1):
+        y = 64 + (n - 1) * 28
+        boot.add(**text(f"t_bk{n}", 12, y, 80, 26, "Sarasa16", MUTED, txt=BOOT_CARDS[n - 1], maxl=16))
+        boot.add(**text(f"t_bv{n}", 92, y, 104, 26, "Sarasa16", FG, 2, "-", 24))
+    for n in range(1, BOOT_LOG_LINES + 1):
+        boot.add(**text(f"t_bl{n}", 204, 64 + (n - 1) * 28, 234, 26, "Sarasa16", MUTED, maxl=60, bco=NAV))
 
     defs += [
         "#pragma once",
@@ -210,6 +226,9 @@ def build() -> tuple[list[Page], list[str]]:
         "static const uint8_t PAGE_GRID = 1;",
         "static const uint8_t PAGE_NOTIFY = 2;",
         "static const uint8_t PAGE_BOOT = 3;",
+        f"static const uint8_t BOOT_STEPS = {BOOT_STEPS};",
+        f"static const uint8_t BOOT_LOG_LINES = {BOOT_LOG_LINES};",
+        f"static const uint8_t BOOT_CARDS = {len(BOOT_CARDS)};",
         f"static const uint8_t HOME_SLOTS = {HOME_SLOTS};",
         f"static const uint8_t GRID_SLOTS = {GRID_SLOTS};",
         "",

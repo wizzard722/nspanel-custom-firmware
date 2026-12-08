@@ -35,8 +35,9 @@ esphome:
       then:
         - switch.turn_on: screen_power
         - lambda: |-
-            nspanel_custom::boot_log(nullptr, "Starting ${friendly_name}");
-            nspanel_custom::boot_log(nullptr, esp_reset_reason() == ESP_RST_POWERON ? "Power on" : "Restart");
+            nspanel_custom::boot_log(nullptr, "boot: ${name}, firmware " + std::string(nspanel_custom::FIRMWARE_VERSION));
+            nspanel_custom::boot_log(nullptr, esp_reset_reason() == ESP_RST_POWERON ? "boot: power on" : "boot: restart");
+            nspanel_custom::boot_log(nullptr, "psram: " + to_string(heap_caps_get_total_size(MALLOC_CAP_SPIRAM) / 1048576) + " MB found");
     - priority: -100  # after everything has started
       then:
         - script.execute: display_watchdog
@@ -85,7 +86,7 @@ api:
           then:
             - lambda: |-
                 auto &s = nspanel_custom::state();
-                if (!s.boot_done) nspanel_custom::boot_log(id(disp1), "Home Assistant disconnected");
+                if (!s.boot_done) nspanel_custom::boot_log(id(disp1), "api: Home Assistant disconnected", 'W');
                 s.offline = true;
                 if (s.display_page == nspanel_custom::PAGE_HOME)
                   nspanel_custom::text(id(disp1), "t_status", "Home Assistant offline");
@@ -93,7 +94,10 @@ api:
     then:
       - lambda: |-
           auto &s = nspanel_custom::state();
-          if (!s.boot_done) nspanel_custom::boot_log(id(disp1), "Home Assistant connected, asking for configuration");
+          if (!s.boot_done) {
+            nspanel_custom::boot_log(id(disp1), "api: Home Assistant connected");
+            nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_API);
+          }
           s.offline = false;
           if (s.display_page == nspanel_custom::PAGE_HOME) nspanel_custom::text(id(disp1), "t_status", s.status);
       # Home Assistant (re)connected: if the panel has no configuration yet, ask for it right away
@@ -235,7 +239,9 @@ api:
             nspanel_custom::state().config_done = true;
             id(config_version).publish_state(version);
         - script.stop: ask_config
-        - lambda: nspanel_custom::boot_log(id(disp1), "Configuration received");
+        - lambda: |-
+            nspanel_custom::boot_log(id(disp1), "api: configuration received");
+            nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_CONFIG);
         - script.execute: boot_finish
         - script.execute: redraw
 
@@ -359,11 +365,12 @@ wifi:
   # and survive restarts and updates.
   on_connect:
     - lambda: |-
-        nspanel_custom::boot_log(id(display_ready) ? id(disp1) : nullptr, "Wi-Fi connected");
+        nspanel_custom::boot_log(id(disp1), "wifi: connected, " + to_string(wifi::global_wifi_component->wifi_rssi()) + " dBm");
+        nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_WIFI);
     - script.execute: update_boot_info
   on_disconnect:
     - lambda: |-
-        nspanel_custom::boot_log(id(display_ready) ? id(disp1) : nullptr, "Wi-Fi disconnected");
+        nspanel_custom::boot_log(id(disp1), "wifi: disconnected", 'W');
     - script.execute: update_boot_info
   ap:
     ssid: ${name}-setup
@@ -373,6 +380,14 @@ wifi:
 captive_portal:
 
 interval:
+  # Keep the device facts on the boot screen current (uptime, memory, Wi-Fi) while it is shown
+  - interval: 2s
+    then:
+      - if:
+          condition:
+            lambda: return nspanel_custom::state().display_page == nspanel_custom::PAGE_BOOT && id(display_ready);
+          then:
+            - script.execute: update_boot_info
   # Show Wi-Fi setup instructions on the screen while the setup hotspot is open
   - interval: 5s
     then:
@@ -380,7 +395,7 @@ interval:
           auto &s = nspanel_custom::state();
           const bool ap = wifi::global_wifi_component->is_ap_active();
           if (ap && id(display_ready) && !s.wifi_setup_shown) {
-            nspanel_custom::boot_log(id(disp1), "Wi-Fi setup hotspot ${name}-setup open");
+            nspanel_custom::boot_log(id(disp1), "wifi: setup hotspot ${name}-setup open", 'W');
             s.boot_done = true;
             s.wifi_setup_shown = true;
             if (!s.notify_shown) { s.page_before_notify = s.display_page; s.notify_shown = true; }
@@ -409,7 +424,12 @@ time:
           - lambda: nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
     on_time_sync:
       then:
-        - lambda: nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
+        - lambda: |-
+            nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
+            if (!nspanel_custom::state().boot_done) {
+              nspanel_custom::boot_log(id(disp1), "time: synced " + id(ha_time).now().strftime("%H:%M:%S"));
+              nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_TIME);
+            }
 
 globals:
   - id: display_ready
@@ -521,26 +541,38 @@ script:
       - logger.log: "Starting TFT upload"
 
   # ---- boot screen ----
-  - id: update_boot_info
+  - id: update_boot_info  # the device facts on the boot screen (every 2 s while it is shown)
     then:
       - lambda: |-
           auto &s = nspanel_custom::state();
-          s.device_name = "${friendly_name}";
-          std::string ip = "-", ssid = "-";
-          int rssi = 0;
-          if (wifi::global_wifi_component->is_connected()) {
-            auto addrs = wifi::global_wifi_component->get_ip_addresses();
+          s.device_name = "${name}";
+          auto *w = wifi::global_wifi_component;
+          std::string ip = "-", wifi_text = "-";
+          if (w->is_connected()) {
+            auto addrs = w->get_ip_addresses();
             if (!addrs.empty()) ip = addrs[0].str();
-            ssid = wifi::global_wifi_component->wifi_ssid();
-            rssi = wifi::global_wifi_component->wifi_rssi();
+            wifi_text = to_string(w->wifi_rssi()) + " dBm " + w->wifi_ssid().substr(0, 6);
+          } else if (w->is_ap_active()) {
+            wifi_text = "setup hotspot";
           }
-          char buf[400];
-          snprintf(buf, sizeof(buf),
-                   "Node: ${name}\r\nFirmware %s, API %s, ESPHome %s\r\n"
-                   "Wi-Fi: %s (%d dBm)\r\nIP: %s   MAC: %s",
-                   nspanel_custom::FIRMWARE_VERSION, nspanel_custom::API_VERSION, ESPHOME_VERSION,
-                   ssid.c_str(), rssi, ip.c_str(), get_mac_address_pretty().c_str());
-          s.boot_info = buf;
+          std::string mac = get_mac_address_pretty();
+          uint32_t up = millis() / 1000;
+          char buf[24];
+          auto *c = s.boot_cards;
+          c[0] = nspanel_custom::FIRMWARE_VERSION;
+          c[1] = esp_reset_reason() == ESP_RST_POWERON ? "power on" : "restart";
+          c[2] = ESPHOME_VERSION;
+          c[3] = ip;
+          c[4] = wifi_text;
+          c[5] = mac.size() > 8 ? "..." + mac.substr(mac.size() - 8) : mac;
+          snprintf(buf, sizeof(buf), "%u KB", (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024));
+          c[6] = buf;
+          snprintf(buf, sizeof(buf), "%.1f / %.1f MB", heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1048576.0f,
+                   heap_caps_get_total_size(MALLOC_CAP_SPIRAM) / 1048576.0f);
+          c[7] = buf;
+          snprintf(buf, sizeof(buf), "%02u:%02u:%02u", (unsigned) (up / 3600), (unsigned) (up / 60 % 60),
+                   (unsigned) (up % 60));
+          c[8] = buf;
           nspanel_custom::draw_boot(id(disp1));
 
   - id: boot_finish  # leave the boot screen for home
@@ -549,7 +581,11 @@ script:
           auto &s = nspanel_custom::state();
           if (s.boot_done) return;
           s.boot_done = true;
-          if (s.display_page == nspanel_custom::PAGE_BOOT) id(disp1).goto_page("home");
+          nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_READY);
+          nspanel_custom::boot_log(id(disp1), "Ready");
+      - delay: 1s  # let the full bar be seen
+      - lambda: |-
+          if (nspanel_custom::state().display_page == nspanel_custom::PAGE_BOOT) id(disp1).goto_page("home");
 
   - id: boot_timeout  # without Home Assistant, go to home after 90 s anyway: the panel works without it
     then:
@@ -558,7 +594,7 @@ script:
           condition:
             lambda: return !nspanel_custom::state().boot_done;
           then:
-            - lambda: nspanel_custom::boot_log(id(disp1), "No configuration yet, starting without Home Assistant");
+            - lambda: nspanel_custom::boot_log(id(disp1), "No configuration, starting without HA", 'W');
             - delay: 3s
             - script.execute: boot_finish
 
@@ -575,7 +611,7 @@ script:
           then:
             - lambda: |-
                 id(display_restarts) += 1;
-                nspanel_custom::boot_log(nullptr, "Display not answering, power cycle " + to_string(id(display_restarts)) + " of 3");
+                nspanel_custom::boot_log(nullptr, "Display silent, power cycle " + to_string(id(display_restarts)) + "/3", 'W');
             - switch.turn_off: screen_power
             - delay: 2s
             - switch.turn_on: screen_power
@@ -584,7 +620,7 @@ script:
           condition:
             lambda: return !id(display_ready);
           then:
-            - lambda: nspanel_custom::boot_log(nullptr, "Display not answering after 3 power cycles");
+            - lambda: nspanel_custom::boot_log(nullptr, "Display not answering after 3 power cycles", 'E');
 
   # ---- drawing ----
   - id: redraw
@@ -654,7 +690,10 @@ display:
               s.display_page = nspanel_custom::PAGE_BOOT;
               nspanel_custom::clear_cache(nspanel_custom::PAGE_BOOT);
               id(update_boot_info).execute();
-              nspanel_custom::boot_log(id(disp1), "Display ready");
+              nspanel_custom::boot_log(id(disp1), "nextion: display ready");
+              nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_DISPLAY);
+              if (wifi::global_wifi_component->is_connected())
+                nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_WIFI);
             } else {
               // The display restarted on its own (or after a TFT upload): straight back to home
               id(disp1).goto_page("home");
@@ -740,6 +779,12 @@ switch:
     restore_mode: RESTORE_DEFAULT_OFF
 
 text_sensor:
+  # The node name; the integration finds the panel's actions by it (also after a restart of Home Assistant)
+  - platform: template
+    name: Device name
+    entity_category: diagnostic
+    lambda: return std::string("${name}");
+    update_interval: never
   - platform: template
     id: theme_name
     name: Theme
