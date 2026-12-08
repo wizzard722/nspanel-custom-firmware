@@ -1,8 +1,8 @@
 format = 1
 name = "nspanel_custom"
-language = "nextion_do_not_change_manually"
-screen = "NX4832F035"   # Nextion in the Sonoff NSPanel EU
-rotation = 270           # landscape 480x320
+language = "nextion_do_not_change_manually"  # use `nxwright language <source-folder> nxlang` to change
+screen = "NX4832F035"
+rotation = 270
 encoding = "utf-8"
 pages = [
     "home",
@@ -18,4 +18,5 @@ fonts = [
     "Sarasa72",
     "Icons32",
     "Icons48",
+    "JetBrainsMono12",
 ]
