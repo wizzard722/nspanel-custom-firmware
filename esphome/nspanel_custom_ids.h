@@ -12,6 +12,8 @@ static const uint8_t PAGE_ENTITIES = 4;
 static const uint8_t PAGE_WEATHER = 5;
 static const uint8_t PAGE_CLOCK = 6;
 static const uint8_t PAGE_DETAILS = 7;
+static const uint8_t PAGE_QRCODE = 8;
+static const uint8_t QR_MAX = 200;
 static const uint8_t DETAIL_BUTTONS = 6;
 static const uint8_t ENTITY_ROWS = 8;
 static const uint8_t WEATHER_DAYS = 5;
@@ -36,6 +38,9 @@ static const uint8_t ENT_NEXT = 29;
 static const uint8_t WEATHER_HOME = 27;
 static const uint8_t CLOCK_TOUCH = 1;
 static const uint8_t DETAILS_BACK = 17;
+static const uint8_t QR_HOME = 4;
+static const uint8_t QR_PREV = 5;
+static const uint8_t QR_NEXT = 6;
 
 // Slot number (1-based) for a touched component ID, 0 if it is not a slot.
 inline uint8_t home_slot_for(uint8_t component_id) {
@@ -285,8 +290,13 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {7, "d6i", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
     {7, "d6l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
     {7, "b_dback", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue140"},
+    {8, "t_qtitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
+    {8, "t_qtext", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {8, "b_qhome", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue2db"},
+    {8, "b_qprev", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue140"},
+    {8, "b_qnext", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue141"},
 };
 
-static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details"};
+static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode"};
 
 }  // namespace nspanel_custom

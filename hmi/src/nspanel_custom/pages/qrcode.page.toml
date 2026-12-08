@@ -1,0 +1,106 @@
+[page]
+name = "qrcode"
+type = "page"
+x = 0
+y = 0
+w = 480
+h = 320
+sta = 1
+bco = "#0b1a2e"
+
+[[component]]
+name = "t_qtitle"
+type = "text"
+x = 15
+y = 4
+w = 423
+h = 36
+sta = 1
+font = "Sarasa26"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "q_code"
+type = "qr-code"
+x = 127
+y = 44
+w = 196
+h = 196
+sta = 1
+bco = "#ffffff"
+pco = "#000000"
+txt = ""
+txt_maxl = 200
+
+[[component]]
+name = "t_qtext"
+type = "text"
+x = 15
+y = 244
+w = 423
+h = 26
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 1
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "b_qhome"
+type = "button"
+sendkey = 3
+x = 15
+y = 274
+w = 136
+h = 44
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#13263f"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 8
+
+[[component]]
+name = "b_qprev"
+type = "button"
+sendkey = 3
+x = 157
+y = 274
+w = 136
+h = 44
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#13263f"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 8
+
+[[component]]
+name = "b_qnext"
+type = "button"
+sendkey = 3
+x = 299
+y = 274
+w = 136
+h = 44
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#13263f"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 8

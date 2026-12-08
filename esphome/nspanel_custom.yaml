@@ -182,7 +182,7 @@ api:
             auto &s = nspanel_custom::state();
             s.grid_count = std::max<int>(0, std::min<int>(count, (int) nspanel_custom::MAX_GRID_PAGES));
             if (s.display_page == nspanel_custom::PAGE_HOME) {
-              if (s.grid_count > 0) nspanel_custom::visible(id(disp1), "b_more", true); else nspanel_custom::visible(id(disp1), "b_more", false);
+              nspanel_custom::draw_more(id(disp1));
             } else if (s.display_page == nspanel_custom::PAGE_GRID) {
               if (s.grid_count == 0) id(disp1).goto_page("home"); else nspanel_custom::draw_grid(id(disp1));
             }
@@ -261,6 +261,7 @@ api:
       then:
         - lambda: |-
             nspanel_custom::state().ent_count = std::max<int>(0, std::min<int>(count, (int) nspanel_custom::MAX_GRID_PAGES));
+            nspanel_custom::draw_more(id(disp1));
 
     - action: entity_row  # one row of an entity page: icon in its colour, name and formatted value
       variables:
@@ -364,6 +365,20 @@ api:
             if (dt.key != std::string(key) || index < 1 || index > nspanel_custom::DETAIL_BUTTONS) return;
             dt.buttons[index - 1] = {std::string(icon), std::string(label), active};
             nspanel_custom::draw_detail_button(id(disp1), index);
+
+    - action: qrcode  # the QR code page; an empty value takes it out of the page ring
+      variables:
+        title: string
+        value: string
+        message: string
+      then:
+        - lambda: |-
+            auto &s = nspanel_custom::state();
+            s.qr_title = title;
+            s.qr_value = std::string(value).substr(0, nspanel_custom::QR_MAX);
+            s.qr_text = message;
+            nspanel_custom::draw_qrcode(id(disp1));
+            nspanel_custom::draw_more(id(disp1));
 
     - action: settings
       variables:
@@ -847,6 +862,7 @@ script:
           else if (s.display_page == nspanel_custom::PAGE_CLOCK)
             nspanel_custom::draw_clock_page(id(disp1), id(ha_time).now());
           else if (s.display_page == nspanel_custom::PAGE_DETAILS) nspanel_custom::draw_details(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_QRCODE) nspanel_custom::draw_qrcode(id(disp1));
 
   - id: idle_clock  # the clock page after idle_s without a touch (screensaver); restarted by every touch
     mode: restart
@@ -946,6 +962,7 @@ display:
             else if (x == nspanel_custom::PAGE_WEATHER) nspanel_custom::draw_weather(id(disp1));
             else if (x == nspanel_custom::PAGE_CLOCK) nspanel_custom::draw_clock_page(id(disp1), id(ha_time).now());
             else if (x == nspanel_custom::PAGE_DETAILS) nspanel_custom::draw_details(id(disp1));
+            else if (x == nspanel_custom::PAGE_QRCODE) nspanel_custom::draw_qrcode(id(disp1));
             id(ev_page).execute(nspanel_custom::event_page());
     on_touch:
       then:
@@ -967,7 +984,7 @@ display:
             if (page_id == nc::PAGE_HOME) {
               if (component_id == nc::HOME_WEATHER) { id(disp1).goto_page("weather"); return; }
               if (component_id == nc::HOME_MORE) {
-                if (s.grid_count > 0) { s.grid_shown = 1; id(disp1).goto_page("grid"); }
+                nc::ring_go(id(disp1), 1);
                 return;
               }
               uint8_t slot = nc::home_slot_for(component_id);
@@ -975,20 +992,7 @@ display:
             } else if (page_id == nc::PAGE_GRID) {
               if (component_id == nc::GRID_HOME) { id(disp1).goto_page("home"); return; }
               if (component_id == nc::GRID_PREV || component_id == nc::GRID_NEXT) {
-                // Grid pages, then entity pages, in one ring
-                const bool next = component_id == nc::GRID_NEXT;
-                int p = s.grid_shown + (next ? 1 : -1);
-                if ((p < 1 || p > s.grid_count) && s.ent_count > 0) {
-                  s.ent_shown = next ? 1 : s.ent_count;
-                  id(disp1).goto_page("entities");
-                  return;
-                }
-                if (s.grid_count < 2) return;
-                if (p < 1) p = s.grid_count;
-                if (p > s.grid_count) p = 1;
-                s.grid_shown = p;
-                nc::draw_grid(id(disp1));
-                id(ev_page).execute(p);
+                if (nc::ring_go(id(disp1), component_id == nc::GRID_NEXT ? 1 : -1)) id(ev_page).execute(nc::event_page());
                 return;
               }
               uint8_t slot = nc::grid_slot_for(component_id);
@@ -997,19 +1001,7 @@ display:
             } else if (page_id == nc::PAGE_ENTITIES) {
               if (component_id == nc::ENT_HOME) { id(disp1).goto_page("home"); return; }
               if (component_id == nc::ENT_PREV || component_id == nc::ENT_NEXT) {
-                const bool next = component_id == nc::ENT_NEXT;
-                int p = s.ent_shown + (next ? 1 : -1);
-                if ((p < 1 || p > s.ent_count) && s.grid_count > 0) {
-                  s.grid_shown = next ? 1 : s.grid_count;
-                  id(disp1).goto_page("grid");
-                  return;
-                }
-                if (s.ent_count < 2) return;
-                if (p < 1) p = s.ent_count;
-                if (p > s.ent_count) p = 1;
-                s.ent_shown = p;
-                nc::draw_entities(id(disp1));
-                id(ev_page).execute(nc::event_page());
+                if (nc::ring_go(id(disp1), component_id == nc::ENT_NEXT ? 1 : -1)) id(ev_page).execute(nc::event_page());
                 return;
               }
               uint8_t row = nc::entity_row_for(component_id);
@@ -1022,6 +1014,10 @@ display:
               }
               uint8_t n = nc::detail_button_for(component_id);
               if (n > 0) id(ev_detail).execute(s.details.key, n, action);
+            } else if (page_id == nc::PAGE_QRCODE) {
+              if (component_id == nc::QR_HOME) id(disp1).goto_page("home");
+              else if (component_id == nc::QR_PREV || component_id == nc::QR_NEXT)
+                nc::ring_go(id(disp1), component_id == nc::QR_NEXT ? 1 : -1);
             } else if (page_id == nc::PAGE_WEATHER) {
               if (component_id == nc::WEATHER_HOME) id(disp1).goto_page("home");
             } else if (page_id == nc::PAGE_NOTIFY && component_id == nc::NOTIFY_OK) {

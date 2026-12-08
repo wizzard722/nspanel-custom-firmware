@@ -13,6 +13,7 @@ pages = [
     "weather",
     "clock",
     "details",
+    "qrcode",
 ]
 pictures = []
 fonts = [

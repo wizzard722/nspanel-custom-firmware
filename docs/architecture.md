@@ -71,7 +71,9 @@ The NSPanel custom firmware draws what the
     that the firmware fills, which keeps the TFT small. ([ADR 0027](adr/0027-entity-weather-and-clock-pages.md))
 20. **The firmware draws, the integration decides.** Pages like details show what the integration sends and report
     taps back; domain logic lives in the integration. ([ADR 0028](adr/0028-generic-details-page.md))
-21. **English everywhere in the repositories.** Other languages are a display setting.
+21. **One way to every page.** Pages beyond home form one ring that previous/next walk through.
+    ([ADR 0029](adr/0029-qr-code-page-and-page-ring.md))
+22. **English everywhere in the repositories.** Other languages are a display setting.
     ([ADR 0016](adr/0016-english.md))
 
 ## Decisions

@@ -33,6 +33,7 @@ static const uint8_t PAGE_EVENT_ENTITIES = 10;  // + entity page 1-4: 11-14
 static const uint8_t PAGE_EVENT_WEATHER = 20;
 static const uint8_t PAGE_EVENT_CLOCK = 21;
 static const uint8_t PAGE_EVENT_DETAILS = 30;
+static const uint8_t PAGE_EVENT_QRCODE = 31;
 
 struct Slot {
   std::string icon;
@@ -124,7 +125,8 @@ struct State {
   // Weather page and screensaver clock
   WeatherDay weather[WEATHER_DAYS];
   uint32_t idle_s{0};
-  Details details;  // seconds without a touch before the clock page; 0 = never
+  Details details;
+  std::string qr_title, qr_value, qr_text;  // QR code page; in the page ring while qr_value is set  // seconds without a touch before the clock page; 0 = never
   float own_temp{NAN};
   Settings settings;
   Theme theme;
@@ -335,6 +337,13 @@ inline void draw_temp_in(Nextion *d) {
   }
 }
 
+// The grid button on home: shown while the page ring (grid, entity and QR code pages) has a page.
+inline void draw_more(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_HOME) return;
+  visible(d, "b_more", s.grid_count + s.ent_count + (s.qr_value.empty() ? 0 : 1) > 0);
+}
+
 inline void draw_value(Nextion *d, int n) {
   if (state().display_page != PAGE_HOME || n < 1 || n > HOME_VALUES) return;
   const auto &v = state().values[n - 1];
@@ -384,7 +393,7 @@ inline void draw_home(Nextion *d, esphome::ESPTime now) {
   for (int n = 1; n <= HOME_VALUES; n++) draw_value(d, n);
   for (int n = 1; n <= CHIPS; n++) draw_chip(d, n);
   draw_bars(d);
-  if (s.grid_count > 0) visible(d, "b_more", true); else visible(d, "b_more", false);
+  draw_more(d);
 }
 
 inline void draw_grid(Nextion *d) {
@@ -494,6 +503,43 @@ inline void draw_details(Nextion *d) {
   for (int n = 1; n <= DETAIL_BUTTONS; n++) draw_detail_button(d, n);
 }
 
+// ---- QR code page ----
+inline void draw_qrcode(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_QRCODE) return;
+  apply_theme(d, PAGE_QRCODE);
+  text(d, "t_qtitle", s.qr_title);
+  text(d, "q_code", s.qr_value);
+  text(d, "t_qtext", s.qr_text);
+}
+
+// ---- the page ring: grid pages, then entity pages, then the QR code page ----
+// Moves dir (+1/-1) through the ring. Returns true when the page was redrawn in place (no page change on the
+// display, so the caller reports the new page itself).
+inline bool ring_go(Nextion *d, int dir) {
+  auto &s = state();
+  const int g = s.grid_count, e = s.ent_count, q = s.qr_value.empty() ? 0 : 1;
+  const int total = g + e + q;
+  if (total == 0) return false;
+  int pos = 0;
+  if (s.display_page == PAGE_GRID) pos = s.grid_shown - 1;
+  else if (s.display_page == PAGE_ENTITIES) pos = g + s.ent_shown - 1;
+  else if (s.display_page == PAGE_QRCODE) pos = g + e;
+  else pos = dir > 0 ? -1 : total;  // from elsewhere: the first or the last
+  pos = ((pos + dir) % total + total) % total;
+  uint8_t page;
+  if (pos < g) { s.grid_shown = pos + 1; page = PAGE_GRID; }
+  else if (pos < g + e) { s.ent_shown = pos - g + 1; page = PAGE_ENTITIES; }
+  else page = PAGE_QRCODE;
+  if (page == s.display_page) {
+    if (page == PAGE_GRID) draw_grid(d);
+    else if (page == PAGE_ENTITIES) draw_entities(d);
+    return true;
+  }
+  d->goto_page(PAGE_NAMES[page]);
+  return false;
+}
+
 // ---- boot screen (mockup 11 "Classic") ----
 // Start-up steps; the bar and the percentage show the highest step reached.
 enum BootStep : uint8_t {
@@ -575,6 +621,7 @@ inline int event_page() {
   if (s.display_page == PAGE_WEATHER) return PAGE_EVENT_WEATHER;
   if (s.display_page == PAGE_CLOCK) return PAGE_EVENT_CLOCK;
   if (s.display_page == PAGE_DETAILS) return PAGE_EVENT_DETAILS;
+  if (s.display_page == PAGE_QRCODE) return PAGE_EVENT_QRCODE;
   return 0;
 }
 
