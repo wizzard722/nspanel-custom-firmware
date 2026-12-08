@@ -1,0 +1,208 @@
+[page]
+name = "graph"
+type = "page"
+x = 0
+y = 0
+w = 480
+h = 320
+sta = 1
+bco = "#0b1a2e"
+
+[[component]]
+name = "i_gicon"
+type = "text"
+x = 12
+y = 4
+w = 40
+h = 36
+sta = 1
+font = "Icons32"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "t_gtitle"
+type = "text"
+x = 54
+y = 4
+w = 384
+h = 36
+sta = 1
+font = "Sarasa26"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "g_wave"
+type = "waveform"
+x = 12
+y = 46
+w = 288
+h = 200
+sta = 1
+bco = "#1c3a5e"
+gdc = 4391
+gdw = 48
+gdh = 50
+ch = 1
+dir = 0
+pco0 = 62724
+
+[[component]]
+name = "t_gfrom"
+type = "text"
+x = 12
+y = 248
+w = 100
+h = 22
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = "-24 h"
+txt_maxl = 12
+
+[[component]]
+name = "t_gto"
+type = "text"
+x = 200
+y = 248
+w = 100
+h = 22
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 2
+txt = "now"
+txt_maxl = 12
+
+[[component]]
+name = "t_gnow"
+type = "text"
+x = 310
+y = 46
+w = 128
+h = 40
+sta = 1
+font = "Sarasa26"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "t_gmaxl"
+type = "text"
+x = 310
+y = 92
+w = 128
+h = 22
+sta = 1
+font = "Sarasa16"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 2
+txt = "Highest"
+txt_maxl = 12
+
+[[component]]
+name = "t_gmax"
+type = "text"
+x = 310
+y = 114
+w = 128
+h = 26
+sta = 1
+font = "Sarasa22"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "t_gminl"
+type = "text"
+x = 310
+y = 144
+w = 128
+h = 22
+sta = 1
+font = "Sarasa16"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 2
+txt = "Lowest"
+txt_maxl = 12
+
+[[component]]
+name = "t_gmin"
+type = "text"
+x = 310
+y = 166
+w = 128
+h = 26
+sta = 1
+font = "Sarasa22"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "t_gavgl"
+type = "text"
+x = 310
+y = 196
+w = 128
+h = 22
+sta = 1
+font = "Sarasa16"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 2
+txt = "Mean"
+txt_maxl = 12
+
+[[component]]
+name = "t_gavg"
+type = "text"
+x = 310
+y = 218
+w = 128
+h = 26
+sta = 1
+font = "Sarasa22"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "b_gback"
+type = "button"
+sendkey = 3
+x = 15
+y = 274
+w = 420
+h = 44
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#13263f"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 8

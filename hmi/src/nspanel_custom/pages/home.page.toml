@@ -222,6 +222,7 @@ txt_maxl = 60
 [[component]]
 name = "v1i"
 type = "text"
+sendkey = 3
 x = 12
 y = 132
 w = 34
@@ -237,6 +238,7 @@ txt_maxl = 4
 [[component]]
 name = "v1t"
 type = "text"
+sendkey = 3
 x = 46
 y = 132
 w = 68
@@ -252,6 +254,7 @@ txt_maxl = 12
 [[component]]
 name = "v2i"
 type = "text"
+sendkey = 3
 x = 120
 y = 132
 w = 34
@@ -267,6 +270,7 @@ txt_maxl = 4
 [[component]]
 name = "v2t"
 type = "text"
+sendkey = 3
 x = 154
 y = 132
 w = 68
@@ -282,6 +286,7 @@ txt_maxl = 12
 [[component]]
 name = "v3i"
 type = "text"
+sendkey = 3
 x = 228
 y = 132
 w = 34
@@ -297,6 +302,7 @@ txt_maxl = 4
 [[component]]
 name = "v3t"
 type = "text"
+sendkey = 3
 x = 262
 y = 132
 w = 68
@@ -312,6 +318,7 @@ txt_maxl = 12
 [[component]]
 name = "v4i"
 type = "text"
+sendkey = 3
 x = 336
 y = 132
 w = 34
@@ -327,6 +334,7 @@ txt_maxl = 4
 [[component]]
 name = "v4t"
 type = "text"
+sendkey = 3
 x = 370
 y = 132
 w = 68

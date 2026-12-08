@@ -13,6 +13,13 @@ static const uint8_t PAGE_WEATHER = 5;
 static const uint8_t PAGE_CLOCK = 6;
 static const uint8_t PAGE_DETAILS = 7;
 static const uint8_t PAGE_QRCODE = 8;
+static const uint8_t PAGE_UTILITIES = 9;
+static const uint8_t PAGE_GRAPH = 10;
+static const uint8_t UTILITY_GROUPS = 8;
+static const uint16_t GRAPH_POINTS = 288;
+static const uint8_t GRAPH_H = 200;
+static const char *const ICON_FLOW_IN = "\ue053";
+static const char *const ICON_FLOW_OUT = "\ue04c";
 static const uint8_t QR_MAX = 200;
 static const uint8_t DETAIL_BUTTONS = 6;
 static const uint8_t ENTITY_ROWS = 8;
@@ -41,6 +48,11 @@ static const uint8_t DETAILS_BACK = 17;
 static const uint8_t QR_HOME = 4;
 static const uint8_t QR_PREV = 5;
 static const uint8_t QR_NEXT = 6;
+static const uint8_t UTIL_HOME = 42;
+static const uint8_t UTIL_PREV = 43;
+static const uint8_t UTIL_NEXT = 44;
+static const uint8_t GRAPH_WAVE = 3;
+static const uint8_t GRAPH_BACK = 13;
 
 // Slot number (1-based) for a touched component ID, 0 if it is not a slot.
 inline uint8_t home_slot_for(uint8_t component_id) {
@@ -75,6 +87,14 @@ inline uint8_t entity_row_for(uint8_t component_id) {
   if (component_id == 18 || component_id == 20) return 6;
   if (component_id == 21 || component_id == 23) return 7;
   if (component_id == 24 || component_id == 26) return 8;
+  return 0;
+}
+
+inline uint8_t home_value_for(uint8_t component_id) {
+  if (component_id == 15 || component_id == 16) return 1;
+  if (component_id == 17 || component_id == 18) return 2;
+  if (component_id == 19 || component_id == 20) return 3;
+  if (component_id == 21 || component_id == 22) return 4;
   return 0;
 }
 
@@ -295,8 +315,65 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {8, "b_qhome", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue2db"},
     {8, "b_qprev", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue140"},
     {8, "b_qnext", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue141"},
+    {9, "t_utitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
+    {9, "u1i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {9, "u1f", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u1l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u1a", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {9, "u1b", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u2i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {9, "u2f", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u2l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u2a", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {9, "u2b", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u3i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {9, "u3f", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u3l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u3a", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {9, "u3b", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u4i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {9, "u4f", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u4l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u4a", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {9, "u4b", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u5i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {9, "u5f", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u5l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u5a", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {9, "u5b", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u6i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {9, "u6f", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u6l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u6a", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {9, "u6b", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u7i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {9, "u7f", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u7l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u7a", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {9, "u7b", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u8i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {9, "u8f", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u8l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "u8a", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {9, "u8b", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {9, "b_uhome", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue2db"},
+    {9, "b_uprev", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue140"},
+    {9, "b_unext", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue141"},
+    {10, "i_gicon", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
+    {10, "t_gtitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
+    {10, "g_wave", THEME_TILE, THEME_NONE, 0, 6603, 65535, 6603, 65535, ""},
+    {10, "t_gfrom", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "-24 h"},
+    {10, "t_gto", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "now"},
+    {10, "t_gnow", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {10, "t_gmaxl", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, "Highest"},
+    {10, "t_gmax", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {10, "t_gminl", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, "Lowest"},
+    {10, "t_gmin", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {10, "t_gavgl", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, "Mean"},
+    {10, "t_gavg", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {10, "b_gback", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue140"},
 };
 
-static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode"};
+static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph"};
 
 }  // namespace nspanel_custom

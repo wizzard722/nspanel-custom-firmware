@@ -39,11 +39,14 @@ saw) so it can be fixed.
 | --- | --- | --- |
 | 3.1 | Tap a home button. | Its entity toggles; the icon colour follows within a second. |
 | 3.2 | Hold a light button (0.8 s). | Details page: state, brightness, buttons On/off, Dimmer, Brighter work. Back returns. |
-| 3.3 | Grid button on home, then previous/next. | Grid pages, then entity pages, then the QR code page (if set), in one ring. |
+| 3.3 | Grid button on home, then previous/next. | Grid pages, then entity pages, then utilities and the QR code page (if set), in one ring. |
 | 3.4 | Tap the weather icon. | Weather page with 5 days. |
 | 3.5 | Set "Clock screensaver after" to 20 s. | After 20 s without touch: the clock page; a touch goes home. |
 | 3.6 | Change the theme on the NSPanels page (e.g. Linen). | Colours change at once, no restart. |
 | 3.7 | Set housing colour White. | The live preview shows a white panel. |
+| 3.8 | Turn on the utilities page with a grid and a solar group. | 8 tiles at most; values follow; the arrow turns with the power direction. |
+| 3.9 | Tap a home value that has a graph. | Graph page: the 24-hour line fills the chart at once (no stray points), with now/highest/lowest/mean. Back returns home. |
+| 3.10 | Open the graph page, wait for the screensaver, touch, open it again. | The line is drawn again, without gaps. |
 
 ## 4. Hardware
 

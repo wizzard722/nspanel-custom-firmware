@@ -46,7 +46,7 @@ API addition and a driver mapping.
 | --- | --- |
 | Date and time formats, compact units, decimal separator, temperature unit, colours, font sizes | Mostly done; font size choice per text |
 | Home page: weather, outdoor and indoor temperature (show/hide, colour), 4 values with icon and colour | Home redesign with value row |
-| Home values with a 24-hour graph | `graph` page (waveform), data pushed by the integration |
+| Home values with a 24-hour graph | Done: `graph` page (waveform), data pushed by the integration (ADR 0030) |
 | Chips: up to 7 status icons | Chip row on home |
 | Home page buttons: 7, icon size | Home redesign: 7 buttons (now 4 slots) |
 | Button pages 1-4: title, up to 8 buttons, confirm, state from another entity | 8 slots done; `confirm` page |
@@ -55,8 +55,8 @@ API addition and a driver mapping.
 | Climate: main entity, chip, two own buttons, climate and water heater values | `climate` page |
 | Panel sensor calibration, own thermostat on the panel's sensor | Thermostat in the firmware (see phase 4) |
 | Tap behaviour: switch or open details; long press opens details | `tap` event already carries `short`/`long` |
-| QR code page: title, fixed value, entity | `qrcode` page |
-| Utilities page: grid, home, 6 groups with flow direction | `utilities` page |
+| QR code page: title, fixed value, entity | Done: `qrcode` page (ADR 0029) |
+| Utilities page: grid, home, 6 groups with flow direction | Done: `utilities` page (ADR 0030) |
 | Screensaver: clock while sleeping, font size, colours, wake-up sensors | `screensaver` page; `wake` action exists |
 | Notification icon on home | Icon on home while a message waits |
 | Hardware buttons: entity, label, colour, bars, click, double click, long press | Bars on home; double click in `hw_button` |

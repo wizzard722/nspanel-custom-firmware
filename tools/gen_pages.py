@@ -36,6 +36,9 @@ DETAIL_BUTTONS = 6
 QR_MAX = 200  # characters of the QR code (a Discovery screen accepts up to 230)
 CHIPS = 7
 GRID_SLOTS = 8
+UTILITY_GROUPS = 8  # utilities page: grid, 6 groups, home (as the integration's utilities settings)
+GRAPH_POINTS = 288  # graph page: 24 hours of 5-minute means, one pixel each
+GRAPH_H = 200
 
 # MDI glyphs: codepoint = U+E000 + the icon's position in the NSPanel Easy icon table
 # (nspanel-easy-integration: custom_components/nspanel_easy/data/icon_names.txt).
@@ -43,6 +46,8 @@ ICON_HOME = "\ue2db"           # mdi:home
 ICON_PREV = "\ue140"           # mdi:chevron-left
 ICON_NEXT = "\ue141"           # mdi:chevron-right
 ICON_GRID = "\ue56f"           # mdi:view-grid
+ICON_FLOW_IN = "\ue053"        # mdi:arrow-right (utilities: flowing in)
+ICON_FLOW_OUT = "\ue04c"       # mdi:arrow-left (utilities: flowing out)
 
 
 def toml_value(v: object) -> str:
@@ -144,6 +149,8 @@ def theme_table(pages: list[Page]) -> list[str]:
             if bco is None or str(bco) not in BG_ROLES:
                 continue  # timers, variables, and fixed colours such as the QR code (black on white)
             fg = FG_ROLES.get(str(pco), "THEME_NONE")
+            if comp.get("type") == "waveform":
+                fg, pco = "THEME_NONE", FG  # its lines (pco0, gdc) are set by the firmware
             if str(comp["name"]).endswith("i") and str(comp["name"])[:2] in ("hs", "gs"):
                 fg = "THEME_NONE"  # slot icons take the slot's own colour
             pressed = 1 if comp.get("type") == "button" else 0
@@ -195,10 +202,12 @@ def build() -> tuple[list[Page], list[str]]:
     home.add(**text("t_temp_out", 312, 38, 126, 32, "Sarasa26", FG, 2, "", 12))
     home.add(**text("t_temp_in", 312, 72, 126, 28, "Sarasa22", MUTED, 2, "", 12))
     home.add(**text("t_status", 250, 104, 188, 22, "Sarasa16", MUTED, 2, "", 60))
+    value_ids = []
     for n in range(1, HOME_VALUES + 1):
         x = 12 + (n - 1) * 108
-        home.add(**text(f"v{n}i", x, 132, 34, 40, "Icons32", FG, 1, "", 4, bco=TILE))
-        home.add(**text(f"v{n}t", x + 34, 132, 68, 40, "Sarasa22", FG, 0, "", 12, bco=TILE))
+        vi = home.add(**text(f"v{n}i", x, 132, 34, 40, "Icons32", FG, 1, "", 4, touch=True, bco=TILE))
+        vt = home.add(**text(f"v{n}t", x + 34, 132, 68, 40, "Sarasa22", FG, 0, "", 12, touch=True, bco=TILE))
+        value_ids.append((vi, vt))
     home_ids = [slot(home, "hs", n, 12 + (n - 1) * 54, 180, 50, 70, 26) for n in range(1, HOME_SLOTS + 1)]
     more = home.add(**button("b_more", 12 + HOME_SLOTS * 54, 180, 50, 96, "Icons32", ICON_GRID, bco=NAV))
     home.add(**text("t_hwl", 12, 304, 210, 6, "Sarasa16", FG, maxl=1, bco=NAV))
@@ -298,7 +307,36 @@ def build() -> tuple[list[Page], list[str]]:
     q_prev = qr.add(**button("b_qprev", 157, 274, 136, 44, "Icons32", ICON_PREV, bco=NAV))
     q_next = qr.add(**button("b_qnext", 299, 274, 136, 44, "Icons32", ICON_NEXT, bco=NAV))
 
-    pages = [home, grid, notify, boot, ents, weather, clock, det, qr]
+    # ---- page 9: utilities (energy dashboard): 8 groups with icon, label, two values and a flow arrow ----
+    util = Page("utilities")
+    util.add(**text("t_utitle", 15, 4, 423, 36, "Sarasa26", maxl=40))
+    for n in range(1, UTILITY_GROUPS + 1):
+        x, y = 12 + (n - 1) % 4 * 108, 44 + (n - 1) // 4 * 114
+        util.add(**text(f"u{n}i", x, y, 52, 40, "Icons32", FG, 1, "", 4, bco=TILE))
+        util.add(**text(f"u{n}f", x + 52, y, 50, 40, "Icons32", MUTED, 1, "", 4, bco=TILE))
+        util.add(**text(f"u{n}l", x, y + 40, 102, 22, "Sarasa16", MUTED, 1, "", 20, bco=TILE))
+        util.add(**text(f"u{n}a", x, y + 62, 102, 26, "Sarasa22", FG, 1, "", 16, bco=TILE))
+        util.add(**text(f"u{n}b", x, y + 88, 102, 22, "Sarasa16", MUTED, 1, "", 16, bco=TILE))
+    u_home = util.add(**button("b_uhome", 15, 274, 136, 44, "Icons32", ICON_HOME, bco=NAV))
+    u_prev = util.add(**button("b_uprev", 157, 274, 136, 44, "Icons32", ICON_PREV, bco=NAV))
+    u_next = util.add(**button("b_unext", 299, 274, 136, 44, "Icons32", ICON_NEXT, bco=NAV))
+
+    # ---- page 10: graph of a home value: the last 24 hours, with the value now, highest, lowest and mean ----
+    graph = Page("graph")
+    graph.add(**text("i_gicon", 12, 4, 40, 36, "Icons32", FG, 1, "", 4))
+    graph.add(**text("t_gtitle", 54, 4, 384, 36, "Sarasa26", maxl=40))
+    wave = graph.add(name="g_wave", type="waveform", x=12, y=46, w=GRAPH_POINTS, h=GRAPH_H, sta=1, bco=TILE,
+                     gdc=rgb565(NAV), gdw=48, gdh=50, ch=1, dir=0, pco0=rgb565(ACCENT))
+    graph.add(**text("t_gfrom", 12, 248, 100, 22, "Sarasa16", MUTED, 0, "-24 h", 12))
+    graph.add(**text("t_gto", 200, 248, 100, 22, "Sarasa16", MUTED, 2, "now", 12))
+    graph.add(**text("t_gnow", 310, 46, 128, 40, "Sarasa26", FG, 2, "", 20, bco=TILE))
+    for n, (name, label) in enumerate((("t_gmax", "Highest"), ("t_gmin", "Lowest"), ("t_gavg", "Mean"))):
+        y = 92 + n * 52
+        graph.add(**text(f"{name}l", 310, y, 128, 22, "Sarasa16", MUTED, 2, label, 12, bco=TILE))
+        graph.add(**text(name, 310, y + 22, 128, 26, "Sarasa22", FG, 2, "", 20, bco=TILE))
+    gr_back = graph.add(**button("b_gback", 15, 274, 420, 44, "Icons32", ICON_PREV, bco=NAV))
+
+    pages = [home, grid, notify, boot, ents, weather, clock, det, qr, util, graph]
     defs += [
         "#pragma once",
         "// Generated by tools/gen_pages.py - do not edit by hand.",
@@ -315,6 +353,13 @@ def build() -> tuple[list[Page], list[str]]:
         "static const uint8_t PAGE_CLOCK = 6;",
         "static const uint8_t PAGE_DETAILS = 7;",
         "static const uint8_t PAGE_QRCODE = 8;",
+        "static const uint8_t PAGE_UTILITIES = 9;",
+        "static const uint8_t PAGE_GRAPH = 10;",
+        f"static const uint8_t UTILITY_GROUPS = {UTILITY_GROUPS};",
+        f"static const uint16_t GRAPH_POINTS = {GRAPH_POINTS};",
+        f"static const uint8_t GRAPH_H = {GRAPH_H};",
+        f"static const char *const ICON_FLOW_IN = {cpp_string(ICON_FLOW_IN)};",
+        f"static const char *const ICON_FLOW_OUT = {cpp_string(ICON_FLOW_OUT)};",
         f"static const uint8_t QR_MAX = {QR_MAX};",
         f"static const uint8_t DETAIL_BUTTONS = {DETAIL_BUTTONS};",
         f"static const uint8_t ENTITY_ROWS = {ENTITY_ROWS};",
@@ -343,6 +388,11 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const uint8_t QR_HOME = {q_home};",
         f"static const uint8_t QR_PREV = {q_prev};",
         f"static const uint8_t QR_NEXT = {q_next};",
+        f"static const uint8_t UTIL_HOME = {u_home};",
+        f"static const uint8_t UTIL_PREV = {u_prev};",
+        f"static const uint8_t UTIL_NEXT = {u_next};",
+        f"static const uint8_t GRAPH_WAVE = {wave};",
+        f"static const uint8_t GRAPH_BACK = {gr_back};",
         "",
         "// Slot number (1-based) for a touched component ID, 0 if it is not a slot.",
         "inline uint8_t home_slot_for(uint8_t component_id) {",
@@ -354,6 +404,9 @@ def build() -> tuple[list[Page], list[str]]:
         defs.append(f"  if (component_id == {a} || component_id == {b}) return {n};")
     defs += ["  return 0;", "}", "", "inline uint8_t entity_row_for(uint8_t component_id) {"]
     for n, (a, b) in enumerate(ent_ids, 1):
+        defs.append(f"  if (component_id == {a} || component_id == {b}) return {n};")
+    defs += ["  return 0;", "}", "", "inline uint8_t home_value_for(uint8_t component_id) {"]
+    for n, (a, b) in enumerate(value_ids, 1):
         defs.append(f"  if (component_id == {a} || component_id == {b}) return {n};")
     defs += ["  return 0;", "}", "", "inline uint8_t detail_button_for(uint8_t component_id) {"]
     for n, (a, b) in enumerate(det_ids, 1):

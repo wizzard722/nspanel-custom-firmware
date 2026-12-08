@@ -7,6 +7,7 @@
 #include <map>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 #include "esphome/components/nextion/nextion.h"
 #include <esp_heap_caps.h>
@@ -34,6 +35,9 @@ static const uint8_t PAGE_EVENT_WEATHER = 20;
 static const uint8_t PAGE_EVENT_CLOCK = 21;
 static const uint8_t PAGE_EVENT_DETAILS = 30;
 static const uint8_t PAGE_EVENT_QRCODE = 31;
+static const uint8_t PAGE_EVENT_UTILITIES = 32;
+static const uint8_t PAGE_EVENT_GRAPH = 33;
+static const uint8_t TAP_PAGE_VALUES = 40;  // `tap` event page for a tap on a home value (slot 1-4)
 
 struct Slot {
   std::string icon;
@@ -101,6 +105,20 @@ struct BootLine {
   std::string text;
 };
 
+struct UtilityGroup {
+  std::string icon, label, value1, value2;
+  uint16_t color{0xFFFF};
+  int8_t flow{0};  // -1 flowing out, 0 none, 1 flowing in
+  bool empty() const { return icon.empty() && label.empty() && value1.empty() && value2.empty(); }
+};
+
+struct Graph {
+  std::string title, icon, now, high, low, mean;
+  uint16_t color{0xFFFF};
+  std::vector<uint8_t> points;  // 0-255, oldest first, at most GRAPH_POINTS
+  uint8_t back_page{PAGE_HOME};
+};
+
 struct State {
   Slot home[HOME_SLOTS];
   Slot grid[MAX_GRID_PAGES][GRID_SLOTS];
@@ -124,9 +142,14 @@ struct State {
   uint8_t ent_shown{1};
   // Weather page and screensaver clock
   WeatherDay weather[WEATHER_DAYS];
-  uint32_t idle_s{0};
+  uint32_t idle_s{0};  // seconds without a touch before the clock page; 0 = never
   Details details;
-  std::string qr_title, qr_value, qr_text;  // QR code page; in the page ring while qr_value is set  // seconds without a touch before the clock page; 0 = never
+  std::string qr_title, qr_value, qr_text;  // QR code page; in the page ring while qr_value is set
+  // Utilities page; in the page ring while utilities_on
+  bool utilities_on{false};
+  std::string utilities_title;
+  UtilityGroup utility[UTILITY_GROUPS];
+  Graph graph;
   float own_temp{NAN};
   Settings settings;
   Theme theme;
@@ -337,11 +360,11 @@ inline void draw_temp_in(Nextion *d) {
   }
 }
 
-// The grid button on home: shown while the page ring (grid, entity and QR code pages) has a page.
+// The grid button on home: shown while the page ring (grid, entity, utilities and QR code pages) has a page.
 inline void draw_more(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_HOME) return;
-  visible(d, "b_more", s.grid_count + s.ent_count + (s.qr_value.empty() ? 0 : 1) > 0);
+  visible(d, "b_more", s.grid_count + s.ent_count + (s.utilities_on ? 1 : 0) + (s.qr_value.empty() ? 0 : 1) > 0);
 }
 
 inline void draw_value(Nextion *d, int n) {
@@ -513,23 +536,112 @@ inline void draw_qrcode(Nextion *d) {
   text(d, "t_qtext", s.qr_text);
 }
 
-// ---- the page ring: grid pages, then entity pages, then the QR code page ----
+// ---- utilities page ----
+inline void draw_utility(Nextion *d, int n) {
+  auto &s = state();
+  if (s.display_page != PAGE_UTILITIES || n < 1 || n > UTILITY_GROUPS) return;
+  const auto &u = s.utility[n - 1];
+  static const char SUFFIX[] = {'i', 'f', 'l', 'a', 'b'};
+  char name[6];
+  for (char c : SUFFIX) {
+    snprintf(name, sizeof(name), "u%d%c", n, c);
+    visible(d, name, !u.empty());
+  }
+  if (u.empty()) return;
+  snprintf(name, sizeof(name), "u%di", n);
+  text(d, name, u.icon);
+  font_color(d, name, u.color);
+  snprintf(name, sizeof(name), "u%df", n);
+  text(d, name, u.flow > 0 ? ICON_FLOW_IN : u.flow < 0 ? ICON_FLOW_OUT : "");
+  font_color(d, name, u.flow != 0 ? s.theme.color[THEME_ACCENT] : s.theme.color[THEME_MUTED]);
+  snprintf(name, sizeof(name), "u%dl", n);
+  text(d, name, u.label);
+  snprintf(name, sizeof(name), "u%da", n);
+  text(d, name, u.value1);
+  snprintf(name, sizeof(name), "u%db", n);
+  text(d, name, u.value2);
+}
+
+inline void draw_utilities(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_UTILITIES) return;
+  apply_theme(d, PAGE_UTILITIES);
+  text(d, "t_utitle", s.utilities_title);
+  for (int n = 1; n <= UTILITY_GROUPS; n++) draw_utility(d, n);
+}
+
+// ---- graph page ----
+// The texts; cheap, sent again on every change of the value.
+inline void draw_graph_texts(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_GRAPH) return;
+  const auto &g = s.graph;
+  text(d, "t_gtitle", g.title);
+  text(d, "i_gicon", g.icon);
+  font_color(d, "i_gicon", g.color);
+  text(d, "t_gnow", g.now);
+  text(d, "t_gmax", g.high);
+  text(d, "t_gmin", g.low);
+  text(d, "t_gavg", g.mean);
+}
+
+// The line: cleared and drawn again point by point (288 short commands), only when the page opens or the
+// integration sends new points.
+inline void draw_graph_line(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_GRAPH) return;
+  char cmd[32];
+  snprintf(cmd, sizeof(cmd), "g_wave.pco0=%u", s.theme.color[THEME_ACCENT]);
+  d->send_command(cmd);
+  snprintf(cmd, sizeof(cmd), "g_wave.gdc=%u", s.theme.color[THEME_NAV]);
+  d->send_command(cmd);
+  snprintf(cmd, sizeof(cmd), "cle %u,0", GRAPH_WAVE);
+  d->send_command(cmd);
+  for (uint8_t p : s.graph.points) d->add_waveform_data(GRAPH_WAVE, 0, (uint8_t) (p * (GRAPH_H - 1) / 255));
+}
+
+inline void draw_graph(Nextion *d) {
+  if (state().display_page != PAGE_GRAPH) return;
+  apply_theme(d, PAGE_GRAPH);
+  draw_graph_texts(d);
+  draw_graph_line(d);
+}
+
+// "12,0,255,..." -> points; anything that is not a number 0-255 counts as 0.
+inline std::vector<uint8_t> parse_points(const std::string &csv) {
+  std::vector<uint8_t> out;
+  out.reserve(GRAPH_POINTS);
+  const char *p = csv.c_str();
+  while (*p != '\0' && out.size() < GRAPH_POINTS) {
+    char *end = nullptr;
+    long v = strtol(p, &end, 10);
+    out.push_back((uint8_t) std::max(0L, std::min(255L, end == p ? 0L : v)));
+    p = end;
+    while (*p != '\0' && *p != ',') p++;
+    if (*p == ',') p++;
+  }
+  return out;
+}
+
+// ---- the page ring: grid pages, then entity pages, then the utilities page, then the QR code page ----
 // Moves dir (+1/-1) through the ring. Returns true when the page was redrawn in place (no page change on the
 // display, so the caller reports the new page itself).
 inline bool ring_go(Nextion *d, int dir) {
   auto &s = state();
-  const int g = s.grid_count, e = s.ent_count, q = s.qr_value.empty() ? 0 : 1;
-  const int total = g + e + q;
+  const int g = s.grid_count, e = s.ent_count, u = s.utilities_on ? 1 : 0, q = s.qr_value.empty() ? 0 : 1;
+  const int total = g + e + u + q;
   if (total == 0) return false;
   int pos = 0;
   if (s.display_page == PAGE_GRID) pos = s.grid_shown - 1;
   else if (s.display_page == PAGE_ENTITIES) pos = g + s.ent_shown - 1;
-  else if (s.display_page == PAGE_QRCODE) pos = g + e;
+  else if (s.display_page == PAGE_UTILITIES) pos = g + e;
+  else if (s.display_page == PAGE_QRCODE) pos = g + e + u;
   else pos = dir > 0 ? -1 : total;  // from elsewhere: the first or the last
   pos = ((pos + dir) % total + total) % total;
   uint8_t page;
   if (pos < g) { s.grid_shown = pos + 1; page = PAGE_GRID; }
   else if (pos < g + e) { s.ent_shown = pos - g + 1; page = PAGE_ENTITIES; }
+  else if (pos < g + e + u) page = PAGE_UTILITIES;
   else page = PAGE_QRCODE;
   if (page == s.display_page) {
     if (page == PAGE_GRID) draw_grid(d);
@@ -622,6 +734,8 @@ inline int event_page() {
   if (s.display_page == PAGE_CLOCK) return PAGE_EVENT_CLOCK;
   if (s.display_page == PAGE_DETAILS) return PAGE_EVENT_DETAILS;
   if (s.display_page == PAGE_QRCODE) return PAGE_EVENT_QRCODE;
+  if (s.display_page == PAGE_UTILITIES) return PAGE_EVENT_UTILITIES;
+  if (s.display_page == PAGE_GRAPH) return PAGE_EVENT_GRAPH;
   return 0;
 }
 

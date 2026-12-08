@@ -75,6 +75,8 @@ The NSPanel custom firmware draws what the
     ([ADR 0029](adr/0029-qr-code-page-and-page-ring.md))
 22. **English everywhere in the repositories.** Other languages are a display setting.
     ([ADR 0016](adr/0016-english.md))
+23. **The integration does the maths, the panel draws.** Data is scaled, rounded and formatted in Home Assistant;
+    the firmware gets ready-to-draw values (texts, points 0-255). ([ADR 0030](adr/0030-utilities-and-graph-pages.md))
 
 ## Decisions
 
