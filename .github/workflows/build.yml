@@ -37,6 +37,12 @@ jobs:
         run: |
           grep -v -e "encryption:" -e "bluetooth_proxy:" -e "api_encryption_key:" build/full.yaml > build/plain.yaml
           esphome compile build/plain.yaml
+      - name: Compile (no Wi-Fi settings, setup on the panel)
+        run: |
+          sed -e 's|github://wizzard722/nspanel-custom-firmware/esphome/\([a-z_]*\.yaml\)@main|!include \1|' \
+            examples/nspanel-setup-on-panel.yaml > build/nowifi.yaml
+          echo "nspanel_hal_api_key: \"$(head -c32 /dev/urandom | base64)\"" >> build/secrets.yaml
+          esphome compile build/nowifi.yaml
 
   tft:
     name: Build TFT (nxwright)

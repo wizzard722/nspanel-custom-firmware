@@ -1,0 +1,10 @@
+# Example without Wi-Fi settings: the panel opens the hotspot "nspanel-hal-setup" and shows on its screen how to
+# connect. Choose your network at http://192.168.4.1; the panel saves it and survives restarts and updates.
+substitutions:
+  name: nspanel-hal
+  friendly_name: NSPanel hal
+  api_encryption_key: !secret nspanel_hal_api_key
+
+packages:
+  nspanel: github://wizzard722/nspanel-custom-firmware/esphome/nspanel_custom.yaml@main
+  encryption: github://wizzard722/nspanel-custom-firmware/esphome/addon_encryption.yaml@main

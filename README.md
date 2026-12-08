@@ -20,7 +20,8 @@ see [docs/api.md](docs/api.md). What is done and what follows: [docs/plan.md](do
 | `hmi/src/nspanel_custom/` | The display, as text in the [nxwright](https://github.com/nixiewright/nxwright) format |
 | `hmi/nspanel_custom.tft` | The built display file, made by CI on every push to `main` |
 | `tools/gen_pages.py` | Generates the display pages and the ID header from one layout |
-| `examples/nspanel-woonkamer.yaml` | Example device configuration |
+| `examples/nspanel-woonkamer.yaml` | Example device configuration, Wi-Fi from `secrets.yaml` |
+| `examples/nspanel-setup-on-panel.yaml` | Example without Wi-Fi settings: the panel asks for them |
 
 ## Screen
 
@@ -39,6 +40,12 @@ see [docs/api.md](docs/api.md). What is done and what follows: [docs/plan.md](do
    fails, first upload NSPanel Easy's small `nspanel_blank.tft` (set its URL in `tft_url`), then this one.
 4. Encryption is on in the example (`addon_encryption.yaml`); remove that line to switch it off. Uncomment the
    Bluetooth proxy line to switch that on.
+
+## Wi-Fi
+
+The Wi-Fi network comes from `secrets.yaml` (`wifi_ssid`, `wifi_password`). Without it, or when the network
+cannot be reached for 2 minutes, the panel opens the hotspot `<name>-setup` and shows on its screen how to
+connect: join it and open http://192.168.4.1. The panel saves the network you choose.
 
 ## Changing the display
 

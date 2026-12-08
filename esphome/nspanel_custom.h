@@ -65,6 +65,8 @@ struct State {
   Settings settings;
   Theme theme;
   bool config_done{false};
+  bool offline{false};
+  bool wifi_setup_shown{false};  // no Home Assistant connection
 };
 
 inline State &state() {
@@ -262,7 +264,7 @@ inline void draw_home(Nextion *d, esphome::ESPTime now) {
   apply_theme(d, PAGE_HOME);
   draw_clock(d, now);
   text(d, "t_temp_out", s.temp_out);
-  text(d, "t_status", s.status);
+  text(d, "t_status", s.offline ? std::string("Home Assistant offline") : s.status);
   text(d, "i_weather", s.weather_icon);
   draw_temp_in(d);
   for (int n = 1; n <= HOME_SLOTS; n++) draw_slot(d, "hs", n, s.home[n - 1]);

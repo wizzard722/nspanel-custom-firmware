@@ -15,6 +15,7 @@ substitutions:
   friendly_name: NSPanel
   tft_url: "https://raw.githubusercontent.com/wizzard722/nspanel-custom-firmware/main/hmi/nspanel_custom.tft"
   long_press_ms: "800"
+  setup_ap_password: ""  # empty = open setup hotspot; set 8+ characters to protect it
   log_level: INFO  # DEBUG for troubleshooting; DEBUG costs CPU on every display command
   # TFT upload: send at 921600 baud (about 8x faster than 115200), retry dropped HTTP reads
   tft_upload_baud: "921600"
@@ -72,8 +73,24 @@ api:
   # Never reboot because Home Assistant is away: the relays and buttons keep working, and the panel reconnects
   # by itself. (ESPHome's default reboots after 15 minutes without a client.)
   reboot_timeout: 0s
+  on_client_disconnected:
+    then:
+      - if:
+          condition:
+            not:
+              api.connected:
+          then:
+            - lambda: |-
+                auto &s = nspanel_custom::state();
+                s.offline = true;
+                if (s.display_page == nspanel_custom::PAGE_HOME)
+                  nspanel_custom::text(id(disp1), "t_status", "Home Assistant offline");
   on_client_connected:
     then:
+      - lambda: |-
+          auto &s = nspanel_custom::state();
+          s.offline = false;
+          if (s.display_page == nspanel_custom::PAGE_HOME) nspanel_custom::text(id(disp1), "t_status", s.status);
       # Home Assistant (re)connected: if the panel has no configuration yet, ask for it right away
       - if:
           condition:
@@ -329,11 +346,36 @@ wifi:
   reboot_timeout: 15min
   # No power saving: the radio stays awake, so the connection is steadier and replies come faster
   power_save_mode: none
-  # Fallback hotspot when the network cannot be reached, to fix the Wi-Fi settings
+  # Wi-Fi network and password: from the device YAML (normally !secret wifi_ssid / wifi_password).
+  # Without them, or when the network cannot be reached for 2 minutes, the panel opens the hotspot
+  # "<name>-setup" and shows on its screen how to connect. Settings entered there are saved on the panel
+  # and survive restarts and updates.
   ap:
+    ssid: ${name}-setup
+    password: ${setup_ap_password}
     ap_timeout: 2min
 
 captive_portal:
+
+interval:
+  # Show Wi-Fi setup instructions on the screen while the setup hotspot is open
+  - interval: 5s
+    then:
+      - lambda: |-
+          auto &s = nspanel_custom::state();
+          const bool ap = wifi::global_wifi_component->is_ap_active();
+          if (ap && id(display_ready) && !s.wifi_setup_shown) {
+            s.wifi_setup_shown = true;
+            if (!s.notify_shown) { s.page_before_notify = s.display_page; s.notify_shown = true; }
+            id(disp1).goto_page("notify");
+            nspanel_custom::text(id(disp1), "t_ntitle", "Wi-Fi setup");
+            nspanel_custom::text(id(disp1), "t_ntext",
+                "Connect to the Wi-Fi network \"${name}-setup\" and open http://192.168.4.1 "
+                "to choose your network. The panel saves it and connects.");
+          } else if (!ap && s.wifi_setup_shown) {
+            s.wifi_setup_shown = false;
+            id(notify_close).execute("cleared");
+          }
 
 # After several boots in a row that do not get far, start in safe mode: only Wi-Fi and OTA, so a broken
 # update can always be fixed over the air.

@@ -19,6 +19,10 @@ hang on its own.
   and the panel reconnects by itself. On every reconnect without a configuration the panel asks for it at once.
 - **Wi-Fi:** no power saving, reboot only after 15 minutes without Wi-Fi, and a fallback hotspot with captive portal
   after 2 minutes to fix the settings.
+- **Wi-Fi settings from the secrets file, or asked for on the panel.** The device YAML normally takes them from
+  `!secret wifi_ssid` / `wifi_password`. Without them, or when the network stays unreachable for 2 minutes, the panel
+  opens the hotspot `<name>-setup` and shows on its screen how to connect; what is entered at http://192.168.4.1
+  is saved on the panel and survives restarts and updates. `setup_ap_password` protects the hotspot if wanted.
 - **Safe mode** after 5 boots in a row that do not get far: only Wi-Fi and OTA run, so a broken update can always be
   replaced over the air.
 - Relays restore their last state after a power cut; hardware buttons switch their relays locally by default.
