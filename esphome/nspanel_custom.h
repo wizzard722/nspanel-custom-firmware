@@ -601,8 +601,16 @@ inline void draw_graph_line(Nextion *d) {
 }
 
 inline void draw_graph(Nextion *d) {
-  if (state().display_page != PAGE_GRAPH) return;
+  auto &s = state();
+  if (s.display_page != PAGE_GRAPH) return;
   apply_theme(d, PAGE_GRAPH);
+  // Fixed labels in the display language (the compiled page has the English ones)
+  const bool nl = s.settings.language == "nl";
+  text(d, "t_gmaxl", nl ? "Hoogste" : "Highest");
+  text(d, "t_gminl", nl ? "Laagste" : "Lowest");
+  text(d, "t_gavgl", nl ? "Gemiddeld" : "Mean");
+  text(d, "t_gfrom", nl ? "-24 u" : "-24 h");
+  text(d, "t_gto", nl ? "nu" : "now");
   draw_graph_texts(d);
   draw_graph_line(d);
 }
