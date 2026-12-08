@@ -78,11 +78,11 @@ API addition and a driver mapping.
 | Doorbell popup | Done in the firmware (ADR 0036): `doorbell` level with chime and an action button; no camera |
 | Alarm with PIN | Done in the firmware (ADR 0034): `alarm` page; the code goes to HA, never checked on the panel |
 | Countdown when the alarm is armed | Done in the firmware (ADR 0034). `countdown` action (title, seconds): a full-screen countdown that runs on the panel itself (no message per second); a tap on *Use panel* hides it and leaves a small countdown chip on top, so the panel stays usable; `countdown_cancel` when the alarm is disarmed. The driver starts it on the alarm's `arming` state |
-| Energy and waste | Slots and the utilities page |
+| Energy and waste | Done: slots and the utilities page (ADR 0030) |
 | Timer and kitchen timer | Done (ADR 0032): `timer` page with the buzzer, runs on the panel |
 | Room-aware panels and RoomControl | The panel's area picks a profile template; RoomControl's rooms, messages, doorbell and alarm go to the panels of that room |
-| RoomControl alarm clocks on the panel | A slot on the room's alarm clock switch (`switch` *Alarm clock name*) turns it on and off, its state shows on the slot; a long press can stop a ringing alarm clock (its *stop* button). Driver work only, no firmware change |
-| Backup and restore of panel settings | In the integration's existing backup (ADR 0021) |
+| RoomControl alarm clocks on the panel | Done in the driver (integration ADR 0027): slot on the clock's switch; long press or the *Stop* button of the ringing message stops it |
+| Backup and restore of panel settings | Done: every custom firmware setting lives in the profile or the panel's own settings, which the integration's backup (ADR 0021) holds; the panel keeps only what the integration resends |
 
 ## Phase 4b - HMI editor (5-8 sessions)
 
