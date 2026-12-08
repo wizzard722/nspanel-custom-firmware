@@ -66,7 +66,7 @@ API addition and a driver mapping.
 
 | Feature | Notes |
 | --- | --- |
-| Works without Home Assistant | Relays and hardware buttons keep working when HA or Wi-Fi is gone; the panel shows it |
+| Works without Home Assistant | Done in the firmware (ADR 0023): relays and buttons keep working, no reboot without HA. Still to do: show "offline" on the screen |
 | Thermostat on the panel | ESPHome `climate` on relay 1 with the NTC, calibration offset set from the integration |
 | Child lock and cleaning mode | Locks touch for a set time; unlock by a long press on a hardware button |
 | Diagnostics page | Wi-Fi signal, uptime, firmware and TFT version, free heap and PSRAM |

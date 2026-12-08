@@ -30,9 +30,12 @@ esphome:
     - nspanel_custom_ids.h
     - nspanel_custom.h
   on_boot:
-    priority: 200
-    then:
-      - switch.turn_on: screen_power
+    - priority: 800  # power the display first, before the UART and the display component start
+      then:
+        - switch.turn_on: screen_power
+    - priority: -100  # after everything has started
+      then:
+        - script.execute: display_watchdog
 
 # The NSPanel EU has an ESP32-D0WD-V3 (dual core, chip revision 3), 4 MB Winbond flash and external PSRAM.
 # Built for exactly that chip: revision 3 drops the workarounds older ESP32 revisions need (among them the
@@ -66,6 +69,19 @@ logger:
   level: ${log_level}
 
 api:
+  # Never reboot because Home Assistant is away: the relays and buttons keep working, and the panel reconnects
+  # by itself. (ESPHome's default reboots after 15 minutes without a client.)
+  reboot_timeout: 0s
+  on_client_connected:
+    then:
+      # Home Assistant (re)connected: if the panel has no configuration yet, ask for it right away
+      - if:
+          condition:
+            lambda: return !nspanel_custom::state().config_done;
+          then:
+            - script.execute:
+                id: ev_simple
+                type: config_request
   actions:
     - action: slot
       variables:
@@ -309,9 +325,21 @@ ota:
     id: ota_esphome
 
 wifi:
-  ap: {}
+  # Reboot only when Wi-Fi itself stays gone this long; a reboot then often clears a stuck radio
+  reboot_timeout: 15min
+  # No power saving: the radio stays awake, so the connection is steadier and replies come faster
+  power_save_mode: none
+  # Fallback hotspot when the network cannot be reached, to fix the Wi-Fi settings
+  ap:
+    ap_timeout: 2min
 
 captive_portal:
+
+# After several boots in a row that do not get far, start in safe mode: only Wi-Fi and OTA, so a broken
+# update can always be fixed over the air.
+safe_mode:
+  num_attempts: 5
+  reboot_timeout: 10min
 
 time:
   - platform: homeassistant
@@ -325,6 +353,12 @@ time:
         - lambda: nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
 
 globals:
+  - id: display_ready
+    type: bool
+    initial_value: "false"
+  - id: display_restarts
+    type: uint8_t
+    initial_value: "0"
   - id: touch_started_ms
     type: uint32_t
     initial_value: "0"
@@ -427,6 +461,32 @@ script:
     then:
       - logger.log: "Starting TFT upload"
 
+  # ---- display watchdog ----
+  # If the display has not answered 45 s after boot (or after a restart of it), switch its power off and on,
+  # up to 3 times. The rest of the firmware does not wait for the display.
+  - id: display_watchdog
+    mode: restart
+    then:
+      - delay: 45s
+      - while:
+          condition:
+            lambda: return !id(display_ready) && !id(disp1).is_updating() && id(display_restarts) < 3;
+          then:
+            - lambda: |-
+                id(display_restarts) += 1;
+                ESP_LOGW("nspanel", "Display not answering, power cycle %u of 3", id(display_restarts));
+            - switch.turn_off: screen_power
+            - delay: 2s
+            - switch.turn_on: screen_power
+            - delay: 45s
+      - if:
+          condition:
+            lambda: return !id(display_ready);
+          then:
+            - logger.log:
+                level: ERROR
+                format: "Display still not answering; relays, buttons and Home Assistant keep working"
+
   # ---- drawing ----
   - id: redraw
     then:
@@ -487,6 +547,8 @@ display:
     on_setup:
       then:
         - lambda: |-
+            id(display_ready) = true;
+            id(display_restarts) = 0;
             nspanel_custom::state().display_page = nspanel_custom::PAGE_HOME;
             nspanel_custom::clear_cache(nspanel_custom::PAGE_HOME);
             nspanel_custom::draw_home(id(disp1), id(ha_time).now());
@@ -555,6 +617,8 @@ switch:
       inverted: true
     restore_mode: ALWAYS_ON
     internal: true
+    on_turn_off:
+      - lambda: id(display_ready) = false;
   - platform: gpio
     id: relay1
     name: Relay 1

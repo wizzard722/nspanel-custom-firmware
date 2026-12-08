@@ -58,7 +58,10 @@ The NSPanel custom firmware draws what the
     add-on out. ([ADR 0020](adr/0020-encryption-optional.md))
 14. **Spare the ESP32.** Build for the exact chip, send the display only what changed, and let timers on the
     panel do the counting. ([ADR 0022](adr/0022-built-for-the-esp32-d0wd-v3.md))
-15. **English everywhere in the repositories.** Other languages are a display setting.
+15. **Always start, always come back.** The panel never depends on Home Assistant to boot or to switch its relays,
+    recovers its display by itself, and can always be updated over the air.
+    ([ADR 0023](adr/0023-robust-boot-and-connection.md))
+16. **English everywhere in the repositories.** Other languages are a display setting.
     ([ADR 0016](adr/0016-english.md))
 
 ## Decisions
