@@ -34,7 +34,7 @@ grid) and draws the ones on the page that is shown. A slot with an empty icon an
 Slot addresses: `page` 0 = home (slots 1-7), `page` 1-4 = grid page 1-4 (slots 1-8).
 
 Icons are MDI glyphs from the NSPanel Easy icon font: the integration sends the glyph itself, codepoint
-U+E000 + the icon's position in `data/icon_names.txt`. Colours are RGB565 numbers, as in NSPanel Easy.
+U+E000 + the icon's position in `data/icon_names.txt` of NSPanel Easy (also in the integration, `custom_components/nspanel_easy/data/`). Colours are RGB565 numbers, as in NSPanel Easy.
 
 ## Events: panel to Home Assistant
 
@@ -45,7 +45,7 @@ Every event is `esphome.nspanel_custom` with these fields, plus the fields of it
 | `device_name` | The ESPHome node name, e.g. `nspanel-woonkamer` |
 | `type` | See below |
 | `api_version` | `"1"` |
-| `firmware_version` | e.g. `"0.1.0"` |
+| `firmware_version` | e.g. `"0.9.0"` |
 
 | `type` | Extra fields | When |
 | --- | --- | --- |
@@ -99,6 +99,7 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `countdown_cancel` | none | Ends the countdown (e.g. the alarm was disarmed). |
 | `thermostat` | `relay` int (0, 1 or 2) | The relay the thermostat on the panel switches; 0 turns it off. Kept over restarts. The hardware button of that relay no longer toggles it. The thermostat is also a `climate` entity. |
 | `calibration` | `offset` float (-10 to 10) | Added to the panel's temperature sensor; also a number entity "Temperature offset". |
+| `theme` | `name` string, `background` int, `tile` int, `nav` int, `text_color` int, `muted` int, `accent` int, `tile_pressed` int | The colours of every page (RGB565), and the theme's name (shown in `text_sensor` "Theme"). The panel repaints at once. The integration has ready-made themes by name (dark, and light ones for the white panel). |
 | `config_done` | `version` string | The integration has sent everything. The panel stops asking and remembers `version` (in `text_sensor` "Config version"). |
 | `notify` | `title` string, `message` string, `timeout_s` int, `level` string, `notify_id` string, `beep` bool, `priority` int, `action` string | Adds a message. Messages wait in a queue of 8: the highest `priority` is shown first, equal ones oldest first; a message with the same `notify_id` replaces the earlier one. The title shows "(1/3)" while more wait. `level`: `info`, `warning` (accent title), `doorbell` (accent title, chime) or `alarm` (red title); with `beep` each level has its own sound. `action` labels a second button (e.g. *Open door*); empty hides it. It closes by itself after `timeout_s` seconds from when it is shown (0 = stays until a button or `notify_clear`), then the next one shows, else the panel goes back to the page it came from. The screen wakes up. |
 | `notify_clear` | none | Closes all messages; each is reported as `cleared`. |
@@ -111,6 +112,105 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 
 Event fields arrive in Home Assistant as strings (ESPHome sends them so): `page` "2", not 2.
 
+## Entities
+
+Besides the API, the panel has ordinary ESPHome entities. The integration uses some of them; all work in Home
+Assistant on their own.
+
+| Entity | Type | What |
+| --- | --- | --- |
+| Relay 1, Relay 2 | switch | The two relays |
+| Child lock | switch | Touch off; kept over restarts (see `child_lock`) |
+| Display power | switch | Power of the display |
+| Thermostat | climate | The thermostat on the panel, on the relay chosen with `thermostat` |
+| Temperature | sensor | The panel's NTC sensor, with the offset added |
+| Temperature offset | number | -10 to 10 (see `calibration`) |
+| Heap free, Heap max block, PSRAM free | sensor | Memory of the ESP32 |
+| Left button, Right button | binary_sensor | The hardware buttons |
+| Device name, Theme, Config version, API version | text_sensor | The integration finds the panel's action prefix by Device name |
+| Cleaning mode, Upload TFT, Restart | button | Cleaning mode for 30 s, the display file from `tft_url`, a restart |
+
+## Examples
+
+Calls from a Home Assistant script or automation, for a panel with node name `nspanel-woonkamer`. With the
+integration you rarely need them: it sends all of this from the profile. They help when testing a panel.
+
+Set the first slot on home to a light that is on, in amber:
+
+```yaml
+action: esphome.nspanel_woonkamer_slot
+data:
+  page: 0
+  slot: 1
+  icon: "\ue334"   # mdi:lightbulb: U+E000 + its index (820) in icon_names.txt
+  label: Ceiling
+  state: 1
+  color_on: 64960   # amber, RGB565
+  color_off: 33808
+```
+
+Show a doorbell message with an action button, for 30 seconds:
+
+```yaml
+action: esphome.nspanel_woonkamer_notify
+data:
+  title: Doorbell
+  message: Someone is at the front door
+  timeout_s: 30
+  level: doorbell
+  notify_id: doorbell
+  beep: true
+  priority: 70
+  action: Open door
+```
+
+The answer comes as an event; open the door when the action button was pressed:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: esphome.nspanel_custom
+    event_data:
+      device_name: nspanel-woonkamer
+      type: notify_closed
+      reason: action
+      notify_id: doorbell
+actions:
+  - action: lock.unlock
+    target:
+      entity_id: lock.front_door
+```
+
+With the integration, use its `nspanel_easy.notify` action instead: it reaches one, several or all panels and
+fires `nspanel_easy_message_closed`.
+
+Start the kitchen timer for 10 minutes, and arm the alarm with a 30 s exit delay on the screen:
+
+```yaml
+- action: esphome.nspanel_woonkamer_timer_start
+  data:
+    seconds: 600
+- action: esphome.nspanel_woonkamer_countdown
+  data:
+    title: Arming
+    seconds: 30
+    message: Leave the house now
+```
+
+A tap on home slot 3, as it arrives in Home Assistant:
+
+```yaml
+event_type: esphome.nspanel_custom
+data:
+  device_name: nspanel-woonkamer
+  api_version: "1"
+  firmware_version: "0.9.0"
+  type: tap
+  page: "0"
+  slot: "3"
+  action: short
+```
+
 ## Updates (OTA)
 
 The integration updates panels one by one or all at once, in two parts:
@@ -122,12 +222,17 @@ The integration updates panels one by one or all at once, in two parts:
 ## Order at start
 
 1. The panel starts and fires `boot`.
-2. The integration sends `settings`, `grid_pages`, `grid_page` per page, `slot` per slot, `home_text`, then `config_done`.
+2. The integration sends `settings`, `theme`, `grid_pages`, `grid_page` per page, `slot` per slot, the home page
+   (`home_text`, `home_value`, `chip`, `hw_bar`), `entity_pages` with `entity_page` and `entity_row`, `weather_day`,
+   `screensaver`, `qrcode`, `utilities` with `utility`, `night`, `timer_page`, `thermostat`, `calibration` and
+   `alarm`, each only when it is in use, then `config_done`.
 3. Without `config_done` within 20 s the panel fires `config_request`, and does that again every 60 s.
 
 A changed profile only needs the changed actions and a new `config_done`.
 
 ## Versions
 
+This document describes API version 1, as in firmware release
+[v0.9.0](https://github.com/wizzard722/nspanel-custom-firmware/releases/tag/v0.9.0) and later 0.x releases.
 `api_version` goes up by one for a change that breaks the integration. Adding an action or an event field does
 not count as one. The integration refuses a panel whose `api_version` it does not know, and says so in Repairs.
