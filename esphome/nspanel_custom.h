@@ -32,6 +32,7 @@ static const uint8_t PAGE_EVENT_BOOT = 8;
 static const uint8_t PAGE_EVENT_ENTITIES = 10;  // + entity page 1-4: 11-14
 static const uint8_t PAGE_EVENT_WEATHER = 20;
 static const uint8_t PAGE_EVENT_CLOCK = 21;
+static const uint8_t PAGE_EVENT_DETAILS = 30;
 
 struct Slot {
   std::string icon;
@@ -55,6 +56,18 @@ struct EntityRow {
 
 struct WeatherDay {
   std::string day, icon, high, low, extra;
+};
+
+struct DetailButton {
+  std::string icon, label;
+  bool active{false};  // shown in the accent colour
+};
+
+struct Details {
+  std::string title, icon, state, info, key;  // key: what the integration shows, comes back in the tap event
+  uint16_t color{0xFFFF};
+  DetailButton buttons[DETAIL_BUTTONS];
+  uint8_t back_page{PAGE_HOME};
 };
 
 struct Chip {
@@ -110,7 +123,8 @@ struct State {
   uint8_t ent_shown{1};
   // Weather page and screensaver clock
   WeatherDay weather[WEATHER_DAYS];
-  uint32_t idle_s{0};  // seconds without a touch before the clock page; 0 = never
+  uint32_t idle_s{0};
+  Details details;  // seconds without a touch before the clock page; 0 = never
   float own_temp{NAN};
   Settings settings;
   Theme theme;
@@ -449,6 +463,37 @@ inline void draw_clock_page(Nextion *d, esphome::ESPTime now) {
   draw_clock(d, now);
 }
 
+// ---- details page ----
+inline void draw_detail_button(Nextion *d, int n) {
+  auto &s = state();
+  if (s.display_page != PAGE_DETAILS || n < 1 || n > DETAIL_BUTTONS) return;
+  const auto &b = s.details.buttons[n - 1];
+  char icon[6], label[6];
+  snprintf(icon, sizeof(icon), "d%di", n);
+  snprintf(label, sizeof(label), "d%dl", n);
+  const bool used = !b.icon.empty() || !b.label.empty();
+  visible(d, icon, used);
+  visible(d, label, used);
+  if (!used) return;
+  text(d, icon, b.icon);
+  text(d, label, b.label);
+  const uint16_t c = b.active ? s.theme.color[THEME_ACCENT] : s.theme.color[THEME_TEXT];
+  font_color(d, icon, c);
+  pressed_font_color(d, icon, c);
+}
+
+inline void draw_details(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_DETAILS) return;
+  apply_theme(d, PAGE_DETAILS);
+  text(d, "t_dtitle", s.details.title);
+  text(d, "i_dicon", s.details.icon);
+  font_color(d, "i_dicon", s.details.color);
+  text(d, "t_dstate", s.details.state);
+  text(d, "t_dinfo", s.details.info);
+  for (int n = 1; n <= DETAIL_BUTTONS; n++) draw_detail_button(d, n);
+}
+
 // ---- boot screen (mockup 11 "Classic") ----
 // Start-up steps; the bar and the percentage show the highest step reached.
 enum BootStep : uint8_t {
@@ -529,6 +574,7 @@ inline int event_page() {
   if (s.display_page == PAGE_ENTITIES) return PAGE_EVENT_ENTITIES + s.ent_shown;
   if (s.display_page == PAGE_WEATHER) return PAGE_EVENT_WEATHER;
   if (s.display_page == PAGE_CLOCK) return PAGE_EVENT_CLOCK;
+  if (s.display_page == PAGE_DETAILS) return PAGE_EVENT_DETAILS;
   return 0;
 }
 

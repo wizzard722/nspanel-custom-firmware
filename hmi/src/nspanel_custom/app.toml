@@ -12,6 +12,7 @@ pages = [
     "entities",
     "weather",
     "clock",
+    "details",
 ]
 pictures = []
 fonts = [

@@ -308,6 +308,63 @@ api:
             nspanel_custom::state().idle_s = std::max<int>(0, idle_s);
             if (idle_s > 0) id(idle_clock).execute(); else id(idle_clock).stop();
 
+    - action: details_show  # open the details page of an entity; key comes back in detail taps
+      variables:
+        key: string
+        title: string
+        icon: string
+        color: int
+        state: string
+        info: string
+      then:
+        - lambda: |-
+            auto &s = nspanel_custom::state();
+            auto &dt = s.details;
+            dt.key = key;
+            dt.title = title;
+            dt.icon = icon;
+            dt.color = (uint16_t) std::max<int>(0, std::min<int>(color, 65535));
+            dt.state = state;
+            dt.info = info;
+            for (auto &b : dt.buttons) b = nspanel_custom::DetailButton{};
+            if (s.display_page != nspanel_custom::PAGE_DETAILS) {
+              dt.back_page = s.display_page;
+              id(disp1).goto_page("details");
+            } else {
+              nspanel_custom::draw_details(id(disp1));
+            }
+
+    - action: details_update  # new state of the entity shown, while the page is open
+      variables:
+        key: string
+        icon: string
+        color: int
+        state: string
+        info: string
+      then:
+        - lambda: |-
+            auto &dt = nspanel_custom::state().details;
+            if (dt.key != std::string(key)) return;
+            dt.icon = icon;
+            dt.color = (uint16_t) std::max<int>(0, std::min<int>(color, 65535));
+            dt.state = state;
+            dt.info = info;
+            nspanel_custom::draw_details(id(disp1));
+
+    - action: details_button  # one of the 6 control buttons of the details page
+      variables:
+        key: string
+        index: int
+        icon: string
+        label: string
+        active: bool
+      then:
+        - lambda: |-
+            auto &dt = nspanel_custom::state().details;
+            if (dt.key != std::string(key) || index < 1 || index > nspanel_custom::DETAIL_BUTTONS) return;
+            dt.buttons[index - 1] = {std::string(icon), std::string(label), active};
+            nspanel_custom::draw_detail_button(id(disp1), index);
+
     - action: settings
       variables:
         time_format: string
@@ -613,6 +670,24 @@ script:
             slot: !lambda return to_string(slot);
             action: !lambda return action;
 
+  - id: ev_detail  # a control button on the details page
+    mode: queued
+    parameters:
+      key: string
+      index: int
+      action: string
+    then:
+      - homeassistant.event:
+          event: esphome.nspanel_custom
+          data:
+            device_name: ${name}
+            api_version: !lambda return nspanel_custom::API_VERSION;
+            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+            type: detail
+            key: !lambda return key;
+            index: !lambda return to_string(index);
+            action: !lambda return action;
+
   - id: ev_hw_button
     mode: queued
     parameters:
@@ -771,6 +846,7 @@ script:
           else if (s.display_page == nspanel_custom::PAGE_WEATHER) nspanel_custom::draw_weather(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_CLOCK)
             nspanel_custom::draw_clock_page(id(disp1), id(ha_time).now());
+          else if (s.display_page == nspanel_custom::PAGE_DETAILS) nspanel_custom::draw_details(id(disp1));
 
   - id: idle_clock  # the clock page after idle_s without a touch (screensaver); restarted by every touch
     mode: restart
@@ -788,7 +864,7 @@ script:
       - lambda: |-
           auto &s = nspanel_custom::state();
           const bool away = s.display_page == nspanel_custom::PAGE_GRID || s.display_page == nspanel_custom::PAGE_ENTITIES ||
-                            s.display_page == nspanel_custom::PAGE_WEATHER;
+                            s.display_page == nspanel_custom::PAGE_WEATHER || s.display_page == nspanel_custom::PAGE_DETAILS;
           if (s.settings.home_after_s > 0 && away) id(disp1).goto_page("home");
 
   # ---- notifications ----
@@ -869,6 +945,7 @@ display:
             else if (x == nspanel_custom::PAGE_ENTITIES) nspanel_custom::draw_entities(id(disp1));
             else if (x == nspanel_custom::PAGE_WEATHER) nspanel_custom::draw_weather(id(disp1));
             else if (x == nspanel_custom::PAGE_CLOCK) nspanel_custom::draw_clock_page(id(disp1), id(ha_time).now());
+            else if (x == nspanel_custom::PAGE_DETAILS) nspanel_custom::draw_details(id(disp1));
             id(ev_page).execute(nspanel_custom::event_page());
     on_touch:
       then:
@@ -938,6 +1015,13 @@ display:
               uint8_t row = nc::entity_row_for(component_id);
               if (row > 0 && !s.ent[s.ent_shown - 1][row - 1].empty())
                 id(ev_tap).execute(nc::PAGE_EVENT_ENTITIES + s.ent_shown, row, action);
+            } else if (page_id == nc::PAGE_DETAILS) {
+              if (component_id == nc::DETAILS_BACK) {
+                id(disp1).goto_page(nc::PAGE_NAMES[s.details.back_page]);
+                return;
+              }
+              uint8_t n = nc::detail_button_for(component_id);
+              if (n > 0) id(ev_detail).execute(s.details.key, n, action);
             } else if (page_id == nc::PAGE_WEATHER) {
               if (component_id == nc::WEATHER_HOME) id(disp1).goto_page("home");
             } else if (page_id == nc::PAGE_NOTIFY && component_id == nc::NOTIFY_OK) {
