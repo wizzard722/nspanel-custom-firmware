@@ -16,6 +16,8 @@ Estimates are in working sessions of a few hours, for one panel to test on.
 
 ## Phase 1 - On a real panel (1-2 sessions)
 
+The tests to run on a real panel are in [panel-test.md](panel-test.md).
+
 | Step | Done when |
 | --- | --- |
 | CI green: firmware compiles, TFT builds, generated IDs match | Both jobs pass on `main` |

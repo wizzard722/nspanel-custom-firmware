@@ -1,0 +1,71 @@
+# Phase 1: tests on a real panel
+
+Everything below was built and compiled in CI, but not yet run on a Sonoff NSPanel EU. Work through the list in
+order; each step names what to check and where to look when it fails. Note the result per step (OK, or what you
+saw) so it can be fixed.
+
+## Before you start
+
+- A Sonoff NSPanel EU (black or white), flashed once over serial with any ESPHome firmware, or a USB-serial adapter
+  for the first flash.
+- Home Assistant with the ESPHome add-on (dashboard) and the NSPanel Easy integration from the
+  `custom-firmware-driver` branch (PR 1).
+- A copy of `examples/nspanel-woonkamer.yaml` in the ESPHome dashboard, with `wifi_ssid`, `wifi_password` and
+  `api_encryption_key` in `secrets.yaml`.
+- Keep the ESPHome log open (dashboard, **Logs**) during every test.
+
+## 1. Flash and start
+
+| # | Step | Expected | When it fails |
+| --- | --- | --- | --- |
+| 1.1 | Install the firmware (serial the first time, then OTA). | Compiles and uploads; the panel restarts. | Compile log in the dashboard. |
+| 1.2 | Watch the log right after the restart. | `boot: Reset reason ...`, `psram: 4 MB found`, `esp32: ESP32 rev3.x`. | No PSRAM: check the board is an NSPanel EU (ESP32-D0WD-V3). |
+| 1.3 | Upload the TFT: button **Upload TFT** on the device page. | Progress in the log, about 1-2 minutes at 921600 baud; the display restarts. | Set `tft_upload_baud: "115200"` and retry; note the error. |
+| 1.4 | Look at the display after the upload. | Boot screen: "Starting up", step bar, device facts left, log lines right (monospaced). | Photo of the screen. |
+| 1.5 | Wait. | Steps fill up: display, Wi-Fi, Home Assistant, time, configuration, ready; then home. | Which step stays empty; log lines on the screen. |
+
+## 2. Home Assistant and the integration
+
+| # | Step | Expected | When it fails |
+| --- | --- | --- | --- |
+| 2.1 | ESPHome device in HA. | Entities: Relay 1/2, Left/Right button, Temperature, Device name, Theme, Config version, API version, Upload TFT, Restart. | Encryption key in the ESPHome integration. |
+| 2.2 | NSPanel Easy integration offers the panel. | Discovery card; setup with a profile. | Model must be `nspanel-custom-firmware`. |
+| 2.3 | Integration diagnostics, sensor **Compatibility**. | `compatible`, API version 1. | Repairs issue `custom_api_unsupported`. |
+| 2.4 | Home screen. | Room name, clock, date, weather icon, temperatures, values, chips, 7 buttons. | Which part is empty. |
+
+## 3. Pages and touch
+
+| # | Step | Expected |
+| --- | --- | --- |
+| 3.1 | Tap a home button. | Its entity toggles; the icon colour follows within a second. |
+| 3.2 | Hold a light button (0.8 s). | Details page: state, brightness, buttons On/off, Dimmer, Brighter work. Back returns. |
+| 3.3 | Grid button on home, then previous/next. | Grid pages, then entity pages, then the QR code page (if set), in one ring. |
+| 3.4 | Tap the weather icon. | Weather page with 5 days. |
+| 3.5 | Set "Clock screensaver after" to 20 s. | After 20 s without touch: the clock page; a touch goes home. |
+| 3.6 | Change the theme on the NSPanels page (e.g. Linen). | Colours change at once, no restart. |
+| 3.7 | Set housing colour White. | The live preview shows a white panel. |
+
+## 4. Hardware
+
+| # | Step | Expected |
+| --- | --- | --- |
+| 4.1 | Short press left/right button. | Relay switches; the bar at the bottom of home follows. Event `hw_button` in HA. |
+| 4.2 | Long press (0.8 s). | Event with `action: long`; the relay does not switch. |
+| 4.3 | Compare the Temperature sensor with a thermometer. | Within about 1 °C; note the difference for calibration. |
+| 4.4 | Send a notification (action `notify`, `timeout_s: 10`, `level: warning`, `beep: true`). | Page with amber title, a beep, closes after 10 s and returns to the page before. |
+
+## 5. Robustness
+
+| # | Step | Expected |
+| --- | --- | --- |
+| 5.1 | Stop Home Assistant for 2 minutes. | Panel keeps working; status "Home Assistant offline"; relays work by button. |
+| 5.2 | Start Home Assistant again. | Status clears; the panel gets its configuration without a restart. |
+| 5.3 | Switch off Wi-Fi for 1 minute. | Panel keeps running; reconnects by itself. |
+| 5.4 | Power off and on. | Boot screen, then home within about 30 s; relays as before (restore). |
+| 5.5 | Remove `wifi_ssid` from the YAML (example `nspanel-setup-on-panel.yaml`), install. | The panel shows "Wi-Fi setup" with the hotspot name; after choosing a network it connects and keeps it. |
+| 5.6 | Bluetooth proxy add-on on (optional). | BLE devices appear in HA; TFT upload still works. |
+
+## Report
+
+Send the list with results, the ESPHome log of the first boot, and photos of the boot screen and home. Issues are
+fixed in the firmware and the driver, then the step is tested again.
