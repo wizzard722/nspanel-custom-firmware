@@ -1,0 +1,469 @@
+[page]
+name = "entities"
+type = "page"
+x = 0
+y = 0
+w = 480
+h = 320
+sta = 1
+bco = "#0b1a2e"
+
+[[component]]
+name = "t_etitle"
+type = "text"
+x = 15
+y = 4
+w = 330
+h = 36
+sta = 1
+font = "Sarasa26"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "t_eindex"
+type = "text"
+x = 350
+y = 8
+w = 88
+h = 30
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 2
+txt = ""
+txt_maxl = 8
+
+[[component]]
+name = "e1i"
+type = "text"
+sendkey = 3
+x = 12
+y = 44
+w = 36
+h = 52
+sta = 1
+font = "Icons32"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "e1n"
+type = "text"
+x = 48
+y = 44
+w = 174
+h = 22
+sta = 1
+font = "Sarasa16"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "e1v"
+type = "text"
+sendkey = 3
+x = 48
+y = 66
+w = 174
+h = 30
+sta = 1
+font = "Sarasa22"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 30
+
+[[component]]
+name = "e2i"
+type = "text"
+sendkey = 3
+x = 228
+y = 44
+w = 36
+h = 52
+sta = 1
+font = "Icons32"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "e2n"
+type = "text"
+x = 264
+y = 44
+w = 174
+h = 22
+sta = 1
+font = "Sarasa16"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "e2v"
+type = "text"
+sendkey = 3
+x = 264
+y = 66
+w = 174
+h = 30
+sta = 1
+font = "Sarasa22"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 30
+
+[[component]]
+name = "e3i"
+type = "text"
+sendkey = 3
+x = 12
+y = 100
+w = 36
+h = 52
+sta = 1
+font = "Icons32"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "e3n"
+type = "text"
+x = 48
+y = 100
+w = 174
+h = 22
+sta = 1
+font = "Sarasa16"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "e3v"
+type = "text"
+sendkey = 3
+x = 48
+y = 122
+w = 174
+h = 30
+sta = 1
+font = "Sarasa22"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 30
+
+[[component]]
+name = "e4i"
+type = "text"
+sendkey = 3
+x = 228
+y = 100
+w = 36
+h = 52
+sta = 1
+font = "Icons32"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "e4n"
+type = "text"
+x = 264
+y = 100
+w = 174
+h = 22
+sta = 1
+font = "Sarasa16"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "e4v"
+type = "text"
+sendkey = 3
+x = 264
+y = 122
+w = 174
+h = 30
+sta = 1
+font = "Sarasa22"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 30
+
+[[component]]
+name = "e5i"
+type = "text"
+sendkey = 3
+x = 12
+y = 156
+w = 36
+h = 52
+sta = 1
+font = "Icons32"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "e5n"
+type = "text"
+x = 48
+y = 156
+w = 174
+h = 22
+sta = 1
+font = "Sarasa16"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "e5v"
+type = "text"
+sendkey = 3
+x = 48
+y = 178
+w = 174
+h = 30
+sta = 1
+font = "Sarasa22"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 30
+
+[[component]]
+name = "e6i"
+type = "text"
+sendkey = 3
+x = 228
+y = 156
+w = 36
+h = 52
+sta = 1
+font = "Icons32"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "e6n"
+type = "text"
+x = 264
+y = 156
+w = 174
+h = 22
+sta = 1
+font = "Sarasa16"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "e6v"
+type = "text"
+sendkey = 3
+x = 264
+y = 178
+w = 174
+h = 30
+sta = 1
+font = "Sarasa22"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 30
+
+[[component]]
+name = "e7i"
+type = "text"
+sendkey = 3
+x = 12
+y = 212
+w = 36
+h = 52
+sta = 1
+font = "Icons32"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "e7n"
+type = "text"
+x = 48
+y = 212
+w = 174
+h = 22
+sta = 1
+font = "Sarasa16"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "e7v"
+type = "text"
+sendkey = 3
+x = 48
+y = 234
+w = 174
+h = 30
+sta = 1
+font = "Sarasa22"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 30
+
+[[component]]
+name = "e8i"
+type = "text"
+sendkey = 3
+x = 228
+y = 212
+w = 36
+h = 52
+sta = 1
+font = "Icons32"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "e8n"
+type = "text"
+x = 264
+y = 212
+w = 174
+h = 22
+sta = 1
+font = "Sarasa16"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "e8v"
+type = "text"
+sendkey = 3
+x = 264
+y = 234
+w = 174
+h = 30
+sta = 1
+font = "Sarasa22"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 30
+
+[[component]]
+name = "b_ehome"
+type = "button"
+sendkey = 3
+x = 15
+y = 274
+w = 136
+h = 44
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#13263f"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 8
+
+[[component]]
+name = "b_eprev"
+type = "button"
+sendkey = 3
+x = 157
+y = 274
+w = 136
+h = 44
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#13263f"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 8
+
+[[component]]
+name = "b_enext"
+type = "button"
+sendkey = 3
+x = 299
+y = 274
+w = 136
+h = 44
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#13263f"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 8

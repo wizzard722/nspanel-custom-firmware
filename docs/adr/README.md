@@ -31,3 +31,4 @@ set the status to *Proposed* until it is accepted.
 | [0024](0024-live-configuration.md) | Change everything live, restart as little as possible | Accepted |
 | [0025](0025-boot-screen.md) | Boot screen with device info and a start-up log | Accepted |
 | [0026](0026-home-screen-layout.md) | Home screen: 7 buttons, 4 values and 7 chips | Accepted |
+| [0027](0027-entity-weather-and-clock-pages.md) | Entity pages, a weather page and a clock screensaver | Accepted |

@@ -29,6 +29,9 @@ static const uint8_t MAX_GRID_PAGES = 4;
 static const uint16_t COLOR_UNAVAILABLE = 0x4208;  // dark grey
 static const uint8_t PAGE_EVENT_NOTIFY = 9;
 static const uint8_t PAGE_EVENT_BOOT = 8;
+static const uint8_t PAGE_EVENT_ENTITIES = 10;  // + entity page 1-4: 11-14
+static const uint8_t PAGE_EVENT_WEATHER = 20;
+static const uint8_t PAGE_EVENT_CLOCK = 21;
 
 struct Slot {
   std::string icon;
@@ -42,6 +45,16 @@ struct Slot {
 struct HomeValue {
   std::string icon, value;
   uint16_t color{0xFFFF};
+};
+
+struct EntityRow {
+  std::string icon, name, value;
+  uint16_t color{0xFFFF};
+  bool empty() const { return icon.empty() && name.empty() && value.empty(); }
+};
+
+struct WeatherDay {
+  std::string day, icon, high, low, extra;
 };
 
 struct Chip {
@@ -90,6 +103,14 @@ struct State {
   // Bars of the hardware buttons: -1 hidden, 0 off, 1 on. They follow the relays until the integration sets them.
   int8_t bar[2]{0, 0};
   bool bar_from_ha[2]{false, false};
+  // Entity pages 1-4 (one display page, filled per entity page)
+  EntityRow ent[MAX_GRID_PAGES][ENTITY_ROWS];
+  std::string ent_title[MAX_GRID_PAGES];
+  uint8_t ent_count{0};
+  uint8_t ent_shown{1};
+  // Weather page and screensaver clock
+  WeatherDay weather[WEATHER_DAYS];
+  uint32_t idle_s{0};  // seconds without a touch before the clock page; 0 = never
   float own_temp{NAN};
   Settings settings;
   Theme theme;
@@ -277,9 +298,15 @@ inline std::string localize(const std::string &format, esphome::ESPTime now, con
 
 inline void draw_clock(Nextion *d, esphome::ESPTime now) {
   auto &s = state();
-  if (s.display_page != PAGE_HOME || !now.is_valid()) return;
-  text(d, "t_time", now.strftime(s.settings.time_format));
-  text(d, "t_date", localize(s.settings.date_format, now, s.settings.language));
+  if (!now.is_valid()) return;
+  if (s.display_page == PAGE_HOME) {
+    text(d, "t_time", now.strftime(s.settings.time_format));
+    text(d, "t_date", localize(s.settings.date_format, now, s.settings.language));
+  } else if (s.display_page == PAGE_CLOCK) {
+    text(d, "t_ktime", now.strftime(s.settings.time_format));
+    text(d, "t_kdate", localize(s.settings.date_format, now, s.settings.language));
+    text(d, "t_ktemp", s.temp_out);
+  }
 }
 
 inline void draw_temp_in(Nextion *d) {
@@ -365,6 +392,63 @@ inline void draw_grid(Nextion *d) {
   }
 }
 
+// ---- entity pages ----
+inline void draw_entity_row(Nextion *d, int n) {
+  auto &s = state();
+  if (s.display_page != PAGE_ENTITIES || n < 1 || n > ENTITY_ROWS) return;
+  const auto &r = s.ent[s.ent_shown - 1][n - 1];
+  char icon[6], name[6], value[6];
+  snprintf(icon, sizeof(icon), "e%di", n);
+  snprintf(name, sizeof(name), "e%dn", n);
+  snprintf(value, sizeof(value), "e%dv", n);
+  const bool used = !r.empty();
+  visible(d, icon, used);
+  visible(d, name, used);
+  visible(d, value, used);
+  if (!used) return;
+  text(d, icon, r.icon);
+  font_color(d, icon, r.color);
+  text(d, name, r.name);
+  text(d, value, r.value);
+}
+
+inline void draw_entities(Nextion *d) {
+  auto &s = state();
+  if (s.ent_shown < 1 || s.ent_shown > s.ent_count) s.ent_shown = 1;
+  apply_theme(d, PAGE_ENTITIES);
+  text(d, "t_etitle", s.ent_title[s.ent_shown - 1]);
+  char idx[8];
+  snprintf(idx, sizeof(idx), "%d/%d", s.ent_shown, s.ent_count);
+  text(d, "t_eindex", idx);
+  for (int n = 1; n <= ENTITY_ROWS; n++) draw_entity_row(d, n);
+  visible(d, "b_eprev", s.ent_count > 1);
+  visible(d, "b_enext", s.ent_count > 1);
+}
+
+// ---- weather page ----
+inline void draw_weather_day(Nextion *d, int n) {
+  auto &s = state();
+  if (s.display_page != PAGE_WEATHER || n < 1 || n > WEATHER_DAYS) return;
+  const auto &w = s.weather[n - 1];
+  char name[6];
+  const char *parts[5] = {"d", "i", "h", "l", "p"};
+  const std::string *values[5] = {&w.day, &w.icon, &w.high, &w.low, &w.extra};
+  for (int i = 0; i < 5; i++) {
+    snprintf(name, sizeof(name), "w%d%s", n, parts[i]);
+    text(d, name, *values[i]);
+  }
+}
+
+inline void draw_weather(Nextion *d) {
+  apply_theme(d, PAGE_WEATHER);
+  for (int n = 1; n <= WEATHER_DAYS; n++) draw_weather_day(d, n);
+}
+
+inline void draw_clock_page(Nextion *d, esphome::ESPTime now) {
+  apply_theme(d, PAGE_CLOCK);
+  draw_clock(d, now);
+}
+
 // ---- boot screen (mockup 11 "Classic") ----
 // Start-up steps; the bar and the percentage show the highest step reached.
 enum BootStep : uint8_t {
@@ -442,6 +526,9 @@ inline int event_page() {
   if (s.display_page == PAGE_GRID) return s.grid_shown;
   if (s.display_page == PAGE_NOTIFY) return PAGE_EVENT_NOTIFY;
   if (s.display_page == PAGE_BOOT) return PAGE_EVENT_BOOT;
+  if (s.display_page == PAGE_ENTITIES) return PAGE_EVENT_ENTITIES + s.ent_shown;
+  if (s.display_page == PAGE_WEATHER) return PAGE_EVENT_WEATHER;
+  if (s.display_page == PAGE_CLOCK) return PAGE_EVENT_CLOCK;
   return 0;
 }
 

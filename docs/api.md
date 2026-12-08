@@ -14,6 +14,9 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 | `home` (0) | Room name and **7 chips** (status icons) in the top bar, clock, date, weather icon, outdoor and indoor temperature, a status line, **4 values** (icon and text), **7 slots**, a button to the grid, and the bars of the two hardware buttons |
 | `grid` (1) | A title and **8 slots**, shown for grid page 1 to 4; buttons for home, previous and next |
 | `notify` (2) | A notification with a title, text and OK |
+| `entities` (4) | Entity pages 1-4: a title and **8 entities** (icon, name, value) in 2 columns; home, previous and next. Previous/next run through the grid pages and the entity pages as one ring |
+| `weather` (5) | **5 days**: day, icon, high, low and one extra line (e.g. rain). Opened by tapping the weather icon on home |
+| `clock` (6) | Screensaver: large time, date and outdoor temperature; any touch goes home |
 | `boot` (3) | Start-up screen (mockup 11): progress of 6 start-up steps, 9 device facts and the last 14 log lines. Shown from power-on until `config_done`, or 90 s without Home Assistant |
 
 A **slot** is a tile with an icon and a label. The firmware keeps every slot in memory (4 on home, 4 x 8 on the
@@ -39,9 +42,9 @@ Every event is `esphome.nspanel_custom` with these fields, plus the fields of it
 | --- | --- | --- |
 | `boot` | none | The panel and its display have started. The integration sends the whole configuration. |
 | `config_request` | none | The panel has no configuration: 20 s after `boot` without `config_done`, or after a `resync`. |
-| `tap` | `page` (0-4), `slot` (1-8), `action` (`short` or `long`, long = held 0.8 s or more) | A slot is tapped. |
+| `tap` | `page` (0-4, or 11-14 for an entity page), `slot` (1-8), `action` (`short` or `long`, long = held 0.8 s or more) | A slot is tapped. |
 | `hw_button` | `button` (`left` or `right`), `action` (`short` or `long`) | A hardware button is pressed. Sent always, also when the button switches its relay itself. |
-| `page` | `page` (0-4, grid pages as 1-4; 8 = boot screen, 9 = notification) | The page shown changes. |
+| `page` | `page` (0 home, 1-4 grid page, 8 boot screen, 9 notification, 11-14 entity page 1-4, 20 weather, 21 clock) | The page shown changes. |
 | `notify_closed` | `reason` (`ok`, `timeout` or `cleared`), `notify_id` | The notification page closes. |
 
 ## Actions: Home Assistant to panel
@@ -58,6 +61,11 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `home_value` | `index` int (1-4), `icon` string, `value` string, `color` int | One of the 4 values on home: a glyph in `color` and a formatted value. Empty icon and value hide it. |
 | `chip` | `index` int (1-7), `icon` string, `color` int | One of the 7 status icons in the top bar. An empty icon hides it. |
 | `hw_bar` | `side` string (`left`/`right`), `state` int | The bar of a hardware button: -1 hidden, 0 off, 1 on (accent colour). Until this is sent, a bar follows its relay. |
+| `entity_pages` | `count` int (0-4) | How many entity pages are used. |
+| `entity_page` | `page` int (1-4), `title` string | Title of an entity page. |
+| `entity_row` | `page` int, `row` int (1-8), `icon` string, `name` string, `value` string, `color` int | One entity: glyph in `color`, name and formatted value. All empty hides it. |
+| `weather_day` | `day` int (1-5), `name` string, `icon` string, `high` string, `low` string, `extra` string | One day of the weather page, texts formatted by the integration. |
+| `screensaver` | `idle_s` int | Show the clock page after this many seconds without a touch; 0 = off. |
 | `settings` | `time_format` string, `date_format` string, `language` string, `sleep_s` int, `brightness` int, `relay1_local` bool, `relay2_local` bool, `home_after_s` int, `decimal_separator` string, `temp_decimals` int, `temp_unit` string, `unit_space` bool | `strftime` formats; `language` `nl` or `en` for day and month names (`%A %a %B %b`); `sleep_s` 0 = screen never off; `brightness` 1-100; `relayN_local`: the hardware button switches its relay itself; `home_after_s`: back from the grid to home after this many seconds without a touch (0 = never). |
 | `config_done` | `version` string | The integration has sent everything. The panel stops asking and remembers `version` (in `text_sensor` "Config version"). |
 | `notify` | `title` string, `message` string, `timeout_s` int, `level` string, `notify_id` string, `beep` bool | Shows the notification page. `level`: `info`, `warning` (amber title) or `alarm` (red title); with `beep` each level has its own sound. `notify_id` comes back in `notify_closed`, so the integration knows which message was confirmed. It closes by itself after `timeout_s` seconds (0 = stays until OK or `notify_clear`), and the panel goes back to the page it came from. A new message replaces the one shown and starts its own time. The screen wakes up for it. |

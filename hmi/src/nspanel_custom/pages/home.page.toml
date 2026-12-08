@@ -161,6 +161,7 @@ txt_maxl = 40
 [[component]]
 name = "i_weather"
 type = "text"
+sendkey = 3
 x = 250
 y = 34
 w = 60

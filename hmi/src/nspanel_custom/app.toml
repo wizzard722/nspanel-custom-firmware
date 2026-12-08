@@ -9,6 +9,9 @@ pages = [
     "grid",
     "notify",
     "boot",
+    "entities",
+    "weather",
+    "clock",
 ]
 pictures = []
 fonts = [

@@ -243,6 +243,71 @@ api:
             s.bar_from_ha[i] = true;
             nspanel_custom::draw_bars(id(disp1));
 
+    - action: entity_page  # title of entity page 1-4
+      variables:
+        page: int
+        title: string
+      then:
+        - lambda: |-
+            auto &s = nspanel_custom::state();
+            if (page < 1 || page > nspanel_custom::MAX_GRID_PAGES) return;
+            s.ent_title[page - 1] = title;
+            if (s.display_page == nspanel_custom::PAGE_ENTITIES && s.ent_shown == page)
+              nspanel_custom::text(id(disp1), "t_etitle", title);
+
+    - action: entity_pages  # how many entity pages are used (0-4)
+      variables:
+        count: int
+      then:
+        - lambda: |-
+            nspanel_custom::state().ent_count = std::max<int>(0, std::min<int>(count, (int) nspanel_custom::MAX_GRID_PAGES));
+
+    - action: entity_row  # one row of an entity page: icon in its colour, name and formatted value
+      variables:
+        page: int
+        row: int
+        icon: string
+        name: string
+        value: string
+        color: int
+      then:
+        - lambda: |-
+            auto &s = nspanel_custom::state();
+            if (page < 1 || page > nspanel_custom::MAX_GRID_PAGES || row < 1 || row > nspanel_custom::ENTITY_ROWS) return;
+            auto &r = s.ent[page - 1][row - 1];
+            r.icon = icon;
+            r.name = name;
+            r.value = value;
+            r.color = (uint16_t) std::max<int>(0, std::min<int>(color, 65535));
+            if (s.ent_shown == page) nspanel_custom::draw_entity_row(id(disp1), row);
+
+    - action: weather_day  # one day on the weather page (1 = today)
+      variables:
+        day: int
+        name: string
+        icon: string
+        high: string
+        low: string
+        extra: string
+      then:
+        - lambda: |-
+            if (day < 1 || day > nspanel_custom::WEATHER_DAYS) return;
+            auto &w = nspanel_custom::state().weather[day - 1];
+            w.day = name;
+            w.icon = icon;
+            w.high = high;
+            w.low = low;
+            w.extra = extra;
+            nspanel_custom::draw_weather_day(id(disp1), day);
+
+    - action: screensaver  # the clock page after idle_s seconds without a touch (0 = off)
+      variables:
+        idle_s: int
+      then:
+        - lambda: |-
+            nspanel_custom::state().idle_s = std::max<int>(0, idle_s);
+            if (idle_s > 0) id(idle_clock).execute(); else id(idle_clock).stop();
+
     - action: settings
       variables:
         time_format: string
@@ -702,6 +767,19 @@ script:
           auto &s = nspanel_custom::state();
           if (s.display_page == nspanel_custom::PAGE_HOME) nspanel_custom::draw_home(id(disp1), id(ha_time).now());
           else if (s.display_page == nspanel_custom::PAGE_GRID) nspanel_custom::draw_grid(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_ENTITIES) nspanel_custom::draw_entities(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_WEATHER) nspanel_custom::draw_weather(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_CLOCK)
+            nspanel_custom::draw_clock_page(id(disp1), id(ha_time).now());
+
+  - id: idle_clock  # the clock page after idle_s without a touch (screensaver); restarted by every touch
+    mode: restart
+    then:
+      - delay: !lambda return std::max<uint32_t>(1, nspanel_custom::state().idle_s) * 1000;
+      - lambda: |-
+          auto &s = nspanel_custom::state();
+          if (s.idle_s > 0 && s.boot_done && !s.notify_shown && s.display_page != nspanel_custom::PAGE_CLOCK)
+            id(disp1).goto_page("clock");
 
   - id: idle_home  # back to home after home_after_s without a touch
     mode: restart
@@ -709,7 +787,9 @@ script:
       - delay: !lambda return nspanel_custom::state().settings.home_after_s * 1000;
       - lambda: |-
           auto &s = nspanel_custom::state();
-          if (s.settings.home_after_s > 0 && s.display_page == nspanel_custom::PAGE_GRID) id(disp1).goto_page("home");
+          const bool away = s.display_page == nspanel_custom::PAGE_GRID || s.display_page == nspanel_custom::PAGE_ENTITIES ||
+                            s.display_page == nspanel_custom::PAGE_WEATHER;
+          if (s.settings.home_after_s > 0 && away) id(disp1).goto_page("home");
 
   # ---- notifications ----
   - id: notify_timeout
@@ -786,6 +866,9 @@ display:
             if (x == nspanel_custom::PAGE_HOME) nspanel_custom::draw_home(id(disp1), id(ha_time).now());
             else if (x == nspanel_custom::PAGE_GRID) nspanel_custom::draw_grid(id(disp1));
             else if (x == nspanel_custom::PAGE_BOOT) nspanel_custom::draw_boot(id(disp1));
+            else if (x == nspanel_custom::PAGE_ENTITIES) nspanel_custom::draw_entities(id(disp1));
+            else if (x == nspanel_custom::PAGE_WEATHER) nspanel_custom::draw_weather(id(disp1));
+            else if (x == nspanel_custom::PAGE_CLOCK) nspanel_custom::draw_clock_page(id(disp1), id(ha_time).now());
             id(ev_page).execute(nspanel_custom::event_page());
     on_touch:
       then:
@@ -794,6 +877,7 @@ display:
             auto &s = nc::state();
             if (touch_event) {  // pressed
               id(idle_home).execute();
+              if (s.idle_s > 0) id(idle_clock).execute();
               id(touch_started_ms) = millis();
               id(touch_component) = component_id;
               return;
@@ -802,7 +886,9 @@ display:
             const bool long_press = millis() - id(touch_started_ms) >= ${long_press_ms};
             const std::string action = long_press ? "long" : "short";
 
+            if (page_id == nc::PAGE_CLOCK) { id(disp1).goto_page("home"); return; }
             if (page_id == nc::PAGE_HOME) {
+              if (component_id == nc::HOME_WEATHER) { id(disp1).goto_page("weather"); return; }
               if (component_id == nc::HOME_MORE) {
                 if (s.grid_count > 0) { s.grid_shown = 1; id(disp1).goto_page("grid"); }
                 return;
@@ -812,8 +898,15 @@ display:
             } else if (page_id == nc::PAGE_GRID) {
               if (component_id == nc::GRID_HOME) { id(disp1).goto_page("home"); return; }
               if (component_id == nc::GRID_PREV || component_id == nc::GRID_NEXT) {
+                // Grid pages, then entity pages, in one ring
+                const bool next = component_id == nc::GRID_NEXT;
+                int p = s.grid_shown + (next ? 1 : -1);
+                if ((p < 1 || p > s.grid_count) && s.ent_count > 0) {
+                  s.ent_shown = next ? 1 : s.ent_count;
+                  id(disp1).goto_page("entities");
+                  return;
+                }
                 if (s.grid_count < 2) return;
-                int p = s.grid_shown + (component_id == nc::GRID_NEXT ? 1 : -1);
                 if (p < 1) p = s.grid_count;
                 if (p > s.grid_count) p = 1;
                 s.grid_shown = p;
@@ -824,6 +917,29 @@ display:
               uint8_t slot = nc::grid_slot_for(component_id);
               if (slot > 0 && !s.grid[s.grid_shown - 1][slot - 1].empty())
                 id(ev_tap).execute(s.grid_shown, slot, action);
+            } else if (page_id == nc::PAGE_ENTITIES) {
+              if (component_id == nc::ENT_HOME) { id(disp1).goto_page("home"); return; }
+              if (component_id == nc::ENT_PREV || component_id == nc::ENT_NEXT) {
+                const bool next = component_id == nc::ENT_NEXT;
+                int p = s.ent_shown + (next ? 1 : -1);
+                if ((p < 1 || p > s.ent_count) && s.grid_count > 0) {
+                  s.grid_shown = next ? 1 : s.grid_count;
+                  id(disp1).goto_page("grid");
+                  return;
+                }
+                if (s.ent_count < 2) return;
+                if (p < 1) p = s.ent_count;
+                if (p > s.ent_count) p = 1;
+                s.ent_shown = p;
+                nc::draw_entities(id(disp1));
+                id(ev_page).execute(nc::event_page());
+                return;
+              }
+              uint8_t row = nc::entity_row_for(component_id);
+              if (row > 0 && !s.ent[s.ent_shown - 1][row - 1].empty())
+                id(ev_tap).execute(nc::PAGE_EVENT_ENTITIES + s.ent_shown, row, action);
+            } else if (page_id == nc::PAGE_WEATHER) {
+              if (component_id == nc::WEATHER_HOME) id(disp1).goto_page("home");
             } else if (page_id == nc::PAGE_NOTIFY && component_id == nc::NOTIFY_OK) {
               id(notify_close).execute("ok");
             }

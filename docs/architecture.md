@@ -67,7 +67,9 @@ The NSPanel custom firmware draws what the
     visible on the wall without a laptop. ([ADR 0025](adr/0025-boot-screen.md))
 18. **Works without Home Assistant where it can.** Local things (relays, their bars, clock after a sync) keep
     working while Home Assistant is away. ([ADR 0026](adr/0026-home-screen-layout.md))
-19. **English everywhere in the repositories.** Other languages are a display setting.
+19. **One display page per kind of page.** Pages of the same kind (grid 1-4, entities 1-4) share one display page
+    that the firmware fills, which keeps the TFT small. ([ADR 0027](adr/0027-entity-weather-and-clock-pages.md))
+20. **English everywhere in the repositories.** Other languages are a display setting.
     ([ADR 0016](adr/0016-english.md))
 
 ## Decisions

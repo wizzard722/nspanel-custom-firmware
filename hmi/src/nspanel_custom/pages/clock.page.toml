@@ -1,0 +1,73 @@
+[page]
+name = "clock"
+type = "page"
+x = 0
+y = 0
+w = 480
+h = 320
+sta = 1
+bco = "#0b1a2e"
+
+[[component]]
+name = "t_kbg"
+type = "text"
+sendkey = 3
+x = 0
+y = 0
+w = 450
+h = 320
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 1
+
+[[component]]
+name = "t_ktime"
+type = "text"
+sendkey = 3
+x = 0
+y = 70
+w = 450
+h = 90
+sta = 1
+font = "Sarasa72"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 1
+txt = "00:00"
+txt_maxl = 8
+
+[[component]]
+name = "t_kdate"
+type = "text"
+sendkey = 3
+x = 0
+y = 165
+w = 450
+h = 30
+sta = 1
+font = "Sarasa22"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 1
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "t_ktemp"
+type = "text"
+sendkey = 3
+x = 0
+y = 200
+w = 450
+h = 32
+sta = 1
+font = "Sarasa26"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 1
+txt = ""
+txt_maxl = 12
