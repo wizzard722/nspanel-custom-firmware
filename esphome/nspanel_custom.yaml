@@ -480,8 +480,37 @@ api:
             st.relay1_local = relay1_local;
             st.relay2_local = relay2_local;
             id(disp1).set_touch_sleep_timeout(std::max<int>(0, sleep_s));
-            id(disp1).set_backlight_brightness(std::max<int>(1, std::min<int>(brightness, 100)) / 100.0f);
+            st.brightness = std::max<int>(1, std::min<int>(brightness, 100));
+            nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
             nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
+
+    - action: night  # night brightness between from_min and to_min (minutes after midnight; equal = off)
+      variables:
+        brightness: int
+        from_min: int
+        to_min: int
+      then:
+        - lambda: |-
+            auto &st = nspanel_custom::state().settings;
+            st.night_brightness = std::max<int>(1, std::min<int>(brightness, 100));
+            st.night_from = std::max<int>(0, std::min<int>(from_min, 1439));
+            st.night_to = std::max<int>(0, std::min<int>(to_min, 1439));
+            nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
+
+    - action: cleaning  # cleaning mode: touch off for this many seconds, with a countdown on the clock page
+      variables:
+        seconds: int
+      then:
+        - script.execute:
+            id: cleaning_mode
+            seconds: !lambda return seconds;
+
+    - action: child_lock  # touch off (on) or on again (off); hardware buttons keep working
+      variables:
+        locked: bool
+      then:
+        - lambda: |-
+            if (locked) id(child_lock_switch).turn_on(); else id(child_lock_switch).turn_off();
 
     - action: theme
       variables:
@@ -700,7 +729,9 @@ time:
     on_time:
       - seconds: 0
         then:
-          - lambda: nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
+          - lambda: |-
+              nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
+              nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
     on_time_sync:
       then:
         - lambda: |-
@@ -937,6 +968,28 @@ script:
           else if (s.display_page == nspanel_custom::PAGE_UTILITIES) nspanel_custom::draw_utilities(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_GRAPH) nspanel_custom::draw_graph(id(disp1));
 
+  - id: cleaning_mode  # touch off for a while, with a countdown on the clock page; a new start restarts it
+    mode: restart
+    parameters:
+      seconds: int
+    then:
+      - lambda: |-
+          auto &s = nspanel_custom::state();
+          s.cleaning_left = std::max<int>(1, std::min<int>(seconds, 600));
+          id(disp1).send_command("sleep=0");
+          if (s.display_page != nspanel_custom::PAGE_CLOCK) id(disp1).goto_page("clock");
+          else nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
+      - while:
+          condition:
+            lambda: return nspanel_custom::state().cleaning_left > 0;
+          then:
+            - delay: 1s
+            - lambda: |-
+                auto &s = nspanel_custom::state();
+                if (s.cleaning_left > 0) s.cleaning_left--;
+                nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
+                if (s.cleaning_left == 0) id(disp1).goto_page("home");
+
   - id: idle_clock  # the clock page after idle_s without a touch (screensaver); restarted by every touch
     mode: restart
     then:
@@ -1045,6 +1098,7 @@ display:
         - lambda: |-
             namespace nc = nspanel_custom;
             auto &s = nc::state();
+            if (nc::touch_blocked()) return;  // cleaning mode or child lock
             if (touch_event) {  // pressed
               id(idle_home).execute();
               if (s.idle_s > 0) id(idle_clock).execute();
@@ -1114,6 +1168,16 @@ display:
 
 # ---------------- Entities ----------------
 switch:
+  - platform: template
+    id: child_lock_switch
+    name: Child lock
+    icon: mdi:lock
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_turn_on:
+      - lambda: nspanel_custom::state().child_lock = true;
+    on_turn_off:
+      - lambda: nspanel_custom::state().child_lock = false;
   - platform: gpio
     id: screen_power
     name: Display power
@@ -1166,6 +1230,13 @@ text_sensor:
 
 button:
   - platform: template
+    name: Cleaning mode
+    icon: mdi:spray-bottle
+    on_press:
+      - script.execute:
+          id: cleaning_mode
+          seconds: 30
+  - platform: template
     name: Upload TFT
     entity_category: config
     on_press:
@@ -1195,12 +1266,30 @@ binary_sensor:
               button: left
               action: short
       - min_length: ${long_press_ms}ms
-        max_length: 10s
+        max_length: 4999ms
         then:
           - script.execute:
               id: ev_hw_button
               button: left
               action: long
+      # Held 5 s: unlocks the child lock and ends cleaning mode (else an ordinary long press)
+      - min_length: 5s
+        max_length: 30s
+        then:
+          - if:
+              condition:
+                lambda: return nspanel_custom::touch_blocked();
+              then:
+                - switch.turn_off: child_lock_switch
+                - lambda: |-
+                    auto &s = nspanel_custom::state();
+                    if (s.cleaning_left > 0) s.cleaning_left = 1;  // the countdown ends it within a second
+                - rtttl.play: "unlock:d=16,o=6,b=200:c,e,g"
+              else:
+                - script.execute:
+                    id: ev_hw_button
+                    button: left
+                    action: long
   - platform: gpio
     name: Right button
     pin:
@@ -1220,7 +1309,7 @@ binary_sensor:
               button: right
               action: short
       - min_length: ${long_press_ms}ms
-        max_length: 10s
+        max_length: 30s
         then:
           - script.execute:
               id: ev_hw_button

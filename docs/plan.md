@@ -70,10 +70,10 @@ API addition and a driver mapping.
 | --- | --- |
 | Works without Home Assistant | Done (ADR 0023): relays and buttons keep working, no reboot without HA, "Home Assistant offline" in the status line |
 | Thermostat on the panel | ESPHome `climate` on relay 1 with the NTC, calibration offset set from the integration |
-| Child lock and cleaning mode | Locks touch for a set time; unlock by a long press on a hardware button |
+| Child lock and cleaning mode | Done in the firmware (ADR 0031): cleaning mode for a set time, child lock as a switch; unlock by holding the left hardware button 5 s |
 | Diagnostics page | Wi-Fi signal, uptime, firmware and TFT version, free heap and PSRAM |
 | Languages and themes | All on-screen texts English by default, Dutch as an option; themes as files the integration loads and sends with one action |
-| Night clock, brightness by time of day, wake on motion | Screensaver with dimmed clock; brightness schedule in the profile |
+| Night clock, brightness by time of day, wake on motion | Done in the firmware (ADR 0031): night brightness window, checked by the panel every minute; wake on motion in the driver |
 | Priority messages with confirm | Done in the firmware; driver and RoomControl use `level` and `notify_closed` |
 | Doorbell popup | Text and buttons first; camera picture only if the slow drawing is acceptable |
 | Alarm with PIN | `keypad` page; the code goes to HA, never checked on the panel |

@@ -35,3 +35,4 @@ set the status to *Proposed* until it is accepted.
 | [0028](0028-generic-details-page.md) | One generic details page, controls defined by the integration | Accepted |
 | [0029](0029-qr-code-page-and-page-ring.md) | A QR code page, and one ring of pages | Accepted |
 | [0030](0030-utilities-and-graph-pages.md) | A utilities page, and a graph page for home values | Accepted |
+| [0031](0031-brightness-by-time-cleaning-mode-and-child-lock.md) | Brightness by time, cleaning mode and child lock | Accepted |

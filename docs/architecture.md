@@ -77,6 +77,9 @@ The NSPanel custom firmware draws what the
     ([ADR 0016](adr/0016-english.md))
 23. **The integration does the maths, the panel draws.** Data is scaled, rounded and formatted in Home Assistant;
     the firmware gets ready-to-draw values (texts, points 0-255). ([ADR 0030](adr/0030-utilities-and-graph-pages.md))
+24. **A light switch first.** Nothing on the screen (child lock, cleaning mode, a page, a crash of the display)
+    stops the hardware buttons from switching their relays.
+    ([ADR 0031](adr/0031-brightness-by-time-cleaning-mode-and-child-lock.md))
 
 ## Decisions
 

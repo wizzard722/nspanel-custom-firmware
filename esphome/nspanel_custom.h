@@ -98,6 +98,12 @@ struct Settings {
   int temp_decimals{1};
   std::string temp_unit{"°C"};
   bool unit_space{false};  // "21.5 °C" instead of "21.5°C"
+  // Brightness (1-100) by day, and at night between night_from and night_to (minutes after midnight; equal = no
+  // night). Applied by the panel itself every minute, also without Home Assistant.
+  int brightness{100};
+  int night_brightness{20};
+  int night_from{0};
+  int night_to{0};
 };
 
 struct BootLine {
@@ -150,6 +156,8 @@ struct State {
   std::string utilities_title;
   UtilityGroup utility[UTILITY_GROUPS];
   Graph graph;
+  uint16_t cleaning_left{0};  // seconds of cleaning mode left: touch is off
+  bool child_lock{false};     // touch is off until unlocked from Home Assistant
   float own_temp{NAN};
   Settings settings;
   Theme theme;
@@ -344,8 +352,38 @@ inline void draw_clock(Nextion *d, esphome::ESPTime now) {
   } else if (s.display_page == PAGE_CLOCK) {
     text(d, "t_ktime", now.strftime(s.settings.time_format));
     text(d, "t_kdate", localize(s.settings.date_format, now, s.settings.language));
-    text(d, "t_ktemp", s.temp_out);
+    if (s.cleaning_left > 0) {
+      char buf[40];
+      snprintf(buf, sizeof(buf), s.settings.language == "nl" ? "Schoonmaken: %u s" : "Cleaning: %u s", s.cleaning_left);
+      text(d, "t_ktemp", buf);
+    } else {
+      text(d, "t_ktemp", s.temp_out);
+    }
   }
+}
+
+// Whether the night brightness applies at this time.
+inline bool is_night(const Settings &st, esphome::ESPTime now) {
+  if (!now.is_valid() || st.night_from == st.night_to) return false;
+  const int minute = now.hour * 60 + now.minute;
+  if (st.night_from < st.night_to) return minute >= st.night_from && minute < st.night_to;
+  return minute >= st.night_from || minute < st.night_to;  // over midnight
+}
+
+// Day or night brightness; sent only when it changes.
+inline void apply_brightness(Nextion *d, esphome::ESPTime now) {
+  const auto &st = state().settings;
+  const int level = std::max(1, std::min(is_night(st, now) ? st.night_brightness : st.brightness, 100));
+  static int sent_level = -1;  // the backlight is not part of a page, so not in the page cache
+  if (level == sent_level || d == nullptr) return;
+  sent_level = level;
+  d->set_backlight_brightness(level / 100.0f);
+}
+
+// Touch is ignored in cleaning mode and while the child lock is on.
+inline bool touch_blocked() {
+  const auto &s = state();
+  return s.cleaning_left > 0 || s.child_lock;
 }
 
 inline void draw_temp_in(Nextion *d) {
