@@ -9,11 +9,14 @@ Run from the repository root:  python3 tools/gen_pages.py
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGES_DIR = ROOT / "hmi" / "src" / "nspanel_custom" / "pages"
 HEADER = ROOT / "esphome" / "nspanel_custom_ids.h"
+LAYOUT = ROOT / "layout" / "layout.json"        # written: every page and component, for the HMI editor
+OVERRIDES = ROOT / "layout" / "overrides.json"  # read: positions, sizes and fonts changed in the HMI editor
 
 # Colours (dark theme, amber accent)
 BG = "#0b1a2e"
@@ -59,6 +62,28 @@ ICON_FLOW_IN = "\ue053"        # mdi:arrow-right (utilities: flowing in)
 ICON_FLOW_OUT = "\ue04c"       # mdi:arrow-left (utilities: flowing out)
 
 
+FONTS = ("Sarasa16", "Sarasa22", "Sarasa26", "Sarasa72", "Icons32", "Icons48", "JetBrainsMono12")
+EDITABLE = ("x", "y", "w", "h", "font")  # what the HMI editor may change; never names, types or the order (IDs)
+
+
+def load_overrides() -> dict[str, dict[str, object]]:
+    """Changes from the HMI editor, by "page.component" (ADR 0038). Unknown keys are refused."""
+    if not OVERRIDES.is_file():
+        return {}
+    data = json.loads(OVERRIDES.read_text(encoding="utf-8"))
+    components = data.get("components", {})
+    for key, change in components.items():
+        bad = set(change) - set(EDITABLE)
+        assert not bad, f"overrides.json: {key} changes {sorted(bad)}; only {EDITABLE} can change"
+        if "font" in change:
+            assert change["font"] in FONTS, f"overrides.json: {key} has unknown font {change['font']}"
+    return components
+
+
+OVERRIDDEN = load_overrides()
+APPLIED: set[str] = set()
+
+
 def toml_value(v: object) -> str:
     if isinstance(v, str):
         return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
@@ -72,9 +97,17 @@ class Page:
 
     def add(self, **attrs: object) -> int:
         """Add a component and return its component ID (the page itself is 0)."""
-        x, w = attrs.get("x"), attrs.get("w")
+        key = f"{self.name}.{attrs['name']}"
+        if key in OVERRIDDEN:
+            attrs.update(OVERRIDDEN[key])
+            APPLIED.add(key)
+        x, y, w, h = (attrs.get(k) for k in ("x", "y", "w", "h"))
         if isinstance(x, int) and isinstance(w, int):
-            assert x + w <= USABLE_W, f"{self.name}.{attrs['name']} reaches past x={USABLE_W}"
+            assert x >= 0 and x + w <= USABLE_W, f"{key} reaches past x={USABLE_W}"
+        if isinstance(y, int) and isinstance(h, int):
+            assert y >= 0 and y + h <= SCREEN_H, f"{key} reaches past y={SCREEN_H}"
+        if isinstance(w, int) and isinstance(h, int):
+            assert w >= 4 and h >= 4, f"{key} is smaller than 4 x 4"
         self.components.append(attrs)
         return len(self.components)
 
@@ -505,12 +538,74 @@ def build() -> tuple[list[Page], list[str]]:
     return pages, defs
 
 
+def _box(comp: dict[str, object]) -> tuple[int, int, int, int]:
+    return int(comp["x"]), int(comp["y"]), int(comp["w"]), int(comp["h"])  # type: ignore[call-overload]
+
+
+def check_overrides(pages: list[Page]) -> None:
+    """Every override names a component, and a moved touch area does not overlap another touch area."""
+    unknown = set(OVERRIDDEN) - APPLIED
+    assert not unknown, f"overrides.json names components that do not exist: {sorted(unknown)}"
+    for page in pages:
+        touch = [c for c in page.components if c.get("sendkey") == 3 and "x" in c]
+        for comp in touch:
+            if f"{page.name}.{comp['name']}" not in OVERRIDDEN:
+                continue
+            x, y, w, h = _box(comp)
+            for other in touch:
+                if other is comp:
+                    continue
+                ox, oy, ow, oh = _box(other)
+                assert x + w <= ox or ox + ow <= x or y + h <= oy or oy + oh <= y, (
+                    f"{page.name}.{comp['name']} overlaps the touch area {other['name']}"
+                )
+
+
+def layout_json(pages: list[Page]) -> str:
+    """The layout for the HMI editor: pages and components with what it may change and what it must keep."""
+    return json.dumps(
+        {
+            "version": 1,
+            "screen": {"w": SCREEN_W, "h": SCREEN_H, "usable_w": USABLE_W},
+            "fonts": list(FONTS),
+            "editable": list(EDITABLE),
+            "pages": [
+                {
+                    "name": page.name,
+                    "components": [
+                        {
+                            "name": c["name"],
+                            "type": c["type"],
+                            "x": c.get("x"),
+                            "y": c.get("y"),
+                            "w": c.get("w"),
+                            "h": c.get("h"),
+                            "font": c.get("font"),
+                            "touch": c.get("sendkey") == 3,
+                            "bco": c.get("bco"),
+                            "txt": c.get("txt", ""),
+                        }
+                        for c in page.components
+                        if "x" in c
+                    ],
+                }
+                for page in pages
+            ],
+        },
+        indent=1,
+        ensure_ascii=False,
+    ) + "\n"
+
+
 def main() -> None:
     pages, header = build()
+    check_overrides(pages)
     PAGES_DIR.mkdir(parents=True, exist_ok=True)
     for page in pages:
         (PAGES_DIR / f"{page.name}.page.toml").write_text(page.toml(), encoding="utf-8")
     HEADER.write_text("\n".join(header), encoding="utf-8")
+    LAYOUT.parent.mkdir(parents=True, exist_ok=True)
+    LAYOUT.write_text(layout_json(pages), encoding="utf-8")
     print(f"Wrote {len(pages)} pages and {HEADER.relative_to(ROOT)}")
 
 

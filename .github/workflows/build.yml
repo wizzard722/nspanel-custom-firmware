@@ -23,7 +23,7 @@ jobs:
       - name: Check generated IDs are up to date
         run: |
           python3 tools/gen_pages.py
-          git diff --exit-code -- esphome/nspanel_custom_ids.h hmi/src/nspanel_custom/pages
+          git diff --exit-code -- esphome/nspanel_custom_ids.h hmi/src/nspanel_custom/pages layout/layout.json
       - name: Compile (encryption on, Bluetooth proxy on)
         run: |
           mkdir -p build

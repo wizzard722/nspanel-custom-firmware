@@ -56,7 +56,10 @@ connect: join it and open http://192.168.4.1. The panel saves the network you ch
 
 ## Changing the display
 
-Edit the layout in `tools/gen_pages.py` (not the `.page.toml` files), then run `python3 tools/gen_pages.py`.
+Moving or resizing components, or changing their font, needs no code: put the change in
+`layout/overrides.json` (the HMI editor on the NSPanels page writes it; see
+[ADR 0038](docs/adr/0038-layout-as-data-for-the-hmi-editor.md)), then run the generator. For new components or pages,
+edit the layout in `tools/gen_pages.py` (not the `.page.toml` files), then run `python3 tools/gen_pages.py`.
 That rewrites the pages and `esphome/nspanel_custom_ids.h`, so the firmware and the display keep the same IDs.
 CI checks that both are up to date and builds the TFT. To build it yourself:
 

@@ -91,6 +91,8 @@ The NSPanel custom firmware draws what the
     urgent. ([ADR 0036](adr/0036-message-queue-with-priority.md))
 29. **Firmware and display come as one release.** The display file is taken from the same tag as the firmware; a
     release is a deliberate step. ([ADR 0037](adr/0037-releases-and-versions.md))
+30. **An edited layout never changes the contract.** The HMI editor moves, resizes and changes fonts; component
+    names, order and IDs stay, so the firmware needs no change. ([ADR 0038](adr/0038-layout-as-data-for-the-hmi-editor.md))
 
 ## Decisions
 
