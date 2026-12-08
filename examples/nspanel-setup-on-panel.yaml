@@ -4,6 +4,7 @@ substitutions:
   name: nspanel-hal
   friendly_name: NSPanel hal
   api_encryption_key: !secret nspanel_hal_api_key
+  firmware_ref: main  # or a release tag, with the same tag after "@" below
 
 packages:
   nspanel: github://wizzard722/nspanel-custom-firmware/esphome/nspanel_custom.yaml@main

@@ -3,6 +3,8 @@ substitutions:
   name: nspanel-woonkamer
   friendly_name: NSPanel woonkamer
   api_encryption_key: !secret nspanel_woonkamer_api_key
+  # To stay on one release: set it here and replace every "@main" below by the same tag, e.g. v0.9.0
+  firmware_ref: main
 
 packages:
   nspanel: github://wizzard722/nspanel-custom-firmware/esphome/nspanel_custom.yaml@main

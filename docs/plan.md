@@ -101,6 +101,10 @@ Change the screens without code, from the NSPanels page in Home Assistant.
 Release notes, install guide with pictures, migration from NSPanel Easy and back, version tags so that the
 integration can pin a firmware release.
 
+Done (ADR 0037): `CHANGELOG.md`, [install.md](install.md), [migration.md](migration.md), the *Release* workflow
+(tag + GitHub release with the TFT), `firmware_ref` for a fixed release. Left: pictures in the install guide (need
+a real panel), the first release tag (Paul's go), and 1.0 after the panel tests.
+
 ## Total
 
 About 22 to 37 sessions. Phases 3 and 4 can be split into small releases, one page or feature at a time.

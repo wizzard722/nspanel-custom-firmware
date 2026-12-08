@@ -1,0 +1,48 @@
+name: Release
+
+# Run by hand from the Actions tab once main is green: tags main as v<version> and publishes a GitHub release with
+# the display file and the notes of that version from CHANGELOG.md.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without v, e.g. 0.9.0 (must match FIRMWARE_VERSION in esphome/nspanel_custom.h)"
+        required: true
+      prerelease:
+        description: "Mark as pre-release"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Check the version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          grep -q "FIRMWARE_VERSION = \"$VERSION\"" esphome/nspanel_custom.h || {
+            echo "FIRMWARE_VERSION in esphome/nspanel_custom.h is not $VERSION"; exit 1; }
+          grep -q "^## $VERSION" CHANGELOG.md || { echo "CHANGELOG.md has no section $VERSION"; exit 1; }
+          test -f hmi/nspanel_custom.tft
+          if git ls-remote --exit-code --tags origin "v$VERSION"; then echo "v$VERSION exists"; exit 1; fi
+      - name: Release notes
+        env:
+          VERSION: ${{ inputs.version }}
+        run: awk -v v="## $VERSION" '$0 ~ "^## " {p = index($0, v) == 1; next} p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+      - name: Tag and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          flag=""
+          if [ "$PRERELEASE" = "true" ]; then flag="--prerelease"; fi
+          gh release create "v$VERSION" hmi/nspanel_custom.tft --target main --title "v$VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" $flag

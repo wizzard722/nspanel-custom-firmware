@@ -1,0 +1,24 @@
+# 0037. Releases and versions
+
+- Status: Accepted
+- Date: 2026-12-08
+
+## Context
+
+Phase 5: the integration must be able to pin a firmware release, and a panel must get the display file that
+belongs to its firmware. Until now everything followed `main`.
+
+## Decision
+
+- Versions follow Semantic Versioning. `FIRMWARE_VERSION` in `nspanel_custom.h` and a section in `CHANGELOG.md`
+  name the version; the major number changes only when the API changes in a way an older integration cannot follow.
+- A release is made by hand with the *Release* workflow once `main` is green: it checks the version and the
+  changelog, tags `main` as `v<version>` and publishes a GitHub release with `nspanel_custom.tft` and the notes.
+- A device configuration chooses its release with `firmware_ref` (a tag, or `main`) and the same tag in its
+  `packages` lines. The display URL is built from `firmware_ref`, so firmware and display always match.
+- Releases before 1.0 are pre-releases; 1.0 follows the tests on a real panel.
+
+## Consequences
+
+- Panels can stay on a known release while `main` moves on.
+- A tag is public and permanent: a release is a deliberate step, never automatic on a push.

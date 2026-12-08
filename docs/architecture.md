@@ -89,6 +89,8 @@ The NSPanel custom firmware draws what the
     only sets it. ([ADR 0033](adr/0033-thermostat-on-the-panel.md))
 28. **The most important message wins.** Messages queue by priority; nothing urgent is replaced by something less
     urgent. ([ADR 0036](adr/0036-message-queue-with-priority.md))
+29. **Firmware and display come as one release.** The display file is taken from the same tag as the firmware; a
+    release is a deliberate step. ([ADR 0037](adr/0037-releases-and-versions.md))
 
 ## Decisions
 

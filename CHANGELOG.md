@@ -1,0 +1,20 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
+([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
+
+## 0.9.0
+
+First release for testing on a real panel (phase 1 of [the plan](docs/plan.md)). API version 1.
+
+- Boot screen with device facts and a start-up log; Wi-Fi from `secrets.yaml` or set up on the panel.
+- Home: room, 7 status chips, clock, weather, 4 values, 7 buttons, bars of the hardware buttons.
+- Grid pages (4 x 8 buttons), entity pages (4 x 8), weather (5 days), clock screensaver, details page with up to
+  6 controls, QR code page, utilities page, a 24-hour graph of home values; one ring of pages.
+- Night brightness by time, cleaning mode, child lock (hold the left button 5 s to unlock).
+- Kitchen timer, thermostat on a chosen relay with a temperature offset, alarm keypad with an arming countdown,
+  diagnostics page.
+- Messages queued by priority, with a doorbell level and an action button; NSPanel Easy's
+  `notification_show` still works (RoomControl).
+- Themes and colours live from Home Assistant; no restart for any setting.
+- Encryption on by default, optional Bluetooth proxy; built for the ESP32-D0WD-V3.

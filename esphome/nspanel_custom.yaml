@@ -13,7 +13,9 @@
 substitutions:
   name: nspanel
   friendly_name: NSPanel
-  tft_url: "https://raw.githubusercontent.com/wizzard722/nspanel-custom-firmware/main/hmi/nspanel_custom.tft"
+  # Release the panel follows: "main" or a version tag such as "v0.9.0" (the display file of the same release)
+  firmware_ref: main
+  tft_url: "https://raw.githubusercontent.com/wizzard722/nspanel-custom-firmware/${firmware_ref}/hmi/nspanel_custom.tft"
   long_press_ms: "800"
   setup_ap_password: ""  # empty = open setup hotspot; set 8+ characters to protect it
   log_level: INFO  # DEBUG for troubleshooting; DEBUG costs CPU on every display command

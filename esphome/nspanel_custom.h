@@ -25,7 +25,7 @@ namespace nspanel_custom {
 using esphome::nextion::Nextion;
 
 static const char *const API_VERSION = "1";
-static const char *const FIRMWARE_VERSION = "0.1.0";
+static const char *const FIRMWARE_VERSION = "0.9.0";
 static const uint8_t MAX_GRID_PAGES = 4;
 static const uint16_t COLOR_UNAVAILABLE = 0x4208;  // dark grey
 static const uint16_t COLOR_ALARM = 0xF800;        // red

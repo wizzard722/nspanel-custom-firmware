@@ -1,0 +1,55 @@
+# Installing
+
+What you need: a Sonoff NSPanel (EU), a 3.3 V USB serial adapter for the first flash, Home Assistant with the
+ESPHome Device Builder, and [nspanel-easy-integration](https://github.com/wizzard722/nspanel-easy-integration).
+
+## 1. Back up the Sonoff firmware
+
+Open the panel (four screws at the back), connect the adapter to 3V3, GND, TX, RX and hold GPIO0 to GND while
+powering it. Then:
+
+```
+esptool.py --port /dev/ttyUSB0 read_flash 0x0 0x400000 nspanel-sonoff-backup.bin
+```
+
+Keep that file: it is the only way back to the Sonoff software.
+
+## 2. The device configuration
+
+Copy [examples/nspanel-woonkamer.yaml](../examples/nspanel-woonkamer.yaml) into the Device Builder and change
+`name` and `friendly_name`. Add to `secrets.yaml`:
+
+```yaml
+wifi_ssid: "your network"
+wifi_password: "your password"
+nspanel_woonkamer_api_key: "32 random bytes, base64"   # e.g. openssl rand -base64 32
+```
+
+Without Wi-Fi in the file (see [examples/nspanel-setup-on-panel.yaml](../examples/nspanel-setup-on-panel.yaml))
+the panel opens the hotspot `<name>-setup` and shows how to choose a network.
+
+To stay on one release, set `firmware_ref` to its tag (e.g. `v0.9.0`) and use the same tag after `@` in the
+`packages` lines. With `main` the panel follows the newest build.
+
+## 3. First flash
+
+Install over USB from the Device Builder (*Install* > *Plug into this computer*), with GPIO0 held to GND at
+power-on. From then on, updates go over Wi-Fi.
+
+## 4. The display
+
+The Sonoff display software must be replaced once. In Home Assistant open the panel's device page and press
+**Upload TFT**; the panel shows its boot screen when done (about 2-4 minutes). If the first upload from the Sonoff
+screen fails, upload NSPanel Easy's small `nspanel_blank.tft` first (set its URL as `tft_url`), then this one.
+
+## 5. Home Assistant
+
+Home Assistant finds the panel through ESPHome. Add it in **NSPanel Easy** (*Settings* > *Devices & services*);
+the integration sees the custom firmware by its model and drives it. Choose a profile, and set the custom firmware
+options (theme, language, brightness, night, timer, thermostat, alarm) on the NSPanels page.
+
+## Updates
+
+- **Firmware**: from the NSPanels page, per panel or for several at once (the Device Builder builds each).
+- **Display**: the **Upload TFT** button, or the `upload_tft` action; the panel keeps working on its relays
+  while the display updates.

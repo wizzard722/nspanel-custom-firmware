@@ -6,7 +6,7 @@ Own ESPHome firmware and Nextion display for the **Sonoff NSPanel (EU)**, set up
 The panel only draws. What it shows and what a tap does comes from the integration, through a small API:
 see [docs/api.md](docs/api.md). What is done and what follows: [docs/plan.md](docs/plan.md). How it is built and why: [docs/architecture.md](docs/architecture.md) and [docs/adr/](docs/adr/README.md).
 
-> Status: 0.1, not yet tested on a panel.
+> Status: 0.9.0, all phases built; not yet tested on a real panel ([test list](docs/panel-test.md)).
 
 ## What is where
 
@@ -25,13 +25,20 @@ see [docs/api.md](docs/api.md). What is done and what follows: [docs/plan.md](do
 
 ## Screen
 
-- **home**: clock, date, weather, outdoor and indoor temperature, a status line, 4 slots and a button to the grid.
-- **grid**: 4 pages of 8 slots, with home, previous and next.
-- **notify**: a message with priority, closing by itself after a set time.
+- **boot**: start-up steps, device facts and an ESPHome-style log.
+- **home**: room, status chips, clock, date, weather, temperatures, a status line, 4 values, 7 buttons and the page ring.
+- **grid** (4 x 8 buttons), **entities** (4 x 8 values), **utilities**, **timer**, **thermostat**, **alarm** and
+  **QR code**: one ring of pages, previous/next.
+- **weather** (5 days), **graph** (24 hours of a home value), **details** (controls of one entity),
+  **countdown** (alarm exit delay), **clock** (screensaver), **diagnostics** (hold the clock on home).
+- **notify**: messages queued by priority, with an optional action button (e.g. a doorbell).
 
 480x320, landscape. The right 30 px of the EU panel sit behind the bezel, so nothing is drawn there.
 
 ## Installing
+
+Step by step: [docs/install.md](docs/install.md). From NSPanel Easy and back: [docs/migration.md](docs/migration.md).
+Changes per version: [CHANGELOG.md](CHANGELOG.md). In short:
 
 1. Back up the Sonoff firmware: `esptool.py read_flash 0x0 0x400000 nspanel-backup.bin`.
 2. Copy `examples/nspanel-woonkamer.yaml` to your ESPHome folder, change the names, and flash it once over USB
