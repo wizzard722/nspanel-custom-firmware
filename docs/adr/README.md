@@ -36,3 +36,7 @@ set the status to *Proposed* until it is accepted.
 | [0029](0029-qr-code-page-and-page-ring.md) | A QR code page, and one ring of pages | Accepted |
 | [0030](0030-utilities-and-graph-pages.md) | A utilities page, and a graph page for home values | Accepted |
 | [0031](0031-brightness-by-time-cleaning-mode-and-child-lock.md) | Brightness by time, cleaning mode and child lock | Accepted |
+| [0032](0032-kitchen-timer.md) | A kitchen timer on the panel | Accepted |
+| [0033](0033-thermostat-on-the-panel.md) | A thermostat on the panel | Accepted |
+| [0034](0034-alarm-keypad-and-countdown.md) | An alarm keypad and a countdown that runs on the panel | Accepted |
+| [0035](0035-diagnostics-page.md) | A diagnostics page | Accepted |

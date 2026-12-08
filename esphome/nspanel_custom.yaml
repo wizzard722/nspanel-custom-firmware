@@ -61,6 +61,7 @@ esphome:
             nspanel_custom::boot_log(nullptr, line);
     - priority: -100  # after everything has started
       then:
+        - lambda: nspanel_custom::state().thermostat.relay = id(thermostat_relay);
         - script.execute: display_watchdog
 
 # The NSPanel EU has an ESP32-D0WD-V3 (dual core, chip revision 3), 4 MB Winbond flash and external PSRAM.
@@ -109,8 +110,7 @@ api:
                 auto &s = nspanel_custom::state();
                 if (!s.boot_done) nspanel_custom::boot_log(id(disp1), "api: Home Assistant client disconnected", 'W');
                 s.offline = true;
-                if (s.display_page == nspanel_custom::PAGE_HOME)
-                  nspanel_custom::text(id(disp1), "t_status", "Home Assistant offline");
+                nspanel_custom::draw_status(id(disp1));
   on_client_connected:
     then:
       - lambda: |-
@@ -120,7 +120,7 @@ api:
             nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_API);
           }
           s.offline = false;
-          if (s.display_page == nspanel_custom::PAGE_HOME) nspanel_custom::text(id(disp1), "t_status", s.status);
+          nspanel_custom::draw_status(id(disp1));
       # Home Assistant (re)connected: if the panel has no configuration yet, ask for it right away
       - if:
           condition:
@@ -197,7 +197,7 @@ api:
             const bool shown = s.display_page == nspanel_custom::PAGE_HOME;
             if (field == "temp_out") { s.temp_out = value; if (shown) nspanel_custom::text(id(disp1), "t_temp_out", value); }
             else if (field == "temp_in") { s.temp_in = value; nspanel_custom::draw_temp_in(id(disp1)); }
-            else if (field == "status") { s.status = value; if (shown) nspanel_custom::text(id(disp1), "t_status", value); }
+            else if (field == "status") { s.status = value; nspanel_custom::draw_status(id(disp1)); }
             else if (field == "weather_icon") { s.weather_icon = value; if (shown) nspanel_custom::text(id(disp1), "i_weather", value); }
             else if (field == "room") { s.room = value; if (shown) nspanel_custom::text(id(disp1), "t_room", value); }
             else ESP_LOGW("nspanel", "home_text: unknown field %s", field.c_str());
@@ -611,6 +611,123 @@ api:
             id: notify_close
             reason: cleared
 
+    - action: timer_page  # the kitchen timer page; enabled puts it in the page ring
+      variables:
+        enabled: bool
+      then:
+        - lambda: |-
+            nspanel_custom::state().timer.on = enabled;
+            nspanel_custom::draw_more(id(disp1));
+
+    - action: timer_start  # start the kitchen timer (also from Home Assistant, e.g. by voice)
+      variables:
+        seconds: int
+      then:
+        - lambda: |-
+            auto &t = nspanel_custom::state().timer;
+            t.set_s = t.left_s = std::max<int>(1, std::min<int>(seconds, 86399));
+            t.running = true;
+            t.done = false;
+            nspanel_custom::draw_timer(id(disp1));
+            nspanel_custom::draw_status(id(disp1));
+            id(ev_timer).execute("started", t.left_s);
+
+    - action: timer_stop
+      then:
+        - lambda: |-
+            auto &t = nspanel_custom::state().timer;
+            t.running = t.done = false;
+            t.left_s = 0;
+            nspanel_custom::draw_timer(id(disp1));
+            nspanel_custom::draw_status(id(disp1));
+            id(ev_timer).execute("reset", 0);
+
+    - action: alarm  # the alarm page: title, state, its colour, whether a code is needed and up to 4 modes
+      variables:
+        title: string
+        state: string
+        color: int
+        code_required: bool
+        mode1: string
+        key1: string
+        mode2: string
+        key2: string
+        mode3: string
+        key3: string
+        mode4: string
+        key4: string
+      then:
+        - lambda: |-
+            auto &a = nspanel_custom::state().alarm;
+            a.title = title;
+            a.state = state;
+            a.color = (uint16_t) std::max<int>(0, std::min<int>(color, 65535));
+            a.code_required = code_required;
+            a.modes[0] = {std::string(mode1), std::string(key1)};
+            a.modes[1] = {std::string(mode2), std::string(key2)};
+            a.modes[2] = {std::string(mode3), std::string(key3)};
+            a.modes[3] = {std::string(mode4), std::string(key4)};
+            nspanel_custom::draw_alarm(id(disp1));
+            nspanel_custom::draw_more(id(disp1));
+
+    - action: alarm_open  # opens the alarm page (e.g. from a slot, or when the alarm is triggered)
+      then:
+        - lambda: |-
+            auto &s = nspanel_custom::state();
+            s.alarm.code.clear();
+            id(disp1).send_command("sleep=0");
+            if (s.display_page != nspanel_custom::PAGE_ALARM) id(disp1).goto_page("alarm");
+            else nspanel_custom::draw_alarm(id(disp1));
+
+    - action: countdown  # a full-screen countdown that runs on the panel (e.g. the exit delay of the alarm)
+      variables:
+        title: string
+        seconds: int
+        message: string
+      then:
+        - lambda: |-
+            auto &s = nspanel_custom::state();
+            auto &c = s.countdown;
+            c.title = title;
+            c.message = message;
+            c.left = std::max<int>(1, std::min<int>(seconds, 3600));
+            c.hidden = false;
+            id(disp1).send_command("sleep=0");
+            if (s.display_page != nspanel_custom::PAGE_COUNTDOWN) {
+              c.back_page = s.display_page == nspanel_custom::PAGE_ALARM ? nspanel_custom::PAGE_HOME : s.display_page;
+              id(disp1).goto_page("countdown");
+            } else {
+              nspanel_custom::draw_countdown(id(disp1));
+            }
+
+    - action: countdown_cancel
+      then:
+        - script.execute: countdown_end
+
+    - action: thermostat  # the thermostat on the panel: relay 1 or 2 it switches, 0 = none
+      variables:
+        relay: int
+      then:
+        - lambda: |-
+            auto &t = nspanel_custom::state().thermostat;
+            const int r = relay == 1 || relay == 2 ? relay : 0;
+            id(thermostat_relay) = r;
+            t.relay = r;
+            if (r == 0) {
+              auto call = id(panel_thermostat).make_call();
+              call.set_mode(climate::CLIMATE_MODE_OFF);
+              call.perform();
+            }
+            nspanel_custom::draw_more(id(disp1));
+
+    - action: calibration  # offset added to the panel's temperature sensor
+      variables:
+        offset: float
+      then:
+        - number.set:
+            id: temp_offset
+            value: !lambda return std::max(-10.0f, std::min(offset, 10.0f));
+
     - action: show_page
       variables:
         page: int
@@ -688,6 +805,38 @@ wifi:
 captive_portal:
 
 interval:
+  # Kitchen timer and countdown run on the panel itself: one tick a second, nothing sent while neither runs
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto &s = nspanel_custom::state();
+          auto &t = s.timer;
+          if (t.running && t.left_s > 0) {
+            t.left_s--;
+            if (t.left_s == 0) {
+              t.running = false;
+              t.done = true;
+              id(timer_finished).execute();
+            }
+            nspanel_custom::draw_timer(id(disp1));
+            nspanel_custom::draw_status(id(disp1));
+          }
+          auto &c = s.countdown;
+          if (c.left > 0) {
+            c.left--;
+            if (c.left == 0) id(countdown_end).execute();
+            else {
+              nspanel_custom::draw_countdown(id(disp1));
+              nspanel_custom::draw_status(id(disp1));
+            }
+          }
+  - interval: 2s
+    then:
+      - if:
+          condition:
+            lambda: return nspanel_custom::state().display_page == nspanel_custom::PAGE_DIAG;
+          then:
+            - script.execute: update_diag
   # Keep the device facts on the boot screen current (uptime, memory, Wi-Fi) while it is shown
   - interval: 2s
     then:
@@ -742,6 +891,10 @@ time:
             }
 
 globals:
+  - id: thermostat_relay  # relay the thermostat switches: 0 none, 1 or 2; kept over restarts
+    type: int
+    restore_value: true
+    initial_value: "0"
   - id: display_ready
     type: bool
     initial_value: "false"
@@ -967,6 +1120,106 @@ script:
           else if (s.display_page == nspanel_custom::PAGE_QRCODE) nspanel_custom::draw_qrcode(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_UTILITIES) nspanel_custom::draw_utilities(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_GRAPH) nspanel_custom::draw_graph(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_TIMER) nspanel_custom::draw_timer(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_ALARM) nspanel_custom::draw_alarm(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_COUNTDOWN) nspanel_custom::draw_countdown(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_THERMOSTAT) id(update_thermostat).execute();
+          else if (s.display_page == nspanel_custom::PAGE_DIAG) id(update_diag).execute();
+
+  - id: ev_timer  # the kitchen timer: started, paused, reset or finished
+    mode: queued
+    parameters:
+      state: string
+      seconds: int
+    then:
+      - homeassistant.event:
+          event: esphome.nspanel_custom
+          data:
+            device_name: ${name}
+            type: timer
+            api_version: !lambda return nspanel_custom::API_VERSION;
+            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+            state: !lambda return state;
+            seconds: !lambda return to_string(seconds);
+
+  - id: ev_alarm  # a mode chosen on the alarm page, with the code typed (Home Assistant checks it)
+    mode: queued
+    parameters:
+      key: string
+      code: string
+    then:
+      - homeassistant.event:
+          event: esphome.nspanel_custom
+          data:
+            device_name: ${name}
+            type: alarm
+            api_version: !lambda return nspanel_custom::API_VERSION;
+            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+            mode: !lambda return key;
+            code: !lambda return code;
+
+  - id: timer_finished  # wake the screen, show the timer and ring three times
+    then:
+      - lambda: |-
+          id(disp1).send_command("sleep=0");
+          if (nspanel_custom::state().display_page != nspanel_custom::PAGE_TIMER) id(disp1).goto_page("timer");
+          id(ev_timer).execute("finished", 0);
+      - repeat:
+          count: 3
+          then:
+            - rtttl.play: "timer:d=8,o=6,b=180:c,e,g,c7,p,c,e,g,c7"
+            - delay: 2500ms
+
+  - id: countdown_end  # the countdown is over or cancelled: back to the page it came from
+    then:
+      - lambda: |-
+          auto &s = nspanel_custom::state();
+          auto &c = s.countdown;
+          const bool shown = s.display_page == nspanel_custom::PAGE_COUNTDOWN;
+          c.left = 0;
+          c.hidden = false;
+          if (shown) id(disp1).goto_page(nspanel_custom::PAGE_NAMES[c.back_page]);
+          nspanel_custom::draw_status(id(disp1));
+
+  - id: update_diag  # the facts of the diagnostics page (every 2 s while it is shown)
+    then:
+      - script.execute: update_boot_info
+      - lambda: |-
+          auto &s = nspanel_custom::state();
+          const auto *c = s.boot_cards;
+          char buf[24];
+          const std::string rows[nspanel_custom::DIAG_ROWS][2] = {
+              {"Firmware", c[0]},
+              {"ESPHome", c[2]},
+              {"API", nspanel_custom::API_VERSION},
+              {"Config", id(config_version).state.empty() ? std::string("-") : id(config_version).state},
+              {"IP", c[3]},
+              {"Wi-Fi", c[4]},
+              {"MAC", c[5]},
+              {"Uptime", c[8]},
+              {"Heap", c[6]},
+              {"PSRAM", c[7]},
+              {"Start", c[1]},
+              {"HA", s.offline ? std::string("offline") : std::string("connected")},
+              {"Display", to_string(id(display_restarts)) + " restarts"},
+              {"Temp", std::isnan(s.own_temp) ? std::string("-") : (snprintf(buf, sizeof(buf), "%.1f", s.own_temp), std::string(buf))},
+          };
+          for (int n = 0; n < nspanel_custom::DIAG_ROWS; n++) {
+            s.diag[n][0] = rows[n][0];
+            s.diag[n][1] = rows[n][1];
+          }
+          nspanel_custom::draw_diag(id(disp1));
+
+  - id: update_thermostat  # copy the climate's state for the thermostat page
+    then:
+      - lambda: |-
+          auto &t = nspanel_custom::state().thermostat;
+          auto *c = &id(panel_thermostat);
+          t.current = c->current_temperature;
+          t.target = c->target_temperature;
+          t.heat = c->mode == climate::CLIMATE_MODE_HEAT;
+          t.heating = c->action == climate::CLIMATE_ACTION_HEATING;
+          nspanel_custom::draw_thermostat(id(disp1));
 
   - id: cleaning_mode  # touch off for a while, with a countdown on the clock page; a new start restarts it
     mode: restart
@@ -1007,7 +1260,10 @@ script:
           auto &s = nspanel_custom::state();
           const bool away = s.display_page == nspanel_custom::PAGE_GRID || s.display_page == nspanel_custom::PAGE_ENTITIES ||
                             s.display_page == nspanel_custom::PAGE_WEATHER || s.display_page == nspanel_custom::PAGE_DETAILS ||
-                            s.display_page == nspanel_custom::PAGE_UTILITIES || s.display_page == nspanel_custom::PAGE_GRAPH;
+                            s.display_page == nspanel_custom::PAGE_UTILITIES || s.display_page == nspanel_custom::PAGE_GRAPH ||
+                            s.display_page == nspanel_custom::PAGE_THERMOSTAT || s.display_page == nspanel_custom::PAGE_DIAG ||
+                            (s.display_page == nspanel_custom::PAGE_TIMER && !s.timer.done) ||
+                            s.display_page == nspanel_custom::PAGE_ALARM;
           if (s.settings.home_after_s > 0 && away) id(disp1).goto_page("home");
 
   # ---- notifications ----
@@ -1092,6 +1348,11 @@ display:
             else if (x == nspanel_custom::PAGE_QRCODE) nspanel_custom::draw_qrcode(id(disp1));
             else if (x == nspanel_custom::PAGE_UTILITIES) nspanel_custom::draw_utilities(id(disp1));
             else if (x == nspanel_custom::PAGE_GRAPH) nspanel_custom::draw_graph(id(disp1));
+            else if (x == nspanel_custom::PAGE_TIMER) nspanel_custom::draw_timer(id(disp1));
+            else if (x == nspanel_custom::PAGE_ALARM) nspanel_custom::draw_alarm(id(disp1));
+            else if (x == nspanel_custom::PAGE_COUNTDOWN) nspanel_custom::draw_countdown(id(disp1));
+            else if (x == nspanel_custom::PAGE_THERMOSTAT) id(update_thermostat).execute();
+            else if (x == nspanel_custom::PAGE_DIAG) id(update_diag).execute();
             id(ev_page).execute(nspanel_custom::event_page());
     on_touch:
       then:
@@ -1113,6 +1374,10 @@ display:
             if (page_id == nc::PAGE_CLOCK) { id(disp1).goto_page("home"); return; }
             if (page_id == nc::PAGE_HOME) {
               if (component_id == nc::HOME_WEATHER) { id(disp1).goto_page("weather"); return; }
+              if (component_id == nc::HOME_CLOCK) {
+                if (long_press) id(disp1).goto_page("diag");
+                return;
+              }
               if (component_id == nc::HOME_MORE) {
                 nc::ring_go(id(disp1), 1);
                 return;
@@ -1160,6 +1425,74 @@ display:
                 nc::ring_go(id(disp1), component_id == nc::UTIL_NEXT ? 1 : -1);
             } else if (page_id == nc::PAGE_GRAPH) {
               if (component_id == nc::GRAPH_BACK) id(disp1).goto_page(nc::PAGE_NAMES[s.graph.back_page]);
+            } else if (page_id == nc::PAGE_TIMER) {
+              auto &t = s.timer;
+              const bool was_done = t.done;
+              t.done = false;
+              if (was_done) { id(timer_finished).stop(); id(buzzer).stop(); }
+              if (component_id == nc::TIMER_HOME) { id(disp1).goto_page("home"); return; }
+              if (component_id == nc::TIMER_PREV || component_id == nc::TIMER_NEXT) {
+                nc::ring_go(id(disp1), component_id == nc::TIMER_NEXT ? 1 : -1);
+                return;
+              }
+              int add = component_id == nc::TIMER_MINUS1 ? -60 : component_id == nc::TIMER_PLUS1 ? 60
+                        : component_id == nc::TIMER_PLUS5 ? 300 : component_id == nc::TIMER_PLUS10 ? 600 : 0;
+              if (add != 0) {
+                t.left_s = (uint32_t) std::max<int>(0, std::min<int>((int) t.left_s + add, 86399));
+                if (t.left_s == 0) t.running = false;
+              } else if (component_id == nc::TIMER_START && t.left_s > 0) {
+                t.running = !t.running;
+                id(ev_timer).execute(t.running ? "started" : "paused", t.left_s);
+              } else if (component_id == nc::TIMER_RESET) {
+                t.running = false;
+                t.left_s = 0;
+                id(ev_timer).execute("reset", 0);
+              }
+              nc::draw_timer(id(disp1));
+            } else if (page_id == nc::PAGE_ALARM) {
+              auto &a = s.alarm;
+              if (component_id == nc::ALARM_HOME) { a.code.clear(); id(disp1).goto_page("home"); return; }
+              static const uint8_t DIGITS[] = {nc::ALARM_KEY_0, nc::ALARM_KEY_1, nc::ALARM_KEY_2, nc::ALARM_KEY_3,
+                                               nc::ALARM_KEY_4, nc::ALARM_KEY_5, nc::ALARM_KEY_6, nc::ALARM_KEY_7,
+                                               nc::ALARM_KEY_8, nc::ALARM_KEY_9};
+              for (int digit = 0; digit < 10; digit++) {
+                if (component_id == DIGITS[digit] && a.code.size() < 10) a.code += (char) ('0' + digit);
+              }
+              if (component_id == nc::ALARM_KEY_DEL && !a.code.empty()) a.code.pop_back();
+              const uint8_t MODES[] = {nc::ALARM_MODE1, nc::ALARM_MODE2, nc::ALARM_MODE3, nc::ALARM_MODE4};
+              for (int n = 0; n < nc::ALARM_MODES; n++) {
+                if (component_id == MODES[n] && !a.modes[n].key.empty()) {
+                  id(ev_alarm).execute(a.modes[n].key, a.code);
+                  a.code.clear();  // never kept on the panel
+                }
+              }
+              if (component_id == nc::ALARM_KEY_OK) a.code.clear();
+              nc::draw_alarm(id(disp1));
+            } else if (page_id == nc::PAGE_COUNTDOWN) {
+              if (component_id == nc::COUNTDOWN_USE) {
+                s.countdown.hidden = true;
+                id(disp1).goto_page(nc::PAGE_NAMES[s.countdown.back_page]);
+              } else if (component_id == nc::COUNTDOWN_ALARM && s.alarm.defined()) {
+                s.countdown.hidden = true;
+                s.alarm.code.clear();
+                id(disp1).goto_page("alarm");
+              }
+            } else if (page_id == nc::PAGE_THERMOSTAT) {
+              if (component_id == nc::THERMO_HOME) { id(disp1).goto_page("home"); return; }
+              if (component_id == nc::THERMO_PREV || component_id == nc::THERMO_NEXT) {
+                nc::ring_go(id(disp1), component_id == nc::THERMO_NEXT ? 1 : -1);
+                return;
+              }
+              auto call = id(panel_thermostat).make_call();
+              const float target = id(panel_thermostat).target_temperature;
+              if (component_id == nc::THERMO_UP) call.set_target_temperature(std::min(target + 0.5f, 30.0f));
+              else if (component_id == nc::THERMO_DOWN) call.set_target_temperature(std::max(target - 0.5f, 5.0f));
+              else if (component_id == nc::THERMO_HEAT) call.set_mode(climate::CLIMATE_MODE_HEAT);
+              else if (component_id == nc::THERMO_OFF) call.set_mode(climate::CLIMATE_MODE_OFF);
+              else return;
+              if (s.thermostat.relay > 0) call.perform();
+            } else if (page_id == nc::PAGE_DIAG) {
+              if (component_id == nc::DIAG_HOME) id(disp1).goto_page("home");
             } else if (page_id == nc::PAGE_WEATHER) {
               if (component_id == nc::WEATHER_HOME) id(disp1).goto_page("home");
             } else if (page_id == nc::PAGE_NOTIFY && component_id == nc::NOTIFY_OK) {
@@ -1258,7 +1591,7 @@ binary_sensor:
         then:
           - if:
               condition:
-                lambda: return nspanel_custom::state().settings.relay1_local;
+                lambda: return nspanel_custom::state().settings.relay1_local && id(thermostat_relay) != 1;
               then:
                 - switch.toggle: relay1
           - script.execute:
@@ -1301,7 +1634,7 @@ binary_sensor:
         then:
           - if:
               condition:
-                lambda: return nspanel_custom::state().settings.relay2_local;
+                lambda: return nspanel_custom::state().settings.relay2_local && id(thermostat_relay) != 2;
               then:
                 - switch.toggle: relay2
           - script.execute:
@@ -1352,11 +1685,58 @@ sensor:
       - sliding_window_moving_average:
           window_size: 6
           send_every: 1
+      - lambda: return x + id(temp_offset).state;  # calibration
       - delta: 0.1
     on_value:
       - lambda: |-
           nspanel_custom::state().own_temp = x;
           nspanel_custom::draw_temp_in(id(disp1));
+
+number:
+  - platform: template
+    id: temp_offset
+    name: Temperature offset
+    icon: mdi:thermometer-plus
+    entity_category: config
+    unit_of_measurement: °C
+    min_value: -10
+    max_value: 10
+    step: 0.1
+    optimistic: true
+    restore_value: true
+    initial_value: 0
+
+# Thermostat on the panel's own sensor (firmware ADR 0033). It switches a relay only after the `thermostat`
+# action has chosen one; until then it does nothing.
+climate:
+  - platform: thermostat
+    id: panel_thermostat
+    name: Thermostat
+    sensor: temp_nspanel
+    min_heating_off_time: 300s
+    min_heating_run_time: 300s
+    min_idle_time: 30s
+    heat_deadband: 0.3
+    heat_overrun: 0.3
+    visual:
+      min_temperature: 5
+      max_temperature: 30
+      temperature_step: 0.5
+    default_preset: Home
+    preset:
+      - name: Home
+        default_target_temperature_low: 20
+        mode: "OFF"
+    heat_action:
+      - lambda: |-
+          if (id(thermostat_relay) == 1) id(relay1).turn_on();
+          else if (id(thermostat_relay) == 2) id(relay2).turn_on();
+    idle_action:
+      - lambda: |-
+          if (id(thermostat_relay) == 1) id(relay1).turn_off();
+          else if (id(thermostat_relay) == 2) id(relay2).turn_off();
+    on_state:
+      - script.execute: update_thermostat
 
 output:
   - platform: ledc

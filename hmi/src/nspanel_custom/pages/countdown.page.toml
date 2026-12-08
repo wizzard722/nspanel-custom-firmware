@@ -1,0 +1,90 @@
+[page]
+name = "countdown"
+type = "page"
+x = 0
+y = 0
+w = 480
+h = 320
+sta = 1
+bco = "#0b1a2e"
+
+[[component]]
+name = "t_ctitle"
+type = "text"
+x = 15
+y = 10
+w = 423
+h = 36
+sta = 1
+font = "Sarasa26"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 1
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "t_cnum"
+type = "text"
+x = 15
+y = 56
+w = 423
+h = 110
+sta = 1
+font = "Sarasa72"
+bco = "#0b1a2e"
+pco = "#f0a020"
+xcen = 1
+txt = ""
+txt_maxl = 6
+
+[[component]]
+name = "t_csub"
+type = "text"
+x = 15
+y = 170
+w = 423
+h = 30
+sta = 1
+font = "Sarasa22"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 1
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "b_cuse"
+type = "button"
+sendkey = 3
+x = 15
+y = 220
+w = 207
+h = 90
+sta = 1
+style = 0
+font = "Sarasa22"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = "Use panel"
+txt_maxl = 16
+
+[[component]]
+name = "b_calarm"
+type = "button"
+sendkey = 3
+x = 228
+y = 220
+w = 207
+h = 90
+sta = 1
+style = 0
+font = "Sarasa22"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = "Disarm"
+txt_maxl = 16

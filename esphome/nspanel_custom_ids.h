@@ -15,6 +15,15 @@ static const uint8_t PAGE_DETAILS = 7;
 static const uint8_t PAGE_QRCODE = 8;
 static const uint8_t PAGE_UTILITIES = 9;
 static const uint8_t PAGE_GRAPH = 10;
+static const uint8_t PAGE_TIMER = 11;
+static const uint8_t PAGE_ALARM = 12;
+static const uint8_t PAGE_COUNTDOWN = 13;
+static const uint8_t PAGE_THERMOSTAT = 14;
+static const uint8_t PAGE_DIAG = 15;
+static const uint8_t ALARM_MODES = 4;
+static const uint8_t DIAG_ROWS = 14;
+static const char *const ICON_PLAY = "\ue409";
+static const char *const ICON_PAUSE = "\ue3e3";
 static const uint8_t UTILITY_GROUPS = 8;
 static const uint16_t GRAPH_POINTS = 288;
 static const uint8_t GRAPH_H = 200;
@@ -53,6 +62,43 @@ static const uint8_t UTIL_PREV = 43;
 static const uint8_t UTIL_NEXT = 44;
 static const uint8_t GRAPH_WAVE = 3;
 static const uint8_t GRAPH_BACK = 13;
+static const uint8_t HOME_CLOCK = 9;
+static const uint8_t TIMER_MINUS1 = 4;
+static const uint8_t TIMER_PLUS1 = 5;
+static const uint8_t TIMER_PLUS5 = 6;
+static const uint8_t TIMER_PLUS10 = 7;
+static const uint8_t TIMER_START = 8;
+static const uint8_t TIMER_RESET = 9;
+static const uint8_t TIMER_HOME = 10;
+static const uint8_t TIMER_PREV = 11;
+static const uint8_t TIMER_NEXT = 12;
+static const uint8_t ALARM_KEY_1 = 4;
+static const uint8_t ALARM_KEY_2 = 5;
+static const uint8_t ALARM_KEY_3 = 6;
+static const uint8_t ALARM_KEY_4 = 7;
+static const uint8_t ALARM_KEY_5 = 8;
+static const uint8_t ALARM_KEY_6 = 9;
+static const uint8_t ALARM_KEY_7 = 10;
+static const uint8_t ALARM_KEY_8 = 11;
+static const uint8_t ALARM_KEY_9 = 12;
+static const uint8_t ALARM_KEY_DEL = 13;
+static const uint8_t ALARM_KEY_0 = 14;
+static const uint8_t ALARM_KEY_OK = 15;
+static const uint8_t ALARM_MODE1 = 16;
+static const uint8_t ALARM_MODE2 = 17;
+static const uint8_t ALARM_MODE3 = 18;
+static const uint8_t ALARM_MODE4 = 19;
+static const uint8_t ALARM_HOME = 20;
+static const uint8_t COUNTDOWN_USE = 4;
+static const uint8_t COUNTDOWN_ALARM = 5;
+static const uint8_t THERMO_DOWN = 5;
+static const uint8_t THERMO_UP = 6;
+static const uint8_t THERMO_HEAT = 8;
+static const uint8_t THERMO_OFF = 9;
+static const uint8_t THERMO_HOME = 10;
+static const uint8_t THERMO_PREV = 11;
+static const uint8_t THERMO_NEXT = 12;
+static const uint8_t DIAG_HOME = 30;
 
 // Slot number (1-based) for a touched component ID, 0 if it is not a slot.
 inline uint8_t home_slot_for(uint8_t component_id) {
@@ -372,8 +418,87 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {10, "t_gavgl", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, "Mean"},
     {10, "t_gavg", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
     {10, "b_gback", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue140"},
+    {11, "t_ttitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "Timer"},
+    {11, "t_tleft", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "00:00"},
+    {11, "t_tstate", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {11, "b_t1", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "-1 min"},
+    {11, "b_t2", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "+1 min"},
+    {11, "b_t3", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "+5 min"},
+    {11, "b_t4", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "+10 min"},
+    {11, "b_tstart", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "\ue409"},
+    {11, "b_treset", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "\ue708"},
+    {11, "b_thome", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue2db"},
+    {11, "b_tprev", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue140"},
+    {11, "b_tnext", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue141"},
+    {12, "t_atitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
+    {12, "t_apin", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {12, "t_astate", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {12, "b_k1", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "1"},
+    {12, "b_k2", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "2"},
+    {12, "b_k3", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "3"},
+    {12, "b_k4", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "4"},
+    {12, "b_k5", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "5"},
+    {12, "b_k6", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "6"},
+    {12, "b_k7", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "7"},
+    {12, "b_k8", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "8"},
+    {12, "b_k9", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "9"},
+    {12, "b_kdel", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "\ue06d"},
+    {12, "b_k0", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "0"},
+    {12, "b_kok", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "\ue12b"},
+    {12, "b_am1", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
+    {12, "b_am2", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
+    {12, "b_am3", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
+    {12, "b_am4", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
+    {12, "b_ahome", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue2db"},
+    {13, "t_ctitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
+    {13, "t_cnum", THEME_BG, THEME_NONE, 0, 2245, 62724, 2245, 62724, ""},
+    {13, "t_csub", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {13, "b_cuse", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "Use panel"},
+    {13, "b_calarm", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "Disarm"},
+    {14, "t_htitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "Thermostat"},
+    {14, "t_hcur", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {14, "t_hcurl", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, "Room"},
+    {14, "t_hset", THEME_TILE, THEME_NONE, 0, 6603, 62724, 6603, 62724, ""},
+    {14, "b_hdown", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "\ue373"},
+    {14, "b_hup", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "\ue414"},
+    {14, "t_hstate", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {14, "b_hm1", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "Heat"},
+    {14, "b_hm2", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "Off"},
+    {14, "b_hhome", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue2db"},
+    {14, "b_hprev", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue140"},
+    {14, "b_hnext", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue141"},
+    {15, "t_xtitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "Diagnostics"},
+    {15, "t_xk1", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {15, "t_xv1", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {15, "t_xk2", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {15, "t_xv2", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {15, "t_xk3", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {15, "t_xv3", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {15, "t_xk4", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {15, "t_xv4", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {15, "t_xk5", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {15, "t_xv5", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {15, "t_xk6", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {15, "t_xv6", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {15, "t_xk7", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {15, "t_xv7", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {15, "t_xk8", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {15, "t_xv8", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {15, "t_xk9", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {15, "t_xv9", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {15, "t_xk10", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {15, "t_xv10", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {15, "t_xk11", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {15, "t_xv11", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {15, "t_xk12", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {15, "t_xv12", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {15, "t_xk13", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {15, "t_xv13", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {15, "t_xk14", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {15, "t_xv14", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {15, "b_xhome", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue2db"},
 };
 
-static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph"};
+static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph", "timer", "alarm", "countdown", "thermostat", "diag"};
 
 }  // namespace nspanel_custom

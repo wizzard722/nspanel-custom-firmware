@@ -16,6 +16,11 @@ pages = [
     "qrcode",
     "utilities",
     "graph",
+    "timer",
+    "alarm",
+    "countdown",
+    "thermostat",
+    "diag",
 ]
 pictures = []
 fonts = [

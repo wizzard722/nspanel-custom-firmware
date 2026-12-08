@@ -37,6 +37,11 @@ static const uint8_t PAGE_EVENT_DETAILS = 30;
 static const uint8_t PAGE_EVENT_QRCODE = 31;
 static const uint8_t PAGE_EVENT_UTILITIES = 32;
 static const uint8_t PAGE_EVENT_GRAPH = 33;
+static const uint8_t PAGE_EVENT_TIMER = 34;
+static const uint8_t PAGE_EVENT_ALARM = 35;
+static const uint8_t PAGE_EVENT_COUNTDOWN = 36;
+static const uint8_t PAGE_EVENT_THERMOSTAT = 37;
+static const uint8_t PAGE_EVENT_DIAG = 38;
 static const uint8_t TAP_PAGE_VALUES = 40;  // `tap` event page for a tap on a home value (slot 1-4)
 
 struct Slot {
@@ -125,6 +130,39 @@ struct Graph {
   uint8_t back_page{PAGE_HOME};
 };
 
+struct AlarmMode {
+  std::string label, key;  // key comes back in the `alarm` event
+};
+
+struct Alarm {
+  std::string title, state;
+  uint16_t color{0xFFFF};
+  AlarmMode modes[ALARM_MODES];
+  bool code_required{true};
+  std::string code;  // digits typed, sent with a mode and then forgotten
+  bool defined() const { return !title.empty(); }
+};
+
+struct Countdown {
+  std::string title, message;
+  uint16_t left{0};       // seconds; 0 = no countdown
+  bool hidden{false};     // "Use panel": the countdown runs on in the status line on home
+  uint8_t back_page{PAGE_HOME};
+};
+
+struct Thermostat {
+  uint8_t relay{0};  // 0 = no thermostat on the panel, 1 or 2 = the relay it switches
+  float current{NAN}, target{NAN};
+  bool heat{false};     // mode heat (else off)
+  bool heating{false};  // the relay is on now
+};
+
+struct KitchenTimer {
+  bool on{false};  // in the page ring
+  uint32_t set_s{0}, left_s{0};
+  bool running{false}, done{false};
+};
+
 struct State {
   Slot home[HOME_SLOTS];
   Slot grid[MAX_GRID_PAGES][GRID_SLOTS];
@@ -156,6 +194,11 @@ struct State {
   std::string utilities_title;
   UtilityGroup utility[UTILITY_GROUPS];
   Graph graph;
+  KitchenTimer timer;
+  Alarm alarm;
+  Countdown countdown;
+  Thermostat thermostat;
+  std::string diag[DIAG_ROWS][2];  // key and value of each row
   uint16_t cleaning_left{0};  // seconds of cleaning mode left: touch is off
   bool child_lock{false};     // touch is off until unlocked from Home Assistant
   float own_temp{NAN};
@@ -398,11 +441,33 @@ inline void draw_temp_in(Nextion *d) {
   }
 }
 
-// The grid button on home: shown while the page ring (grid, entity, utilities and QR code pages) has a page.
+// The page ring: grid pages, entity pages, utilities, timer, thermostat, alarm, then the QR code page, each while
+// it is in use.
+struct RingEntry {
+  uint8_t page;
+  uint8_t index;  // grid or entity page, 1-based
+};
+
+inline uint8_t ring_entries(RingEntry *out) {
+  auto &s = state();
+  uint8_t n = 0;
+  for (uint8_t i = 1; i <= s.grid_count; i++) out[n++] = {PAGE_GRID, i};
+  for (uint8_t i = 1; i <= s.ent_count; i++) out[n++] = {PAGE_ENTITIES, i};
+  if (s.utilities_on) out[n++] = {PAGE_UTILITIES, 0};
+  if (s.timer.on) out[n++] = {PAGE_TIMER, 0};
+  if (s.thermostat.relay > 0) out[n++] = {PAGE_THERMOSTAT, 0};
+  if (s.alarm.defined()) out[n++] = {PAGE_ALARM, 0};
+  if (!s.qr_value.empty()) out[n++] = {PAGE_QRCODE, 0};
+  return n;
+}
+static const uint8_t RING_MAX = 2 * MAX_GRID_PAGES + 5;
+
+// The grid button on home: shown while the page ring has a page.
 inline void draw_more(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_HOME) return;
-  visible(d, "b_more", s.grid_count + s.ent_count + (s.utilities_on ? 1 : 0) + (s.qr_value.empty() ? 0 : 1) > 0);
+  RingEntry ring[RING_MAX];
+  visible(d, "b_more", ring_entries(ring) > 0);
 }
 
 inline void draw_value(Nextion *d, int n) {
@@ -441,12 +506,36 @@ inline void draw_bars(Nextion *d) {
   }
 }
 
+inline std::string mmss(uint32_t seconds) {
+  char buf[12];
+  if (seconds >= 3600) snprintf(buf, sizeof(buf), "%u:%02u:%02u", (unsigned) (seconds / 3600),
+                                (unsigned) (seconds / 60 % 60), (unsigned) (seconds % 60));
+  else snprintf(buf, sizeof(buf), "%02u:%02u", (unsigned) (seconds / 60), (unsigned) (seconds % 60));
+  return buf;
+}
+
+// The status line on home: HA offline first, then a hidden countdown, then a running kitchen timer, then the
+// integration's own text.
+inline std::string status_text() {
+  auto &s = state();
+  const bool nl = s.settings.language == "nl";
+  if (s.offline) return "Home Assistant offline";
+  if (s.countdown.left > 0 && s.countdown.hidden) return s.countdown.title + ": " + std::to_string(s.countdown.left) + " s";
+  if (s.timer.running) return (nl ? "Kookwekker " : "Timer ") + mmss(s.timer.left_s);
+  if (s.timer.done) return nl ? "Kookwekker: tijd is om" : "Timer: time is up";
+  return s.status;
+}
+
+inline void draw_status(Nextion *d) {
+  if (state().display_page == PAGE_HOME) text(d, "t_status", status_text());
+}
+
 inline void draw_home(Nextion *d, esphome::ESPTime now) {
   auto &s = state();
   apply_theme(d, PAGE_HOME);
   draw_clock(d, now);
   text(d, "t_temp_out", s.temp_out);
-  text(d, "t_status", s.offline ? std::string("Home Assistant offline") : s.status);
+  text(d, "t_status", status_text());
   text(d, "i_weather", s.weather_icon);
   draw_temp_in(d);
   text(d, "t_room", s.room);
@@ -669,33 +758,129 @@ inline std::vector<uint8_t> parse_points(const std::string &csv) {
   return out;
 }
 
-// ---- the page ring: grid pages, then entity pages, then the utilities page, then the QR code page ----
+// ---- the page ring (see ring_entries) ----
+
+
 // Moves dir (+1/-1) through the ring. Returns true when the page was redrawn in place (no page change on the
 // display, so the caller reports the new page itself).
 inline bool ring_go(Nextion *d, int dir) {
   auto &s = state();
-  const int g = s.grid_count, e = s.ent_count, u = s.utilities_on ? 1 : 0, q = s.qr_value.empty() ? 0 : 1;
-  const int total = g + e + u + q;
+  RingEntry ring[RING_MAX];
+  const int total = ring_entries(ring);
   if (total == 0) return false;
-  int pos = 0;
-  if (s.display_page == PAGE_GRID) pos = s.grid_shown - 1;
-  else if (s.display_page == PAGE_ENTITIES) pos = g + s.ent_shown - 1;
-  else if (s.display_page == PAGE_UTILITIES) pos = g + e;
-  else if (s.display_page == PAGE_QRCODE) pos = g + e + u;
-  else pos = dir > 0 ? -1 : total;  // from elsewhere: the first or the last
+  int pos = dir > 0 ? -1 : total;  // from elsewhere: the first or the last
+  for (int i = 0; i < total; i++) {
+    const auto &e = ring[i];
+    if (e.page != s.display_page) continue;
+    if ((e.page == PAGE_GRID && e.index != s.grid_shown) || (e.page == PAGE_ENTITIES && e.index != s.ent_shown))
+      continue;
+    pos = i;
+  }
   pos = ((pos + dir) % total + total) % total;
-  uint8_t page;
-  if (pos < g) { s.grid_shown = pos + 1; page = PAGE_GRID; }
-  else if (pos < g + e) { s.ent_shown = pos - g + 1; page = PAGE_ENTITIES; }
-  else if (pos < g + e + u) page = PAGE_UTILITIES;
-  else page = PAGE_QRCODE;
-  if (page == s.display_page) {
-    if (page == PAGE_GRID) draw_grid(d);
-    else if (page == PAGE_ENTITIES) draw_entities(d);
+  const auto &e = ring[pos];
+  if (e.page == PAGE_GRID) s.grid_shown = e.index;
+  if (e.page == PAGE_ENTITIES) s.ent_shown = e.index;
+  if (e.page == s.display_page) {
+    if (e.page == PAGE_GRID) draw_grid(d);
+    else if (e.page == PAGE_ENTITIES) draw_entities(d);
     return true;
   }
-  d->goto_page(PAGE_NAMES[page]);
+  d->goto_page(PAGE_NAMES[e.page]);
   return false;
+}
+
+// ---- kitchen timer ----
+
+inline void draw_timer(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_TIMER) return;
+  const auto &t = s.timer;
+  const bool nl = s.settings.language == "nl";
+  apply_theme(d, PAGE_TIMER);
+  text(d, "t_ttitle", nl ? "Kookwekker" : "Timer");
+  text(d, "t_tleft", mmss(t.left_s));
+  font_color(d, "t_tleft", t.done ? s.theme.color[THEME_ACCENT] : s.theme.color[THEME_TEXT]);
+  text(d, "t_tstate", t.done      ? (nl ? "Tijd is om" : "Time is up")
+                      : t.running ? (nl ? "Loopt" : "Running")
+                      : t.left_s  ? (nl ? "Gepauzeerd" : "Paused")
+                                  : "");
+  text(d, "b_tstart", t.running ? ICON_PAUSE : ICON_PLAY);
+}
+
+// ---- alarm ----
+inline void draw_alarm(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_ALARM) return;
+  const auto &a = s.alarm;
+  apply_theme(d, PAGE_ALARM);
+  text(d, "t_atitle", a.title);
+  text(d, "t_astate", a.state);
+  font_color(d, "t_astate", a.color);
+  text(d, "t_apin", std::string(a.code.size(), '*'));
+  char name[8];
+  for (uint8_t n = 1; n <= ALARM_MODES; n++) {
+    snprintf(name, sizeof(name), "b_am%u", n);
+    visible(d, name, !a.modes[n - 1].key.empty());
+    text(d, name, a.modes[n - 1].label);
+  }
+  // Without a code the keypad is not needed
+  static const char *const KEYS[] = {"b_k1", "b_k2", "b_k3", "b_k4", "b_k5", "b_k6",
+                                     "b_k7", "b_k8", "b_k9", "b_kdel", "b_k0", "b_kok"};
+  for (const char *k : KEYS) visible(d, k, a.code_required);
+  visible(d, "t_apin", a.code_required);
+}
+
+// ---- countdown (exit delay) ----
+inline void draw_countdown(Nextion *d) {
+  auto &s = state();
+  const auto &c = s.countdown;
+  if (s.display_page == PAGE_COUNTDOWN) {
+    const bool nl = s.settings.language == "nl";
+    apply_theme(d, PAGE_COUNTDOWN);
+    text(d, "t_ctitle", c.title);
+    text(d, "t_cnum", std::to_string(c.left));
+    font_color(d, "t_cnum", s.theme.color[THEME_ACCENT]);
+    text(d, "t_csub", c.message);
+    text(d, "b_cuse", nl ? "Paneel gebruiken" : "Use panel");
+    text(d, "b_calarm", nl ? "Uitschakelen" : "Disarm");
+    visible(d, "b_calarm", s.alarm.defined());
+  }
+}
+
+// ---- thermostat ----
+inline void draw_thermostat(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_THERMOSTAT) return;
+  const auto &t = s.thermostat;
+  const auto &st = s.settings;
+  const bool nl = st.language == "nl";
+  apply_theme(d, PAGE_THERMOSTAT);
+  text(d, "t_htitle", "Thermostat");
+  text(d, "t_hcurl", nl ? "Kamer" : "Room");
+  text(d, "t_hcur", std::isnan(t.current) ? "-" : format_number(t.current, 1) + "°");
+  text(d, "t_hset", std::isnan(t.target) ? "-" : format_number(t.target, 1) + "°");
+  font_color(d, "t_hset", s.theme.color[THEME_ACCENT]);
+  text(d, "t_hstate", !t.heat     ? (nl ? "Uit" : "Off")
+                      : t.heating ? (nl ? "Verwarmt" : "Heating")
+                                  : (nl ? "Op temperatuur" : "Idle"));
+  text(d, "b_hm1", nl ? "Verwarmen" : "Heat");
+  text(d, "b_hm2", nl ? "Uit" : "Off");
+  font_color(d, "b_hm1", t.heat ? s.theme.color[THEME_ACCENT] : s.theme.color[THEME_TEXT]);
+  font_color(d, "b_hm2", t.heat ? s.theme.color[THEME_TEXT] : s.theme.color[THEME_ACCENT]);
+}
+
+// ---- diagnostics ----
+inline void draw_diag(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_DIAG) return;
+  apply_theme(d, PAGE_DIAG);
+  char name[8];
+  for (uint8_t n = 1; n <= DIAG_ROWS; n++) {
+    snprintf(name, sizeof(name), "t_xk%u", n);
+    text(d, name, s.diag[n - 1][0]);
+    snprintf(name, sizeof(name), "t_xv%u", n);
+    text(d, name, s.diag[n - 1][1]);
+  }
 }
 
 // ---- boot screen (mockup 11 "Classic") ----
@@ -782,6 +967,11 @@ inline int event_page() {
   if (s.display_page == PAGE_QRCODE) return PAGE_EVENT_QRCODE;
   if (s.display_page == PAGE_UTILITIES) return PAGE_EVENT_UTILITIES;
   if (s.display_page == PAGE_GRAPH) return PAGE_EVENT_GRAPH;
+  if (s.display_page == PAGE_TIMER) return PAGE_EVENT_TIMER;
+  if (s.display_page == PAGE_ALARM) return PAGE_EVENT_ALARM;
+  if (s.display_page == PAGE_COUNTDOWN) return PAGE_EVENT_COUNTDOWN;
+  if (s.display_page == PAGE_THERMOSTAT) return PAGE_EVENT_THERMOSTAT;
+  if (s.display_page == PAGE_DIAG) return PAGE_EVENT_DIAG;
   return 0;
 }
 

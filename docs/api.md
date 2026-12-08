@@ -14,13 +14,18 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 | `home` (0) | Room name and **7 chips** (status icons) in the top bar, clock, date, weather icon, outdoor and indoor temperature, a status line, **4 values** (icon and text), **7 slots**, a button to the grid, and the bars of the two hardware buttons |
 | `grid` (1) | A title and **8 slots**, shown for grid page 1 to 4; buttons for home, previous and next |
 | `notify` (2) | A notification with a title, text and OK |
-| `entities` (4) | Entity pages 1-4: a title and **8 entities** (icon, name, value) in 2 columns; home, previous and next. Previous/next run through the grid pages, the entity pages, the utilities page and the QR code page as one ring (the grid button on home opens its first page) |
+| `entities` (4) | Entity pages 1-4: a title and **8 entities** (icon, name, value) in 2 columns; home, previous and next. Previous/next run through the grid pages, the entity pages, utilities, timer, thermostat, alarm and the QR code page as one ring, each while in use (the grid button on home opens its first page) |
 | `weather` (5) | **5 days**: day, icon, high, low and one extra line (e.g. rain). Opened by tapping the weather icon on home |
 | `clock` (6) | Screensaver: large time, date and outdoor temperature; any touch goes home |
 | `details` (7) | Details of one entity: title, icon, state, an info line and up to **6 control buttons** defined by the integration; back returns to the page it came from |
 | `qrcode` (8) | A title, a QR code (up to 200 characters, black on white) and a line of text; the last page of the page ring |
 | `utilities` (9) | Energy dashboard: a title and **8 groups** (grid, 6 groups, home), each with an icon, a label, two values and a flow arrow (in or out); in the page ring before the QR code page |
 | `graph` (10) | The last 24 hours of a home value: a line of **288 points** (one per 5 minutes), the value now, highest, lowest and mean; back returns to the page it came from |
+| `timer` (11) | Kitchen timer: time left, state, -1/+1/+5/+10 minutes, start/pause and reset; runs on the panel, the buzzer rings at zero; in the page ring when enabled |
+| `alarm` (12) | Alarm: title, state (in its colour), a keypad for the code (hidden when no code is needed) and up to **4 mode buttons**; in the page ring while defined |
+| `countdown` (13) | A full-screen countdown (e.g. the exit delay): title, seconds, a line of text, *Use panel* (hides it; the countdown runs on in the status line on home) and *Disarm* (opens the alarm page) |
+| `thermostat` (14) | The thermostat on the panel: room temperature, target with -/+, heat/off and whether it heats; in the page ring while it has a relay |
+| `diag` (15) | Diagnostics: 14 facts (firmware, ESPHome, API, config version, IP, Wi-Fi, MAC, uptime, heap, PSRAM, start reason, HA connection, display restarts, temperature). Opened by holding the clock on home |
 | `boot` (3) | Start-up screen (mockup 11): progress of 6 start-up steps, 9 device facts and the last 14 log lines. Shown from power-on until `config_done`, or 90 s without Home Assistant |
 
 A **slot** is a tile with an icon and a label. The firmware keeps every slot in memory (4 on home, 4 x 8 on the
@@ -48,8 +53,10 @@ Every event is `esphome.nspanel_custom` with these fields, plus the fields of it
 | `config_request` | none | The panel has no configuration: 20 s after `boot` without `config_done`, or after a `resync`. |
 | `tap` | `page` (0-4, 11-14 for an entity page, or 40 for a value on home), `slot` (1-8; 1-4 for a value), `action` (`short` or `long`, long = held 0.8 s or more) | A slot, an entity or a home value is tapped. |
 | `hw_button` | `button` (`left` or `right`), `action` (`short` or `long`) | A hardware button is pressed. Sent always, also when the button switches its relay itself. |
-| `page` | `page` (0 home, 1-4 grid page, 8 boot screen, 9 notification, 11-14 entity page 1-4, 20 weather, 21 clock, 30 details, 31 QR code, 32 utilities, 33 graph) | The page shown changes. |
+| `page` | `page` (0 home, 1-4 grid page, 8 boot screen, 9 notification, 11-14 entity page 1-4, 20 weather, 21 clock, 30 details, 31 QR code, 32 utilities, 33 graph, 34 timer, 35 alarm, 36 countdown, 37 thermostat, 38 diagnostics) | The page shown changes. |
 | `detail` | `key`, `index` (1-6), `action` (`short` or `long`) | A control button on the details page is tapped; `key` is the one given in `details_show`. |
+| `timer` | `state` (`started`, `paused`, `reset` or `finished`), `seconds` (left) | The kitchen timer changes. |
+| `alarm` | `mode` (the key of the mode button), `code` (digits typed, may be empty) | A mode is chosen on the alarm page. Home Assistant checks the code; the panel forgets it at once. |
 | `notify_closed` | `reason` (`ok`, `timeout` or `cleared`), `notify_id` | The notification page closes. |
 
 ## Actions: Home Assistant to panel
@@ -83,6 +90,15 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `night` | `brightness` int, `from_min` int, `to_min` int | Night brightness (1-100) between `from_min` and `to_min`, minutes after midnight (may run over midnight; equal = no night). The panel switches between `brightness` from `settings` and this by itself every minute, also without Home Assistant. |
 | `cleaning` | `seconds` int (1-600) | Cleaning mode: touch is off for this long; the clock page shows the seconds left, then home. Also a button entity "Cleaning mode" (30 s). |
 | `child_lock` | `locked` bool | Touch off (`true`) or on again. The hardware buttons keep working. Also a switch entity "Child lock", kept over restarts. Holding the left hardware button 5 s unlocks it (and ends cleaning mode). |
+| `timer_page` | `enabled` bool | Puts the kitchen timer page in the page ring. |
+| `timer_start` | `seconds` int | Starts the kitchen timer. |
+| `timer_stop` | none | Stops and clears the kitchen timer. |
+| `alarm` | `title` string, `state` string, `color` int, `code_required` bool, `mode1`..`mode4` string, `key1`..`key4` string | Defines the alarm page: its state in `color`, and up to 4 mode buttons (label and key; an empty key hides the button). Sent again when the alarm's state changes. |
+| `alarm_open` | none | Opens the alarm page with an empty code and wakes the screen. |
+| `countdown` | `title` string, `seconds` int (1-3600), `message` string | Opens the countdown page; the panel counts down by itself and returns to the page it came from at zero. |
+| `countdown_cancel` | none | Ends the countdown (e.g. the alarm was disarmed). |
+| `thermostat` | `relay` int (0, 1 or 2) | The relay the thermostat on the panel switches; 0 turns it off. Kept over restarts. The hardware button of that relay no longer toggles it. The thermostat is also a `climate` entity. |
+| `calibration` | `offset` float (-10 to 10) | Added to the panel's temperature sensor; also a number entity "Temperature offset". |
 | `config_done` | `version` string | The integration has sent everything. The panel stops asking and remembers `version` (in `text_sensor` "Config version"). |
 | `notify` | `title` string, `message` string, `timeout_s` int, `level` string, `notify_id` string, `beep` bool | Shows the notification page. `level`: `info`, `warning` (amber title) or `alarm` (red title); with `beep` each level has its own sound. `notify_id` comes back in `notify_closed`, so the integration knows which message was confirmed. It closes by itself after `timeout_s` seconds (0 = stays until OK or `notify_clear`), and the panel goes back to the page it came from. A new message replaces the one shown and starts its own time. The screen wakes up for it. |
 | `notify_clear` | none | Closes the notification page. |

@@ -1,0 +1,462 @@
+[page]
+name = "diag"
+type = "page"
+x = 0
+y = 0
+w = 480
+h = 320
+sta = 1
+bco = "#0b1a2e"
+
+[[component]]
+name = "t_xtitle"
+type = "text"
+x = 15
+y = 4
+w = 423
+h = 36
+sta = 1
+font = "Sarasa26"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 0
+txt = "Diagnostics"
+txt_maxl = 40
+
+[[component]]
+name = "t_xk1"
+type = "text"
+x = 12
+y = 44
+w = 84
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "t_xv1"
+type = "text"
+x = 96
+y = 44
+w = 126
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "t_xk2"
+type = "text"
+x = 12
+y = 76
+w = 84
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "t_xv2"
+type = "text"
+x = 96
+y = 76
+w = 126
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "t_xk3"
+type = "text"
+x = 12
+y = 108
+w = 84
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "t_xv3"
+type = "text"
+x = 96
+y = 108
+w = 126
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "t_xk4"
+type = "text"
+x = 12
+y = 140
+w = 84
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "t_xv4"
+type = "text"
+x = 96
+y = 140
+w = 126
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "t_xk5"
+type = "text"
+x = 12
+y = 172
+w = 84
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "t_xv5"
+type = "text"
+x = 96
+y = 172
+w = 126
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "t_xk6"
+type = "text"
+x = 12
+y = 204
+w = 84
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "t_xv6"
+type = "text"
+x = 96
+y = 204
+w = 126
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "t_xk7"
+type = "text"
+x = 12
+y = 236
+w = 84
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "t_xv7"
+type = "text"
+x = 96
+y = 236
+w = 126
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "t_xk8"
+type = "text"
+x = 228
+y = 44
+w = 84
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "t_xv8"
+type = "text"
+x = 312
+y = 44
+w = 126
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "t_xk9"
+type = "text"
+x = 228
+y = 76
+w = 84
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "t_xv9"
+type = "text"
+x = 312
+y = 76
+w = 126
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "t_xk10"
+type = "text"
+x = 228
+y = 108
+w = 84
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "t_xv10"
+type = "text"
+x = 312
+y = 108
+w = 126
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "t_xk11"
+type = "text"
+x = 228
+y = 140
+w = 84
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "t_xv11"
+type = "text"
+x = 312
+y = 140
+w = 126
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "t_xk12"
+type = "text"
+x = 228
+y = 172
+w = 84
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "t_xv12"
+type = "text"
+x = 312
+y = 172
+w = 126
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "t_xk13"
+type = "text"
+x = 228
+y = 204
+w = 84
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "t_xv13"
+type = "text"
+x = 312
+y = 204
+w = 126
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "t_xk14"
+type = "text"
+x = 228
+y = 236
+w = 84
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#9fb3c8"
+xcen = 0
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "t_xv14"
+type = "text"
+x = 312
+y = 236
+w = 126
+h = 30
+sta = 1
+font = "JetBrainsMono12"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 2
+txt = ""
+txt_maxl = 24
+
+[[component]]
+name = "b_xhome"
+type = "button"
+sendkey = 3
+x = 15
+y = 274
+w = 420
+h = 44
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#13263f"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 8

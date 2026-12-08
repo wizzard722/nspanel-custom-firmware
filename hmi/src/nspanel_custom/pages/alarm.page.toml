@@ -1,0 +1,360 @@
+[page]
+name = "alarm"
+type = "page"
+x = 0
+y = 0
+w = 480
+h = 320
+sta = 1
+bco = "#0b1a2e"
+
+[[component]]
+name = "t_atitle"
+type = "text"
+x = 15
+y = 4
+w = 423
+h = 30
+sta = 1
+font = "Sarasa22"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "t_apin"
+type = "text"
+x = 15
+y = 38
+w = 222
+h = 42
+sta = 1
+font = "Sarasa26"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 1
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "t_astate"
+type = "text"
+x = 244
+y = 38
+w = 194
+h = 42
+sta = 1
+font = "Sarasa22"
+bco = "#1c3a5e"
+pco = "#ffffff"
+xcen = 1
+txt = ""
+txt_maxl = 30
+
+[[component]]
+name = "b_k1"
+type = "button"
+sendkey = 3
+x = 15
+y = 84
+w = 72
+h = 48
+sta = 1
+style = 0
+font = "Sarasa26"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = "1"
+txt_maxl = 4
+
+[[component]]
+name = "b_k2"
+type = "button"
+sendkey = 3
+x = 91
+y = 84
+w = 72
+h = 48
+sta = 1
+style = 0
+font = "Sarasa26"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = "2"
+txt_maxl = 4
+
+[[component]]
+name = "b_k3"
+type = "button"
+sendkey = 3
+x = 167
+y = 84
+w = 72
+h = 48
+sta = 1
+style = 0
+font = "Sarasa26"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = "3"
+txt_maxl = 4
+
+[[component]]
+name = "b_k4"
+type = "button"
+sendkey = 3
+x = 15
+y = 136
+w = 72
+h = 48
+sta = 1
+style = 0
+font = "Sarasa26"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = "4"
+txt_maxl = 4
+
+[[component]]
+name = "b_k5"
+type = "button"
+sendkey = 3
+x = 91
+y = 136
+w = 72
+h = 48
+sta = 1
+style = 0
+font = "Sarasa26"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = "5"
+txt_maxl = 4
+
+[[component]]
+name = "b_k6"
+type = "button"
+sendkey = 3
+x = 167
+y = 136
+w = 72
+h = 48
+sta = 1
+style = 0
+font = "Sarasa26"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = "6"
+txt_maxl = 4
+
+[[component]]
+name = "b_k7"
+type = "button"
+sendkey = 3
+x = 15
+y = 188
+w = 72
+h = 48
+sta = 1
+style = 0
+font = "Sarasa26"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = "7"
+txt_maxl = 4
+
+[[component]]
+name = "b_k8"
+type = "button"
+sendkey = 3
+x = 91
+y = 188
+w = 72
+h = 48
+sta = 1
+style = 0
+font = "Sarasa26"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = "8"
+txt_maxl = 4
+
+[[component]]
+name = "b_k9"
+type = "button"
+sendkey = 3
+x = 167
+y = 188
+w = 72
+h = 48
+sta = 1
+style = 0
+font = "Sarasa26"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = "9"
+txt_maxl = 4
+
+[[component]]
+name = "b_kdel"
+type = "button"
+sendkey = 3
+x = 15
+y = 240
+w = 72
+h = 48
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "b_k0"
+type = "button"
+sendkey = 3
+x = 91
+y = 240
+w = 72
+h = 48
+sta = 1
+style = 0
+font = "Sarasa26"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = "0"
+txt_maxl = 4
+
+[[component]]
+name = "b_kok"
+type = "button"
+sendkey = 3
+x = 167
+y = 240
+w = 72
+h = 48
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "b_am1"
+type = "button"
+sendkey = 3
+x = 244
+y = 84
+w = 194
+h = 44
+sta = 1
+style = 0
+font = "Sarasa22"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "b_am2"
+type = "button"
+sendkey = 3
+x = 244
+y = 132
+w = 194
+h = 44
+sta = 1
+style = 0
+font = "Sarasa22"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "b_am3"
+type = "button"
+sendkey = 3
+x = 244
+y = 180
+w = 194
+h = 44
+sta = 1
+style = 0
+font = "Sarasa22"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "b_am4"
+type = "button"
+sendkey = 3
+x = 244
+y = 228
+w = 194
+h = 44
+sta = 1
+style = 0
+font = "Sarasa22"
+bco = "#1c3a5e"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "b_ahome"
+type = "button"
+sendkey = 3
+x = 244
+y = 276
+w = 194
+h = 40
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#13263f"
+bco2 = "#2a5585"
+pco = "#ffffff"
+pco2 = "#ffffff"
+txt = ""
+txt_maxl = 8

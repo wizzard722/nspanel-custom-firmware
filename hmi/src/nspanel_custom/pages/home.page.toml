@@ -131,6 +131,7 @@ txt_maxl = 4
 [[component]]
 name = "t_time"
 type = "text"
+sendkey = 3
 x = 10
 y = 30
 w = 230

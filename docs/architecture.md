@@ -80,6 +80,13 @@ The NSPanel custom firmware draws what the
 24. **A light switch first.** Nothing on the screen (child lock, cleaning mode, a page, a crash of the display)
     stops the hardware buttons from switching their relays.
     ([ADR 0031](adr/0031-brightness-by-time-cleaning-mode-and-child-lock.md))
+25. **Timers run on the panel.** Countdowns and timers tick on the ESP32 and need one message to start, none per
+    second, so they keep time when the network is slow or Home Assistant restarts.
+    ([ADR 0032](adr/0032-kitchen-timer.md), [ADR 0034](adr/0034-alarm-keypad-and-countdown.md))
+26. **Secrets never stay on the panel.** An alarm code is passed to Home Assistant and forgotten; the panel stores
+    no codes or tokens it does not need. ([ADR 0034](adr/0034-alarm-keypad-and-countdown.md))
+27. **Climate control works offline.** The thermostat runs on the panel's own sensor and relay; Home Assistant
+    only sets it. ([ADR 0033](adr/0033-thermostat-on-the-panel.md))
 
 ## Decisions
 

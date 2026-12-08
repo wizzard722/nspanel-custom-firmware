@@ -39,6 +39,8 @@ GRID_SLOTS = 8
 UTILITY_GROUPS = 8  # utilities page: grid, 6 groups, home (as the integration's utilities settings)
 GRAPH_POINTS = 288  # graph page: 24 hours of 5-minute means, one pixel each
 GRAPH_H = 200
+ALARM_MODES = 4  # mode buttons on the alarm page (e.g. away, home, night, disarm)
+DIAG_ROWS = 14   # rows of the diagnostics page (2 columns of 7)
 
 # MDI glyphs: codepoint = U+E000 + the icon's position in the NSPanel Easy icon table
 # (nspanel-easy-integration: custom_components/nspanel_easy/data/icon_names.txt).
@@ -46,6 +48,13 @@ ICON_HOME = "\ue2db"           # mdi:home
 ICON_PREV = "\ue140"           # mdi:chevron-left
 ICON_NEXT = "\ue141"           # mdi:chevron-right
 ICON_GRID = "\ue56f"           # mdi:view-grid
+ICON_PLAY = "\ue409"           # mdi:play
+ICON_PAUSE = "\ue3e3"          # mdi:pause
+ICON_RESTART = "\ue708"        # mdi:restart
+ICON_BACKSPACE = "\ue06d"      # mdi:backspace
+ICON_CHECK = "\ue12b"          # mdi:check
+ICON_PLUS = "\ue414"           # mdi:plus
+ICON_MINUS = "\ue373"          # mdi:minus
 ICON_FLOW_IN = "\ue053"        # mdi:arrow-right (utilities: flowing in)
 ICON_FLOW_OUT = "\ue04c"       # mdi:arrow-left (utilities: flowing out)
 
@@ -196,7 +205,7 @@ def build() -> tuple[list[Page], list[str]]:
     home.add(**text("t_room", 12, 2, 170, 28, "Sarasa16", MUTED, maxl=30))
     for n in range(1, CHIPS + 1):
         home.add(**text(f"c{n}", 186 + (n - 1) * 36, 0, 34, 32, "Icons32", MUTED, 1, "", 4))
-    home.add(**text("t_time", 10, 30, 230, 80, "Sarasa72", txt="00:00", maxl=8))
+    h_clock = home.add(**text("t_time", 10, 30, 230, 80, "Sarasa72", txt="00:00", maxl=8, touch=True))
     home.add(**text("t_date", 14, 108, 230, 22, "Sarasa16", MUTED, maxl=40))
     h_weather = home.add(**text("i_weather", 250, 34, 60, 60, "Icons48", FG, 1, "", 8, touch=True))
     home.add(**text("t_temp_out", 312, 38, 126, 32, "Sarasa26", FG, 2, "", 12))
@@ -336,7 +345,72 @@ def build() -> tuple[list[Page], list[str]]:
         graph.add(**text(name, 310, y + 22, 128, 26, "Sarasa22", FG, 2, "", 20, bco=TILE))
     gr_back = graph.add(**button("b_gback", 15, 274, 420, 44, "Icons32", ICON_PREV, bco=NAV))
 
-    pages = [home, grid, notify, boot, ents, weather, clock, det, qr, util, graph]
+    touch: list[tuple[str, int]] = []  # (constant name, component ID) of the touch areas of pages 11-15
+
+    # ---- page 11: kitchen timer: runs on the panel, the buzzer sounds at zero ----
+    tmr = Page("timer")
+    tmr.add(**text("t_ttitle", 15, 4, 423, 36, "Sarasa26", txt="Timer", maxl=40))
+    tmr.add(**text("t_tleft", 15, 44, 423, 90, "Sarasa72", FG, 1, "00:00", 10))
+    tmr.add(**text("t_tstate", 15, 136, 423, 30, "Sarasa22", MUTED, 1, "", 40))
+    for n, (name, label) in enumerate((("TIMER_MINUS1", "-1 min"), ("TIMER_PLUS1", "+1 min"),
+                                       ("TIMER_PLUS5", "+5 min"), ("TIMER_PLUS10", "+10 min"))):
+        touch.append((name, tmr.add(**button(f"b_t{n + 1}", 15 + n * 106, 170, 100, 50, "Sarasa22", label, 8))))
+    touch.append(("TIMER_START", tmr.add(**button("b_tstart", 15, 224, 207, 46, "Icons32", ICON_PLAY))))
+    touch.append(("TIMER_RESET", tmr.add(**button("b_treset", 228, 224, 207, 46, "Icons32", ICON_RESTART))))
+    touch.append(("TIMER_HOME", tmr.add(**button("b_thome", 15, 274, 136, 44, "Icons32", ICON_HOME, bco=NAV))))
+    touch.append(("TIMER_PREV", tmr.add(**button("b_tprev", 157, 274, 136, 44, "Icons32", ICON_PREV, bco=NAV))))
+    touch.append(("TIMER_NEXT", tmr.add(**button("b_tnext", 299, 274, 136, 44, "Icons32", ICON_NEXT, bco=NAV))))
+
+    # ---- page 12: alarm: a keypad for the code (checked by Home Assistant, never on the panel), state, modes ----
+    alarm = Page("alarm")
+    alarm.add(**text("t_atitle", 15, 4, 423, 30, "Sarasa22", maxl=40))
+    alarm.add(**text("t_apin", 15, 38, 222, 42, "Sarasa26", FG, 1, "", 12, bco=TILE))
+    alarm.add(**text("t_astate", 244, 38, 194, 42, "Sarasa22", FG, 1, "", 30, bco=TILE))
+    keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "del", "0", "ok"]
+    for n, key in enumerate(keys):
+        x, y = 15 + n % 3 * 76, 84 + n // 3 * 52
+        label = {"del": ICON_BACKSPACE, "ok": ICON_CHECK}.get(key, key)
+        font = "Icons32" if key in ("del", "ok") else "Sarasa26"
+        cid = alarm.add(**button(f"b_k{key}", x, y, 72, 48, font, label, 4))
+        touch.append((f"ALARM_KEY_{key.upper()}", cid))
+    for n in range(1, ALARM_MODES + 1):
+        touch.append((f"ALARM_MODE{n}", alarm.add(**button(f"b_am{n}", 244, 84 + (n - 1) * 48, 194, 44,
+                                                          "Sarasa22", "", 20))))
+    touch.append(("ALARM_HOME", alarm.add(**button("b_ahome", 244, 276, 194, 40, "Icons32", ICON_HOME, bco=NAV))))
+
+    # ---- page 13: countdown (alarm arming, exit delay): runs on the panel; "Use panel" hides it ----
+    cd = Page("countdown")
+    cd.add(**text("t_ctitle", 15, 10, 423, 36, "Sarasa26", FG, 1, "", 40))
+    cd.add(**text("t_cnum", 15, 56, 423, 110, "Sarasa72", ACCENT, 1, "", 6))
+    cd.add(**text("t_csub", 15, 170, 423, 30, "Sarasa22", MUTED, 1, "", 60))
+    touch.append(("COUNTDOWN_USE", cd.add(**button("b_cuse", 15, 220, 207, 90, "Sarasa22", "Use panel", 16))))
+    touch.append(("COUNTDOWN_ALARM", cd.add(**button("b_calarm", 228, 220, 207, 90, "Sarasa22", "Disarm", 16))))
+
+    # ---- page 14: thermostat on the panel (ESPHome climate on a relay with the panel's own sensor) ----
+    th = Page("thermostat")
+    th.add(**text("t_htitle", 15, 4, 423, 36, "Sarasa26", txt="Thermostat", maxl=40))
+    th.add(**text("t_hcur", 15, 50, 200, 80, "Sarasa72", FG, 1, "", 10, bco=TILE))
+    th.add(**text("t_hcurl", 15, 130, 200, 26, "Sarasa16", MUTED, 1, "Room", 16, bco=TILE))
+    th.add(**text("t_hset", 285, 50, 100, 106, "Sarasa26", ACCENT, 1, "", 10, bco=TILE))
+    touch.append(("THERMO_DOWN", th.add(**button("b_hdown", 225, 50, 56, 106, "Icons32", ICON_MINUS))))
+    touch.append(("THERMO_UP", th.add(**button("b_hup", 389, 50, 49, 106, "Icons32", ICON_PLUS))))
+    th.add(**text("t_hstate", 15, 164, 423, 30, "Sarasa22", MUTED, 1, "", 40))
+    for n, (name, label) in enumerate((("THERMO_HEAT", "Heat"), ("THERMO_OFF", "Off"))):
+        touch.append((name, th.add(**button(f"b_hm{n + 1}", 15 + n * 214, 200, 209, 66, "Sarasa22", label, 16))))
+    touch.append(("THERMO_HOME", th.add(**button("b_hhome", 15, 274, 136, 44, "Icons32", ICON_HOME, bco=NAV))))
+    touch.append(("THERMO_PREV", th.add(**button("b_hprev", 157, 274, 136, 44, "Icons32", ICON_PREV, bco=NAV))))
+    touch.append(("THERMO_NEXT", th.add(**button("b_hnext", 299, 274, 136, 44, "Icons32", ICON_NEXT, bco=NAV))))
+
+    # ---- page 15: diagnostics: 14 facts in 2 columns; opened by holding the clock on home ----
+    diag = Page("diag")
+    diag.add(**text("t_xtitle", 15, 4, 423, 36, "Sarasa26", txt="Diagnostics", maxl=40))
+    for n in range(1, DIAG_ROWS + 1):
+        x, y = 12 + (n - 1) // 7 * 216, 44 + (n - 1) % 7 * 32
+        diag.add(**text(f"t_xk{n}", x, y, 84, 30, MONO, MUTED, 0, "", 16, bco=TILE))
+        diag.add(**text(f"t_xv{n}", x + 84, y, 126, 30, MONO, FG, 2, "", 24, bco=TILE))
+    touch.append(("DIAG_HOME", diag.add(**button("b_xhome", 15, 274, 420, 44, "Icons32", ICON_HOME, bco=NAV))))
+
+    pages = [home, grid, notify, boot, ents, weather, clock, det, qr, util, graph, tmr, alarm, cd, th, diag]
     defs += [
         "#pragma once",
         "// Generated by tools/gen_pages.py - do not edit by hand.",
@@ -355,6 +429,15 @@ def build() -> tuple[list[Page], list[str]]:
         "static const uint8_t PAGE_QRCODE = 8;",
         "static const uint8_t PAGE_UTILITIES = 9;",
         "static const uint8_t PAGE_GRAPH = 10;",
+        "static const uint8_t PAGE_TIMER = 11;",
+        "static const uint8_t PAGE_ALARM = 12;",
+        "static const uint8_t PAGE_COUNTDOWN = 13;",
+        "static const uint8_t PAGE_THERMOSTAT = 14;",
+        "static const uint8_t PAGE_DIAG = 15;",
+        f"static const uint8_t ALARM_MODES = {ALARM_MODES};",
+        f"static const uint8_t DIAG_ROWS = {DIAG_ROWS};",
+        f"static const char *const ICON_PLAY = {cpp_string(ICON_PLAY)};",
+        f"static const char *const ICON_PAUSE = {cpp_string(ICON_PAUSE)};",
         f"static const uint8_t UTILITY_GROUPS = {UTILITY_GROUPS};",
         f"static const uint16_t GRAPH_POINTS = {GRAPH_POINTS};",
         f"static const uint8_t GRAPH_H = {GRAPH_H};",
@@ -393,6 +476,8 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const uint8_t UTIL_NEXT = {u_next};",
         f"static const uint8_t GRAPH_WAVE = {wave};",
         f"static const uint8_t GRAPH_BACK = {gr_back};",
+        f"static const uint8_t HOME_CLOCK = {h_clock};",
+        *[f"static const uint8_t {name} = {cid};" for name, cid in touch],
         "",
         "// Slot number (1-based) for a touched component ID, 0 if it is not a slot.",
         "inline uint8_t home_slot_for(uint8_t component_id) {",

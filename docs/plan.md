@@ -69,17 +69,17 @@ API addition and a driver mapping.
 | Feature | Notes |
 | --- | --- |
 | Works without Home Assistant | Done (ADR 0023): relays and buttons keep working, no reboot without HA, "Home Assistant offline" in the status line |
-| Thermostat on the panel | ESPHome `climate` on relay 1 with the NTC, calibration offset set from the integration |
+| Thermostat on the panel | Done in the firmware (ADR 0033): `climate` on a chosen relay with the NTC, calibration offset |
 | Child lock and cleaning mode | Done in the firmware (ADR 0031): cleaning mode for a set time, child lock as a switch; unlock by holding the left hardware button 5 s |
-| Diagnostics page | Wi-Fi signal, uptime, firmware and TFT version, free heap and PSRAM |
+| Diagnostics page | Done (ADR 0035): hold the clock on home |
 | Languages and themes | All on-screen texts English by default, Dutch as an option; themes as files the integration loads and sends with one action |
 | Night clock, brightness by time of day, wake on motion | Done in the firmware (ADR 0031): night brightness window, checked by the panel every minute; wake on motion in the driver |
 | Priority messages with confirm | Done in the firmware; driver and RoomControl use `level` and `notify_closed` |
 | Doorbell popup | Text and buttons first; camera picture only if the slow drawing is acceptable |
-| Alarm with PIN | `keypad` page; the code goes to HA, never checked on the panel |
-| Countdown when the alarm is armed | `countdown` action (title, seconds): a full-screen countdown that runs on the panel itself (no message per second); a tap on *Use panel* hides it and leaves a small countdown chip on top, so the panel stays usable; `countdown_cancel` when the alarm is disarmed. The driver starts it on the alarm's `arming` state |
+| Alarm with PIN | Done in the firmware (ADR 0034): `alarm` page; the code goes to HA, never checked on the panel |
+| Countdown when the alarm is armed | Done in the firmware (ADR 0034). `countdown` action (title, seconds): a full-screen countdown that runs on the panel itself (no message per second); a tap on *Use panel* hides it and leaves a small countdown chip on top, so the panel stays usable; `countdown_cancel` when the alarm is disarmed. The driver starts it on the alarm's `arming` state |
 | Energy and waste | Slots and the utilities page |
-| Timer and kitchen timer | `timer` page with the buzzer |
+| Timer and kitchen timer | Done (ADR 0032): `timer` page with the buzzer, runs on the panel |
 | Room-aware panels and RoomControl | The panel's area picks a profile template; RoomControl's rooms, messages, doorbell and alarm go to the panels of that room |
 | RoomControl alarm clocks on the panel | A slot on the room's alarm clock switch (`switch` *Alarm clock name*) turns it on and off, its state shows on the slot; a long press can stop a ringing alarm clock (its *stop* button). Driver work only, no firmware change |
 | Backup and restore of panel settings | In the integration's existing backup (ADR 0021) |
