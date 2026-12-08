@@ -65,7 +65,9 @@ The NSPanel custom firmware draws what the
     update or as a last-resort recovery. ([ADR 0024](adr/0024-live-configuration.md))
 17. **Show what it is doing.** From power-on the panel shows who it is and each start-up step, so a problem is
     visible on the wall without a laptop. ([ADR 0025](adr/0025-boot-screen.md))
-18. **English everywhere in the repositories.** Other languages are a display setting.
+18. **Works without Home Assistant where it can.** Local things (relays, their bars, clock after a sync) keep
+    working while Home Assistant is away. ([ADR 0026](adr/0026-home-screen-layout.md))
+19. **English everywhere in the repositories.** Other languages are a display setting.
     ([ADR 0016](adr/0016-english.md))
 
 ## Decisions

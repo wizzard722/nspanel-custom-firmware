@@ -30,3 +30,4 @@ set the status to *Proposed* until it is accepted.
 | [0023](0023-robust-boot-and-connection.md) | Boot and connect robustly, keep working without Home Assistant | Accepted |
 | [0024](0024-live-configuration.md) | Change everything live, restart as little as possible | Accepted |
 | [0025](0025-boot-screen.md) | Boot screen with device info and a start-up log | Accepted |
+| [0026](0026-home-screen-layout.md) | Home screen: 7 buttons, 4 values and 7 chips | Accepted |

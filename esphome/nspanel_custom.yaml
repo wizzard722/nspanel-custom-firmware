@@ -199,7 +199,49 @@ api:
             else if (field == "temp_in") { s.temp_in = value; nspanel_custom::draw_temp_in(id(disp1)); }
             else if (field == "status") { s.status = value; if (shown) nspanel_custom::text(id(disp1), "t_status", value); }
             else if (field == "weather_icon") { s.weather_icon = value; if (shown) nspanel_custom::text(id(disp1), "i_weather", value); }
+            else if (field == "room") { s.room = value; if (shown) nspanel_custom::text(id(disp1), "t_room", value); }
             else ESP_LOGW("nspanel", "home_text: unknown field %s", field.c_str());
+
+    - action: home_value  # one of the 4 values on home: an icon, its colour and a formatted value
+      variables:
+        index: int
+        icon: string
+        value: string
+        color: int
+      then:
+        - lambda: |-
+            if (index < 1 || index > nspanel_custom::HOME_VALUES) return;
+            auto &v = nspanel_custom::state().values[index - 1];
+            v.icon = icon;
+            v.value = value;
+            v.color = (uint16_t) std::max<int>(0, std::min<int>(color, 65535));
+            nspanel_custom::draw_value(id(disp1), index);
+
+    - action: chip  # one of the 7 status icons in the top bar; an empty icon hides it
+      variables:
+        index: int
+        icon: string
+        color: int
+      then:
+        - lambda: |-
+            if (index < 1 || index > nspanel_custom::CHIPS) return;
+            auto &c = nspanel_custom::state().chips[index - 1];
+            c.icon = icon;
+            c.color = (uint16_t) std::max<int>(0, std::min<int>(color, 65535));
+            nspanel_custom::draw_chip(id(disp1), index);
+
+    - action: hw_bar  # the bar of a hardware button: -1 hidden, 0 off, 1 on
+      variables:
+        side: string
+        state: int
+      then:
+        - lambda: |-
+            int i = side == "left" ? 0 : (side == "right" ? 1 : -1);
+            if (i < 0) return;
+            auto &s = nspanel_custom::state();
+            s.bar[i] = state < 0 ? -1 : (state > 0 ? 1 : 0);
+            s.bar_from_ha[i] = true;
+            nspanel_custom::draw_bars(id(disp1));
 
     - action: settings
       variables:
@@ -803,11 +845,19 @@ switch:
     name: Relay 1
     pin: 22
     restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      - lambda: |-
+          auto &s = nspanel_custom::state();
+          if (!s.bar_from_ha[0]) { s.bar[0] = x ? 1 : 0; nspanel_custom::draw_bars(id(disp1)); }
   - platform: gpio
     id: relay2
     name: Relay 2
     pin: 19
     restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      - lambda: |-
+          auto &s = nspanel_custom::state();
+          if (!s.bar_from_ha[1]) { s.bar[1] = x ? 1 : 0; nspanel_custom::draw_bars(id(disp1)); }
 
 text_sensor:
   # The node name; the integration finds the panel's actions by it (also after a restart of Home Assistant)

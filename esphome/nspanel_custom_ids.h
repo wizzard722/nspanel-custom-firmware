@@ -11,11 +11,13 @@ static const uint8_t PAGE_BOOT = 3;
 static const uint8_t BOOT_STEPS = 6;
 static const uint8_t BOOT_LOG_LINES = 14;
 static const uint8_t BOOT_CARDS = 9;
-static const uint8_t HOME_SLOTS = 4;
+static const uint8_t HOME_SLOTS = 7;
 static const uint8_t GRID_SLOTS = 8;
+static const uint8_t HOME_VALUES = 4;
+static const uint8_t CHIPS = 7;
 
 // Component IDs that report touches.
-static const uint8_t HOME_MORE = 15;
+static const uint8_t HOME_MORE = 37;
 static const uint8_t GRID_HOME = 19;
 static const uint8_t GRID_PREV = 20;
 static const uint8_t GRID_NEXT = 21;
@@ -23,10 +25,13 @@ static const uint8_t NOTIFY_OK = 3;
 
 // Slot number (1-based) for a touched component ID, 0 if it is not a slot.
 inline uint8_t home_slot_for(uint8_t component_id) {
-  if (component_id == 7 || component_id == 8) return 1;
-  if (component_id == 9 || component_id == 10) return 2;
-  if (component_id == 11 || component_id == 12) return 3;
-  if (component_id == 13 || component_id == 14) return 4;
+  if (component_id == 23 || component_id == 24) return 1;
+  if (component_id == 25 || component_id == 26) return 2;
+  if (component_id == 27 || component_id == 28) return 3;
+  if (component_id == 29 || component_id == 30) return 4;
+  if (component_id == 31 || component_id == 32) return 5;
+  if (component_id == 33 || component_id == 34) return 6;
+  if (component_id == 35 || component_id == 36) return 7;
   return 0;
 }
 
@@ -59,12 +64,28 @@ struct ThemedComponent {
 static const uint16_t DEFAULT_THEME[7] = {2245, 6603, 4391, 65535, 40345, 62724, 10928};
 
 static const ThemedComponent THEMED_COMPONENTS[] = {
+    {0, "t_room", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {0, "c1", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {0, "c2", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {0, "c3", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {0, "c4", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {0, "c5", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {0, "c6", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {0, "c7", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
     {0, "t_time", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "00:00"},
     {0, "t_date", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
     {0, "i_weather", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
     {0, "t_temp_out", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
     {0, "t_temp_in", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
     {0, "t_status", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
+    {0, "v1i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {0, "v1t", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {0, "v2i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {0, "v2t", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {0, "v3i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {0, "v3t", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {0, "v4i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
+    {0, "v4t", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
     {0, "hs1i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
     {0, "hs1l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
     {0, "hs2i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
@@ -73,7 +94,15 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {0, "hs3l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
     {0, "hs4i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
     {0, "hs4l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {0, "hs5i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
+    {0, "hs5l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {0, "hs6i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
+    {0, "hs6l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
+    {0, "hs7i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
+    {0, "hs7l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
     {0, "b_more", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue56f"},
+    {0, "t_hwl", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
+    {0, "t_hwr", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
     {1, "t_title", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
     {1, "t_index", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
     {1, "gs1i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},

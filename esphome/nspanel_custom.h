@@ -39,6 +39,16 @@ struct Slot {
   bool empty() const { return icon.empty() && label.empty(); }
 };
 
+struct HomeValue {
+  std::string icon, value;
+  uint16_t color{0xFFFF};
+};
+
+struct Chip {
+  std::string icon;
+  uint16_t color{0xFFFF};
+};
+
 // Colours of the current theme, RGB565, indexed by ThemeRole. Default: dark blue with an amber accent.
 struct Theme {
   uint16_t color[7]{DEFAULT_THEME[0], DEFAULT_THEME[1], DEFAULT_THEME[2], DEFAULT_THEME[3],
@@ -74,7 +84,12 @@ struct State {
   uint8_t page_before_notify{PAGE_HOME};
   bool notify_shown{false};
   std::string notify_id;
-  std::string temp_out, temp_in, status, weather_icon;
+  std::string temp_out, temp_in, status, weather_icon, room;
+  HomeValue values[HOME_VALUES];
+  Chip chips[CHIPS];
+  // Bars of the hardware buttons: -1 hidden, 0 off, 1 on. They follow the relays until the integration sets them.
+  int8_t bar[2]{0, 0};
+  bool bar_from_ha[2]{false, false};
   float own_temp{NAN};
   Settings settings;
   Theme theme;
@@ -279,6 +294,42 @@ inline void draw_temp_in(Nextion *d) {
   }
 }
 
+inline void draw_value(Nextion *d, int n) {
+  if (state().display_page != PAGE_HOME || n < 1 || n > HOME_VALUES) return;
+  const auto &v = state().values[n - 1];
+  char icon[6], value[6];
+  snprintf(icon, sizeof(icon), "v%di", n);
+  snprintf(value, sizeof(value), "v%dt", n);
+  const bool used = !v.icon.empty() || !v.value.empty();
+  visible(d, icon, used);
+  visible(d, value, used);
+  if (!used) return;
+  text(d, icon, v.icon);
+  font_color(d, icon, v.color);
+  text(d, value, v.value);
+}
+
+inline void draw_chip(Nextion *d, int n) {
+  if (state().display_page != PAGE_HOME || n < 1 || n > CHIPS) return;
+  const auto &c = state().chips[n - 1];
+  char name[4];
+  snprintf(name, sizeof(name), "c%d", n);
+  visible(d, name, !c.icon.empty());
+  if (c.icon.empty()) return;
+  text(d, name, c.icon);
+  font_color(d, name, c.color);
+}
+
+inline void draw_bars(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_HOME) return;
+  const char *names[2] = {"t_hwl", "t_hwr"};
+  for (int i = 0; i < 2; i++) {
+    visible(d, names[i], s.bar[i] >= 0);
+    if (s.bar[i] >= 0) bg_color(d, names[i], s.bar[i] > 0 ? s.theme.color[THEME_ACCENT] : s.theme.color[THEME_NAV]);
+  }
+}
+
 inline void draw_home(Nextion *d, esphome::ESPTime now) {
   auto &s = state();
   apply_theme(d, PAGE_HOME);
@@ -287,7 +338,11 @@ inline void draw_home(Nextion *d, esphome::ESPTime now) {
   text(d, "t_status", s.offline ? std::string("Home Assistant offline") : s.status);
   text(d, "i_weather", s.weather_icon);
   draw_temp_in(d);
+  text(d, "t_room", s.room);
   for (int n = 1; n <= HOME_SLOTS; n++) draw_slot(d, "hs", n, s.home[n - 1]);
+  for (int n = 1; n <= HOME_VALUES; n++) draw_value(d, n);
+  for (int n = 1; n <= CHIPS; n++) draw_chip(d, n);
+  draw_bars(d);
   if (s.grid_count > 0) visible(d, "b_more", true); else visible(d, "b_more", false);
 }
 

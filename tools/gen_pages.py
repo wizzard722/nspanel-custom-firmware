@@ -28,7 +28,9 @@ BOX = BG  # inside of the boxes on the boot screen
 # NSPanel EU: 480x320, the right ~30 px sit behind the bezel, so keep x + w <= 450.
 SCREEN_W, SCREEN_H, USABLE_W = 480, 320, 450
 
-HOME_SLOTS = 4
+HOME_SLOTS = 7
+HOME_VALUES = 4
+CHIPS = 7
 GRID_SLOTS = 8
 
 # MDI glyphs: codepoint = U+E000 + the icon's position in the NSPanel Easy icon table
@@ -106,10 +108,11 @@ def button(name: str, x: int, y: int, w: int, h: int, font: str, txt: str = "", 
     }
 
 
-def slot(page: Page, prefix: str, n: int, x: int, y: int, w: int) -> tuple[int, int]:
+def slot(page: Page, prefix: str, n: int, x: int, y: int, w: int, icon_h: int = 70,
+         label_h: int = 38) -> tuple[int, int]:
     """A slot is an icon button with a label under it; both report touches."""
-    icon_id = page.add(**button(f"{prefix}{n}i", x, y, w, 70, "Icons32", ""))
-    label_id = page.add(**text(f"{prefix}{n}l", x, y + 70, w, 38, "Sarasa16", MUTED, 1, "", 40,
+    icon_id = page.add(**button(f"{prefix}{n}i", x, y, w, icon_h, "Icons32", ""))
+    label_id = page.add(**text(f"{prefix}{n}l", x, y + icon_h, w, label_h, "Sarasa16", MUTED, 1, "", 40,
                                touch=True, bco=TILE))
     return icon_id, label_id
 
@@ -176,15 +179,26 @@ def build() -> tuple[list[Page], list[str]]:
     defs: list[str] = []
 
     # ---- page 0: home ----
+    # Phase 3 (approved): a top bar with the room and 7 chips, clock and weather, 4 values, 7 buttons and the grid
+    # button, and the bars of the two hardware buttons along the bottom edge.
     home = Page("home")
-    home.add(**text("t_time", 10, 0, 230, 84, "Sarasa72", txt="00:00", maxl=8))
-    home.add(**text("t_date", 15, 84, 280, 30, "Sarasa22", MUTED, maxl=40))
-    home.add(**text("i_weather", 290, 8, 64, 64, "Icons48", FG, 1, "", 8))
-    home.add(**text("t_temp_out", 355, 12, 95, 32, "Sarasa26", FG, 2, "", 12))
-    home.add(**text("t_temp_in", 355, 48, 95, 32, "Sarasa26", MUTED, 2, "", 12))
-    home.add(**text("t_status", 15, 116, 435, 26, "Sarasa16", MUTED, maxl=60))
-    home_ids = [slot(home, "hs", n, 15 + (n - 1) * 108, 148, 100) for n in range(1, HOME_SLOTS + 1)]
-    more = home.add(**button("b_more", 339, 270, 100, 44, "Icons32", ICON_GRID, bco=NAV))
+    home.add(**text("t_room", 12, 2, 170, 28, "Sarasa16", MUTED, maxl=30))
+    for n in range(1, CHIPS + 1):
+        home.add(**text(f"c{n}", 186 + (n - 1) * 36, 0, 34, 32, "Icons32", MUTED, 1, "", 4))
+    home.add(**text("t_time", 10, 30, 230, 80, "Sarasa72", txt="00:00", maxl=8))
+    home.add(**text("t_date", 14, 108, 230, 22, "Sarasa16", MUTED, maxl=40))
+    home.add(**text("i_weather", 250, 34, 60, 60, "Icons48", FG, 1, "", 8))
+    home.add(**text("t_temp_out", 312, 38, 126, 32, "Sarasa26", FG, 2, "", 12))
+    home.add(**text("t_temp_in", 312, 72, 126, 28, "Sarasa22", MUTED, 2, "", 12))
+    home.add(**text("t_status", 250, 104, 188, 22, "Sarasa16", MUTED, 2, "", 60))
+    for n in range(1, HOME_VALUES + 1):
+        x = 12 + (n - 1) * 108
+        home.add(**text(f"v{n}i", x, 132, 34, 40, "Icons32", FG, 1, "", 4, bco=TILE))
+        home.add(**text(f"v{n}t", x + 34, 132, 68, 40, "Sarasa22", FG, 0, "", 12, bco=TILE))
+    home_ids = [slot(home, "hs", n, 12 + (n - 1) * 54, 180, 50, 70, 26) for n in range(1, HOME_SLOTS + 1)]
+    more = home.add(**button("b_more", 12 + HOME_SLOTS * 54, 180, 50, 96, "Icons32", ICON_GRID, bco=NAV))
+    home.add(**text("t_hwl", 12, 304, 210, 6, "Sarasa16", FG, maxl=1, bco=NAV))
+    home.add(**text("t_hwr", 228, 304, 210, 6, "Sarasa16", FG, maxl=1, bco=NAV))
 
     # ---- page 1: grid (one page, filled per grid page by the firmware) ----
     grid = Page("grid")
@@ -238,6 +252,8 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const uint8_t BOOT_CARDS = {len(BOOT_CARDS)};",
         f"static const uint8_t HOME_SLOTS = {HOME_SLOTS};",
         f"static const uint8_t GRID_SLOTS = {GRID_SLOTS};",
+        f"static const uint8_t HOME_VALUES = {HOME_VALUES};",
+        f"static const uint8_t CHIPS = {CHIPS};",
         "",
         "// Component IDs that report touches.",
         f"static const uint8_t HOME_MORE = {more};",
