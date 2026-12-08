@@ -29,3 +29,4 @@ set the status to *Proposed* until it is accepted.
 | [0022](0022-built-for-the-esp32-d0wd-v3.md) | Built for the ESP32-D0WD-V3, and as little work for it as possible | Accepted |
 | [0023](0023-robust-boot-and-connection.md) | Boot and connect robustly, keep working without Home Assistant | Accepted |
 | [0024](0024-live-configuration.md) | Change everything live, restart as little as possible | Accepted |
+| [0025](0025-boot-screen.md) | Boot screen with device info and a start-up log | Accepted |

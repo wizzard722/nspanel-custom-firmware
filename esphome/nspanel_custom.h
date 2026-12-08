@@ -3,11 +3,17 @@
 
 #include <algorithm>
 #include <cmath>
+#include <deque>
 #include <map>
 #include <cstdio>
 #include <string>
 
 #include "esphome/components/nextion/nextion.h"
+#include <esp_system.h>
+#include "esphome/core/hal.h"
+#include "esphome/core/helpers.h"
+#include "esphome/core/version.h"
+#include "esphome/core/log.h"
 #include "esphome/core/time.h"
 #include "nspanel_custom_ids.h"
 
@@ -20,6 +26,7 @@ static const char *const FIRMWARE_VERSION = "0.1.0";
 static const uint8_t MAX_GRID_PAGES = 4;
 static const uint16_t COLOR_UNAVAILABLE = 0x4208;  // dark grey
 static const uint8_t PAGE_EVENT_NOTIFY = 9;
+static const uint8_t PAGE_EVENT_BOOT = 8;
 
 struct Slot {
   std::string icon;
@@ -66,7 +73,11 @@ struct State {
   Theme theme;
   bool config_done{false};
   bool offline{false};
-  bool wifi_setup_shown{false};  // no Home Assistant connection
+  bool wifi_setup_shown{false};
+  // Boot screen
+  std::string device_name, boot_info;
+  std::deque<std::string> boot_log;
+  bool boot_done{false};  // no Home Assistant connection
 };
 
 inline State &state() {
@@ -290,11 +301,40 @@ inline void draw_grid(Nextion *d) {
   }
 }
 
+// ---- boot screen ----
+static const size_t BOOT_LOG_LINES = 7;
+
+inline void draw_boot(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_BOOT) return;
+  apply_theme(d, PAGE_BOOT);
+  text(d, "t_bname", s.device_name);
+  text(d, "t_binfo", s.boot_info);
+  std::string log;
+  for (const auto &line : s.boot_log) {
+    if (!log.empty()) log += "\r\n";
+    log += line;
+  }
+  text(d, "t_blog", log);
+}
+
+// Add a line to the start-up log; shown on the boot screen and written to the ESPHome log.
+inline void boot_log(Nextion *d, const std::string &msg) {
+  auto &s = state();
+  char stamp[12];
+  snprintf(stamp, sizeof(stamp), "%5.1fs ", esphome::millis() / 1000.0f);
+  s.boot_log.push_back(stamp + msg);
+  while (s.boot_log.size() > BOOT_LOG_LINES) s.boot_log.pop_front();
+  ESP_LOGI("nspanel.boot", "%s", msg.c_str());
+  if (d != nullptr) draw_boot(d);
+}
+
 // Page number as reported in the `page` event: 0 home, 1-4 grid page, 9 notification.
 inline int event_page() {
   auto &s = state();
   if (s.display_page == PAGE_GRID) return s.grid_shown;
   if (s.display_page == PAGE_NOTIFY) return PAGE_EVENT_NOTIFY;
+  if (s.display_page == PAGE_BOOT) return PAGE_EVENT_BOOT;
   return 0;
 }
 

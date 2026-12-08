@@ -4,4 +4,4 @@ dim=100
 recmod=0          // passive mode: ESPHome sends the commands
 baud=115200       // same speed as the uart in ESPHome
 printh 00 00 00 ff ff ff 88 ff ff ff  // "ready" for ESPHome
-page 0
+page boot  // boot screen with device info and the start-up log; the firmware moves on to home

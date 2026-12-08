@@ -8,6 +8,7 @@ pages = [
     "home",
     "grid",
     "notify",
+    "boot",
 ]
 pictures = []
 fonts = [

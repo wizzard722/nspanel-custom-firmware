@@ -7,6 +7,7 @@ namespace nspanel_custom {
 static const uint8_t PAGE_HOME = 0;
 static const uint8_t PAGE_GRID = 1;
 static const uint8_t PAGE_NOTIFY = 2;
+static const uint8_t PAGE_BOOT = 3;
 static const uint8_t HOME_SLOTS = 4;
 static const uint8_t GRID_SLOTS = 8;
 
@@ -94,8 +95,11 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {2, "t_ntitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
     {2, "t_ntext", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
     {2, "b_ok", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "OK"},
+    {3, "t_bname", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "NSPanel"},
+    {3, "t_binfo", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "Starting..."},
+    {3, "t_blog", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
 };
 
-static const char *const PAGE_NAMES[] = {"home", "grid", "notify"};
+static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot"};
 
 }  // namespace nspanel_custom

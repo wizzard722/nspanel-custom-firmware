@@ -63,7 +63,9 @@ The NSPanel custom firmware draws what the
     ([ADR 0023](adr/0023-robust-boot-and-connection.md))
 16. **Live, not restart.** Every change is applied while the panel runs; the ESP32 restarts only for a firmware
     update or as a last-resort recovery. ([ADR 0024](adr/0024-live-configuration.md))
-17. **English everywhere in the repositories.** Other languages are a display setting.
+17. **Show what it is doing.** From power-on the panel shows who it is and each start-up step, so a problem is
+    visible on the wall without a laptop. ([ADR 0025](adr/0025-boot-screen.md))
+18. **English everywhere in the repositories.** Other languages are a display setting.
     ([ADR 0016](adr/0016-english.md))
 
 ## Decisions

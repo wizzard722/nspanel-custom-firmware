@@ -1,0 +1,58 @@
+[page]
+name = "boot"
+type = "page"
+x = 0
+y = 0
+w = 480
+h = 320
+sta = 1
+bco = "#0b1a2e"
+
+[[component]]
+name = "t_bname"
+type = "text"
+x = 15
+y = 8
+w = 435
+h = 36
+sta = 1
+font = "Sarasa26"
+bco = "#0b1a2e"
+pco = "#ffffff"
+xcen = 0
+txt = "NSPanel"
+txt_maxl = 40
+
+[[component]]
+name = "t_binfo"
+type = "text"
+x = 15
+y = 48
+w = 435
+h = 110
+sta = 1
+font = "Sarasa16"
+bco = "#0b1a2e"
+pco = "#9fb3c8"
+xcen = 0
+txt = "Starting..."
+txt_maxl = 400
+isbr = 1
+ycen = 0
+
+[[component]]
+name = "t_blog"
+type = "text"
+x = 15
+y = 162
+w = 435
+h = 150
+sta = 1
+font = "Sarasa16"
+bco = "#13263f"
+pco = "#ffffff"
+xcen = 0
+txt = ""
+txt_maxl = 600
+isbr = 1
+ycen = 0

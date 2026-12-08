@@ -1,0 +1,3 @@
+// The firmware fills the boot screen: device info and what it is doing while it starts.
+on boot.load:
+  sendme
