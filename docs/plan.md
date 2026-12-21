@@ -42,6 +42,8 @@ ESPHome 2026.12.2 on `nspanel-dev`, ESP32 rev3.1, log at INFO for about 8 minute
 
 ## Phase 2 - Driver in the integration (3-5 sessions)
 
+Done (integration ADR 0023 and later, merged 2026-12-08): every step below.
+
 | Step | Notes |
 | --- | --- |
 | ADR in the integration that amends ADR 0002: a second firmware type | NSPanel Easy keeps working unchanged |
@@ -53,6 +55,10 @@ ESPHome 2026.12.2 on `nspanel-dev`, ESP32 rev3.1, log at INFO for about 8 minute
 | Live preview from this repo's page sources | Like the NSPanel Easy preview (ADR 0012) |
 
 ## Phase 3 - Everything the integration can set today (6-10 sessions)
+
+Done (firmware ADR 0026-0030, 2026-12-08), with *confirm* on buttons as a message with a *Yes* button in the
+driver (2026-12-21). Font size per text, hiding zero values and unavailable buttons are not options of the
+integration, so there is nothing to map yet.
 
 Every option on the NSPanels page must work on this firmware too. Each row is a page or part of the display, an
 API addition and a driver mapping.
@@ -87,7 +93,7 @@ API addition and a driver mapping.
 | Thermostat on the panel | Done in the firmware (ADR 0033): `climate` on a chosen relay with the NTC, calibration offset |
 | Child lock and cleaning mode | Done in the firmware (ADR 0031): cleaning mode for a set time, child lock as a switch; unlock by holding the left hardware button 5 s |
 | Diagnostics page | Done (ADR 0035): hold the clock on home |
-| Languages and themes | All on-screen texts English by default, Dutch as an option; themes as files the integration loads and sends with one action |
+| Languages and themes | Done: on-screen texts in English or Dutch (`language` in `settings`); themes by name, sent with one `theme` action (integration ADR 0025) |
 | Night clock, brightness by time of day, wake on motion | Done in the firmware (ADR 0031): night brightness window, checked by the panel every minute; wake on motion in the driver |
 | Priority messages with confirm | Done in the firmware (ADR 0036): queue by priority, action button; driver and RoomControl use `level` and `notify_closed` |
 | Doorbell popup | Done in the firmware (ADR 0036): `doorbell` level with chime and an action button; no camera |
@@ -95,7 +101,7 @@ API addition and a driver mapping.
 | Countdown when the alarm is armed | Done in the firmware (ADR 0034). `countdown` action (title, seconds): a full-screen countdown that runs on the panel itself (no message per second); a tap on *Use panel* hides it and leaves a small countdown chip on top, so the panel stays usable; `countdown_cancel` when the alarm is disarmed. The driver starts it on the alarm's `arming` state |
 | Energy and waste | Done: slots and the utilities page (ADR 0030) |
 | Timer and kitchen timer | Done (ADR 0032): `timer` page with the buzzer, runs on the panel |
-| Room-aware panels and RoomControl | The panel's area picks a profile template; RoomControl's rooms, messages, doorbell and alarm go to the panels of that room |
+| Room-aware panels and RoomControl | Done (integration ADR 0031): the panel's area picks a profile template; RoomControl's rooms, messages, doorbell and alarm go to the panels of that room |
 | RoomControl alarm clocks on the panel | Done in the driver (integration ADR 0027): slot on the clock's switch; long press or the *Stop* button of the ringing message stops it |
 | Backup and restore of panel settings | Done: every custom firmware setting lives in the profile or the panel's own settings, which the integration's backup (ADR 0021) holds; the panel keeps only what the integration resends |
 
