@@ -1099,7 +1099,8 @@ script:
   - id: boot_wait_config  # Home Assistant is there but no configuration came: go to home 15 s after the time sync
     mode: single
     then:
-      - lambda: nspanel_custom::boot_log(id(disp1), "api: Waiting for configuration from Home Assistant");
+      - lambda: |-
+          nspanel_custom::boot_log(id(disp1), "api: Waiting for configuration from Home Assistant");
       - delay: 15s
       - if:
           condition:
