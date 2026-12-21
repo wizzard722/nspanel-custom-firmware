@@ -25,3 +25,15 @@ add, remove or reorder components would break that contract and the firmware cod
 
 - A layout made in the editor builds into a TFT that the same firmware drives; no firmware update is needed.
 - The editor is safe by construction but limited: it moves and resizes, it does not invent new controls.
+
+## Amendment (2026-12-21): theme roles and icons
+
+- The editor may also set a component's **theme roles**, `bg` (`bg`, `tile`, `nav`, `accent`) and `fg` (`text`,
+  `muted`), so that its colours follow another role of the theme, and the **icon** of a component in an Icons font
+  (`txt`, one MDI glyph; the integration turns the icon's name into its glyph). `layout.json` gives each
+  component's current roles.
+- Only components that already follow the theme can change role; fixed colours (the QR code) stay fixed.
+- A role change also changes the firmware's table of themed components (`nspanel_custom_ids.h`), so it takes a
+  firmware build as well as a display build. ESPHome builds the firmware from `main`, so committing
+  `overrides.json` is still the only step; the panel needs both the firmware and the display update.
+- Adding slots or pages stays a code change (layout and firmware): new components would move the IDs.

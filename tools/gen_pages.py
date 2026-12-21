@@ -63,7 +63,15 @@ ICON_FLOW_OUT = "\ue04c"       # mdi:arrow-left (utilities: flowing out)
 
 
 FONTS = ("Sarasa16", "Sarasa22", "Sarasa26", "Sarasa72", "Icons32", "Icons48", "JetBrainsMono12")
-EDITABLE = ("x", "y", "w", "h", "font")  # what the HMI editor may change; never names, types or the order (IDs)
+# What the HMI editor may change; never names, types or the order (IDs). "bg" and "fg" are theme roles (the colours
+# follow the theme); "txt" only of an icon (a component in an Icons font), as one MDI glyph.
+EDITABLE = ("x", "y", "w", "h", "font", "bg", "fg", "txt")
+BG_ROLE_NAMES = {"bg": BG, "tile": TILE, "nav": NAV, "accent": ACCENT}
+FG_ROLE_NAMES = {"text": FG, "muted": MUTED}
+
+
+def is_icon_glyph(value: object) -> bool:
+    return isinstance(value, str) and len(value) == 1 and 0xE000 <= ord(value) <= 0xF8FF
 
 
 def load_overrides() -> dict[str, dict[str, object]]:
@@ -77,6 +85,12 @@ def load_overrides() -> dict[str, dict[str, object]]:
         assert not bad, f"overrides.json: {key} changes {sorted(bad)}; only {EDITABLE} can change"
         if "font" in change:
             assert change["font"] in FONTS, f"overrides.json: {key} has unknown font {change['font']}"
+        if "bg" in change:
+            assert change["bg"] in BG_ROLE_NAMES, f"overrides.json: {key} has unknown bg role {change['bg']}"
+        if "fg" in change:
+            assert change["fg"] in FG_ROLE_NAMES, f"overrides.json: {key} has unknown fg role {change['fg']}"
+        if "txt" in change:
+            assert is_icon_glyph(change["txt"]), f"overrides.json: {key}: txt must be one MDI glyph"
     return components
 
 
@@ -99,7 +113,18 @@ class Page:
         """Add a component and return its component ID (the page itself is 0)."""
         key = f"{self.name}.{attrs['name']}"
         if key in OVERRIDDEN:
-            attrs.update(OVERRIDDEN[key])
+            change = dict(OVERRIDDEN[key])
+            if "bg" in change:
+                assert str(attrs.get("bco")) in BG_ROLES, f"{key} has a fixed background, no theme role"
+                attrs["bco"] = BG_ROLE_NAMES[str(change.pop("bg"))]
+            if "fg" in change:
+                assert str(attrs.get("pco")) in FG_ROLES, f"{key} has a fixed text colour, no theme role"
+                attrs["pco"] = FG_ROLE_NAMES[str(change.pop("fg"))]
+                if attrs.get("type") == "button":
+                    attrs["pco2"] = attrs["pco"]
+            if "txt" in change:
+                assert str(attrs.get("font", "")).startswith("Icons"), f"{key}: only the text of an icon can change"
+            attrs.update(change)
             APPLIED.add(key)
         x, y, w, h = (attrs.get(k) for k in ("x", "y", "w", "h"))
         if isinstance(x, int) and isinstance(w, int):
@@ -561,6 +586,10 @@ def check_overrides(pages: list[Page]) -> None:
                 )
 
 
+ROLE_NAMES_BG = {colour: name for name, colour in BG_ROLE_NAMES.items()}
+ROLE_NAMES_FG = {colour: name for name, colour in FG_ROLE_NAMES.items()}
+
+
 def layout_json(pages: list[Page]) -> str:
     """The layout for the HMI editor: pages and components with what it may change and what it must keep."""
     return json.dumps(
@@ -583,6 +612,8 @@ def layout_json(pages: list[Page]) -> str:
                             "font": c.get("font"),
                             "touch": c.get("sendkey") == 3,
                             "bco": c.get("bco"),
+                            "bg": ROLE_NAMES_BG.get(str(c.get("bco"))),
+                            "fg": ROLE_NAMES_FG.get(str(c.get("pco"))),
                             "txt": c.get("txt", ""),
                         }
                         for c in page.components
