@@ -36,6 +36,7 @@ ESPHome 2026.12.2 on `nspanel-dev`, ESP32 rev3.1, log at INFO for about 8 minute
 | `Bootloader supports SRAM1 as IRAM (+40KB)` | Not set in the package | Set `sram1_as_iram: true` under `esp32 > framework > advanced` (40 KB more IRAM); a substitution to turn it off for panels with an older bootloader |
 | Log says version `0.1.0`, the release is 0.9.0 | `esphome > project > version` was never raised; the release check only reads `FIRMWARE_VERSION` in `nspanel_custom.h` | Raise it to the release number and let the release workflow check it too, or set both from one substitution |
 | Memory steady: heap free 197.6 KB, largest block 77.8 KB, PSRAM free 2.0 MB | No leak in 8 minutes | Find out what holds the other 2 MB of PSRAM (Wi-Fi/LwIP buffers, display buffers); check again over 24 hours and during a TFT upload |
+| Boot screen waits about 90 s on step 4 of 6 | Step 5 needs `config_done` from the integration; the panel was not set up in the integration yet, so only the 90 s fallback took it to home | Show "Waiting for configuration from Home Assistant" as soon as HA is connected; go to home 15 s after the time sync when no configuration comes; the configuration still applies when it arrives later |
 | Panel temperature rises 18.2 to 18.5 °C in 6 minutes | Probably the panel warming up after the start | Compare with a room thermometer after an hour; set the offset with the `calibration` action and write the usual offset in the install guide |
 
 ## Phase 2 - Driver in the integration (3-5 sessions)
