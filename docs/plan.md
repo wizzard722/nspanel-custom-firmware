@@ -25,6 +25,19 @@ The tests to run on a real panel are in [panel-test.md](panel-test.md).
 | Fast, stable TFT upload | Upload at 921600 baud with retries; measured time in the README; smaller fonts (Latin subset instead of "full") to cut the TFT size |
 | Event and action check from Developer Tools | Every action in `docs/api.md` tried by hand, every event seen |
 
+### Findings from the first panel log (2026-12-21)
+
+ESPHome 2026.12.2 on `nspanel-dev`, ESP32 rev3.1, log at INFO for about 8 minutes.
+
+| Finding | Cause (as far as the log shows) | To do |
+| --- | --- | --- |
+| TFT upload fails: `Upload prep failed 0 ''`, then `Upload failed` | The TFT URL answered (the size check comes first and passed), but the display sent no ready byte (0x05) within 5 s after the upload command at 921600 baud | Retry once at 115200 baud when the prep fails, and say so in the log; test 1.3 again with `tft_upload_baud: "115200"`; log `nextion.upload` at DEBUG during an upload so the next failure shows the baud rate and the display's answer |
+| `api took a long time for an operation (5847 ms)` | The `upload_tft` action runs the upload inside the API call, so the call blocks until the upload ends | Start the upload from a script after the action returns, so Home Assistant gets its answer at once |
+| `Bootloader supports SRAM1 as IRAM (+40KB)` | Not set in the package | Set `sram1_as_iram: true` under `esp32 > framework > advanced` (40 KB more IRAM); a substitution to turn it off for panels with an older bootloader |
+| Log says version `0.1.0`, the release is 0.9.0 | `esphome > project > version` was never raised; the release check only reads `FIRMWARE_VERSION` in `nspanel_custom.h` | Raise it to the release number and let the release workflow check it too, or set both from one substitution |
+| Memory steady: heap free 197.6 KB, largest block 77.8 KB, PSRAM free 2.0 MB | No leak in 8 minutes | Find out what holds the other 2 MB of PSRAM (Wi-Fi/LwIP buffers, display buffers); check again over 24 hours and during a TFT upload |
+| Panel temperature rises 18.2 to 18.5 °C in 6 minutes | Probably the panel warming up after the start | Compare with a room thermometer after an hour; set the offset with the `calibration` action and write the usual offset in the install guide |
+
 ## Phase 2 - Driver in the integration (3-5 sessions)
 
 | Step | Notes |
