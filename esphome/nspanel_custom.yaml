@@ -19,8 +19,13 @@ substitutions:
   long_press_ms: "800"
   setup_ap_password: ""  # empty = open setup hotspot; set 8+ characters to protect it
   log_level: INFO  # DEBUG for troubleshooting; DEBUG costs CPU on every display command
-  # TFT upload: send at 921600 baud (about 8x faster than 115200), retry dropped HTTP reads
+  # TFT upload: send at 921600 baud (about 8x faster than 115200), retry dropped HTTP reads. When the display does
+  # not accept that rate, the panel power cycles the display and tries once more at 115200.
   tft_upload_baud: "921600"
+  # 40 KB more internal RAM for code. Only with a bootloader from ESP-IDF 5.1 or later: a panel flashed over USB
+  # with this firmware has one (the log then says "Bootloader supports SRAM1 as IRAM"). A panel that only ever
+  # got OTA updates, e.g. from NSPanel Easy, may have an older one and would not start: keep it "false" there.
+  sram1_as_iram: "false"
 
 esphome:
   name: ${name}
@@ -28,7 +33,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.1.0"
+    version: "0.9.0"  # the firmware version everywhere (FIRMWARE_VERSION); the release workflow checks it
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -78,8 +83,9 @@ esp32:
     advanced:
       minimum_chip_revision: "3.0"
       flash_chip: generic
+      sram1_as_iram: ${sram1_as_iram}
     sdkconfig_options:
-      # The NSPanel's 4 MB PSRAM sits on non-standard pins (as in NSPanel Easy)
+      # The NSPanel's PSRAM sits on non-standard pins (as in NSPanel Easy)
       CONFIG_D0WD_PSRAM_CLK_IO: "5"
       CONFIG_D0WD_PSRAM_CS_IO: "18"
       # Put large allocations, Wi-Fi and network buffers in PSRAM, keep internal RAM free
@@ -739,11 +745,9 @@ api:
       variables:
         url: string
       then:
-        - script.execute: before_tft_upload
-        - script.wait: before_tft_upload
-        - lambda: |-
-            if (!url.empty()) id(disp1).set_tft_url(url);
-            id(disp1).upload_tft(${tft_upload_baud});
+        - script.execute:
+            id: tft_upload
+            url: !lambda return url;
 
     - action: resync
       then:
@@ -788,6 +792,11 @@ wifi:
 captive_portal:
 
 interval:
+  # Boot screen: new log lines go to the display together, at most every 250 ms
+  - interval: 250ms
+    then:
+      - lambda: |-
+          if (nspanel_custom::state().boot_log_dirty) nspanel_custom::draw_boot_log(id(disp1));
   # Kitchen timer and countdown run on the panel itself: one tick a second, nothing sent while neither runs
   - interval: 1s
     then:
@@ -874,6 +883,11 @@ time:
               nspanel_custom::boot_log(id(disp1), "time: Synced " + id(ha_time).now().strftime("%Y-%m-%d %H:%M:%S"));
               nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_TIME);
             }
+        - if:
+            condition:
+              lambda: return !nspanel_custom::state().boot_done && !nspanel_custom::state().config_done;
+            then:
+              - script.execute: boot_wait_config
 
 globals:
   - id: thermostat_relay  # relay the thermostat switches: 0 none, 1 or 2; kept over restarts
@@ -1008,6 +1022,33 @@ script:
     then:
       - logger.log: "Starting TFT upload"
 
+  # TFT upload, from the button or the upload_tft action. Runs after the action has returned, so Home Assistant
+  # is not kept waiting. On success the panel restarts; when the display does not take the upload at
+  # tft_upload_baud, power cycle it and try once more at 115200.
+  - id: tft_upload
+    mode: single
+    parameters:
+      url: string
+    then:
+      - delay: 100ms  # let the API call that started this return first
+      - script.execute: before_tft_upload
+      - script.wait: before_tft_upload
+      - lambda: |-
+          if (!url.empty()) id(disp1).set_tft_url(url);
+          id(disp1).upload_tft(${tft_upload_baud});
+      - if:
+          condition:
+            lambda: return ${tft_upload_baud} != 115200;
+          then:
+            - logger.log:
+                level: WARN
+                format: "TFT upload at ${tft_upload_baud} baud failed; power cycling the display, then 115200 baud"
+            - switch.turn_off: screen_power
+            - delay: 2s
+            - switch.turn_on: screen_power
+            - delay: 5s  # the display starts up
+            - lambda: id(disp1).upload_tft(115200);
+
   # ---- boot screen ----
   - id: update_boot_info  # the device facts on the boot screen (every 2 s while it is shown)
     then:
@@ -1054,6 +1095,19 @@ script:
       - delay: 1s  # let the full bar be seen
       - lambda: |-
           if (nspanel_custom::state().display_page == nspanel_custom::PAGE_BOOT) id(disp1).goto_page("home");
+
+  - id: boot_wait_config  # Home Assistant is there but no configuration came: go to home 15 s after the time sync
+    mode: single
+    then:
+      - lambda: nspanel_custom::boot_log(id(disp1), "api: Waiting for configuration from Home Assistant");
+      - delay: 15s
+      - if:
+          condition:
+            lambda: return !nspanel_custom::state().boot_done;
+          then:
+            - lambda: |-
+                nspanel_custom::boot_log(id(disp1), "api: No configuration yet, starting; it applies when it comes", 'W');
+            - script.execute: boot_finish
 
   - id: boot_timeout  # without Home Assistant, go to home after 90 s anyway: the panel works without it
     then:
@@ -1609,9 +1663,9 @@ button:
     name: Upload TFT
     entity_category: config
     on_press:
-      - script.execute: before_tft_upload
-      - script.wait: before_tft_upload
-      - lambda: id(disp1).upload_tft(${tft_upload_baud});
+      - script.execute:
+          id: tft_upload
+          url: ""
   - platform: restart
     name: Restart
 

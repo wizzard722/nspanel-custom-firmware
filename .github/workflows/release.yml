@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version without v, e.g. 0.9.0 (must match FIRMWARE_VERSION in esphome/nspanel_custom.h)"
+        description: "Version without v, e.g. 0.9.0 (must match the project version in esphome/nspanel_custom.yaml)"
         required: true
       prerelease:
         description: "Mark as pre-release"
@@ -27,8 +27,8 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          grep -q "FIRMWARE_VERSION = \"$VERSION\"" esphome/nspanel_custom.h || {
-            echo "FIRMWARE_VERSION in esphome/nspanel_custom.h is not $VERSION"; exit 1; }
+          grep -q "^    version: \"$VERSION\"" esphome/nspanel_custom.yaml || {
+            echo "esphome > project > version in esphome/nspanel_custom.yaml is not $VERSION"; exit 1; }
           grep -q "^## $VERSION" CHANGELOG.md || { echo "CHANGELOG.md has no section $VERSION"; exit 1; }
           test -f hmi/nspanel_custom.tft
           if git ls-remote --exit-code --tags origin "v$VERSION"; then echo "v$VERSION exists"; exit 1; fi

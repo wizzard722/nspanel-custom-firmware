@@ -10,8 +10,8 @@ belongs to its firmware. Until now everything followed `main`.
 
 ## Decision
 
-- Versions follow Semantic Versioning. `FIRMWARE_VERSION` in `nspanel_custom.h` and a section in `CHANGELOG.md`
-  name the version; the major number changes only when the API changes in a way an older integration cannot follow.
+- Versions follow Semantic Versioning. The project version in `nspanel_custom.yaml` (`esphome > project >
+  version`, which `FIRMWARE_VERSION` takes over) and a section in `CHANGELOG.md` name the version; the major number changes only when the API changes in a way an older integration cannot follow.
 - A release is made by hand with the *Release* workflow once `main` is green: it checks the version and the
   changelog, tags `main` as `v<version>` and publishes a GitHub release with `nspanel_custom.tft` and the notes.
 - A device configuration chooses its release with `firmware_ref` (a tag, or `main`) and the same tag in its
