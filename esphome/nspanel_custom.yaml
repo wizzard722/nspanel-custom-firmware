@@ -1020,6 +1020,9 @@ script:
 
   - id: before_tft_upload  # add-ons extend this to free the radio and memory before a TFT upload
     then:
+      # An upload stops the loop, so new firmware would not be marked good after its first minute, and a power cut
+      # during the upload would roll it back. Firmware that gets here works.
+      - safe_mode.mark_successful:
       - logger.log: "Starting TFT upload"
 
   # TFT upload, from the button or the upload_tft action. Runs after the action has returned, so Home Assistant

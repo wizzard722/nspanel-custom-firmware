@@ -9,6 +9,8 @@ Fixes from the first test on a real panel.
 
 - TFT upload: when the display refuses `tft_upload_baud`, the panel power cycles the display and retries at 115200;
   the upload starts after the action has returned, so Home Assistant is not kept waiting.
+- Starting a TFT upload marks new firmware as good: a power cut during the upload no longer brings back the previous
+  firmware ("OTA rollback detected").
 - New substitution `sram1_as_iram` (off by default): 40 KB more IRAM on panels flashed over USB.
 - The ESPHome project version is now the firmware version (it said 0.1.0).
 - The TFT carries the version too. The device page in Home Assistant shows **Firmware version** and **TFT version**
