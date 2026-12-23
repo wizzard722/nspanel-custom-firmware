@@ -20,6 +20,8 @@ Fixes from the first test on a real panel.
   log lines are drawn together, at most every 250 ms.
 - The text fonts hold Latin, Greek and symbols only (no Chinese, Korean and others): the TFT is about 3.5 MB
   smaller, so its upload is faster.
+- Starting a TFT upload marks new firmware as good: a power cut during the upload no longer brings back the previous
+  firmware ("OTA rollback detected").
 
 ## 0.9.0
 
