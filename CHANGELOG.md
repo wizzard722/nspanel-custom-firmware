@@ -5,7 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org): the major number chan
 
 ## 0.10.0
 
-Fixes from the first test on a real panel.
+Fixes from the first test on a real panel. The new upload path (progress in the log, 921600 baud, the retry and the
+restart) and the protection against a rollback have not run on a real panel yet.
 
 - TFT upload: when an upload fails, the panel power cycles the display and retries at 115200, and restarts when that
   fails too; the upload starts after the action has returned, so Home Assistant is not kept waiting.
