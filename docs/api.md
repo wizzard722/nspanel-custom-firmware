@@ -71,7 +71,7 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `slot_info` | `page` int, `slot` int, `info` string, `centered` bool | The second line of a slot (e.g. "On · 80%"), and whether its icon and name stand in the middle (scenes). |
 | `grid_page` | `page` int (1-4), `title` string | Sets a grid page's title. |
 | `grid_pages` | `count` int (0-4) | How many grid pages are used. 0 takes them out of the page ring. |
-| `home_text` | `field` string, `value` string | `field`: `temp_out`, `temp_in`, `status`, `room` (top bar) or `weather_icon` (a glyph). An empty `temp_in` shows the panel's own sensor. |
+| `home_text` | `field` string, `value` string | `field`: `temp_out`, `temp_in`, `status`, `room` (top bar) or `weather_icon` (a glyph). An empty `temp_in` shows the panel's own sensor. A space hides it. |
 | `home_value` | `index` int (1-4), `icon` string, `value` string, `color` int | One of the 4 values on home, a formatted value. Empty hides it. `icon` and `color` are not shown since 0.12.0. |
 | `home_value_label` | `index` int (1-4), `label` string, `color` int | The name above a value, and the colour of the value (-1 = the text colour). |
 | `chip` | `index` int (1-7), `icon` string, `color` int | One of the 7 status icons in the top bar. An empty icon hides it. |

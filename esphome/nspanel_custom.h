@@ -787,7 +787,8 @@ inline void draw_top(Nextion *d, const std::string &title) {
 // The tiles on home (mockup 1): the indoor temperature, then the values in use.
 inline uint8_t home_tiles(int8_t *out) {  // 0 = indoor temperature, 1-4 = a value
   uint8_t n = 0;
-  if (!temp_in_text().empty()) out[n++] = 0;
+  const std::string temp_in = temp_in_text();
+  if (!temp_in.empty() && temp_in != " ") out[n++] = 0;  // a space: hidden in Home Assistant
   for (int8_t v = 1; v <= HOME_VALUES; v++)
     if (!state().values[v - 1].value.empty()) out[n++] = v;
   return n;

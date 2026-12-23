@@ -156,6 +156,14 @@ int main() {
   *opened = {};
   assert(source_for(s.climate, "", false) == &c);
 
+  int8_t tiles[HOME_TILES];
+  assert(home_tiles(tiles) == 3 && tiles[0] == 0);
+  s.temp_out = s.temp_in;
+  s.temp_in = " ";
+  assert(home_tiles(tiles) == 2 && tiles[0] == 1);
+  s.temp_in = s.temp_out;
+  s.temp_out = "4°";
+
   // More than the mockups show: the 7 buttons of page 0, 8 slots on a page, all chips, 5 values, a hardware button
   s.home[6] = slot("\ue335", "Seventh", "", 0);
   s.home[0] = slot("\ue335", "First", "On", 1);
