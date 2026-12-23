@@ -828,7 +828,19 @@ interval:
     startup_delay: 5s
     then:
       - lambda: |-
-          if (id(disp1).is_connected() || id(disp1).is_updating()) return;
+          if (id(disp1).is_updating()) return;
+          if (id(disp1).is_connected()) {
+            // Connected, but ESPHome only calls the display ready after an "OK", and sends the commands that turn
+            // those answers on just once. A sleeping or restarted display misses them: send them again after 15 s.
+            static uint8_t waiting = 0;
+            if (id(display_ready)) waiting = 0;
+            else if (++waiting > 3) {
+              waiting = 0;
+              ESP_LOGI("nspanel_custom", "The display is connected but not ready, waking it");
+              id(tf_uart).write_str("sleep=0\xFF\xFF\xFF" "bkcmd=3\xFF\xFF\xFF");
+            }
+            return;
+          }
           id(tf_uart).set_baud_rate(id(tf_uart).get_baud_rate() == 921600 ? 115200 : 921600);
           id(tf_uart).load_settings(false);
           ESP_LOGI("nspanel_custom", "No answer from the display, trying %u baud", (unsigned) id(tf_uart).get_baud_rate());
@@ -1123,11 +1135,11 @@ script:
           else:
             - while:
                 condition:
-                  # A display that does not answer is only uploaded to when an earlier try may have caused that
+                  # A display that never answered is only uploaded to when an earlier try may have caused that
                   lambda: |-
                     const uint32_t tries = nspanel_custom::tft_tries();
                     return id(tft_auto_update_switch).state && tries < ${tft_auto_update_tries} &&
-                           (id(display_ready) || tries > 0);
+                           (id(display_ready) || id(disp1).is_connected() || tries > 0);
                 then:
                   - wait_until:
                       condition:
@@ -1153,7 +1165,7 @@ script:
                   ESP_LOGW("nspanel", "TFT '%s', firmware %s: no automatic TFT update (%u of ${tft_auto_update_tries} tries used, "
                            "display %s); use the Upload TFT button", id(tft_version).state.c_str(),
                            nspanel_custom::FIRMWARE_VERSION, (unsigned) nspanel_custom::tft_tries(),
-                           id(display_ready) ? "answers" : "does not answer");
+                           id(display_ready) || id(disp1).is_connected() ? "answers" : "does not answer");
 
   # ---- boot screen ----
   - id: update_boot_info  # the device facts on the boot screen (every 2 s while it is shown)
