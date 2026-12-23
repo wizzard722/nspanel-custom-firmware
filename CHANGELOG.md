@@ -7,6 +7,11 @@ Versions follow [Semantic Versioning](https://semver.org): the major number chan
 
 Update the firmware first, then the TFT.
 
+**Before updating over Wi-Fi:** `sram1_as_iram` is now on by default. A panel that was never flashed over USB with this
+firmware may have an old bootloader and would not start any more (only a USB flash brings it back). Set
+`sram1_as_iram: "false"` in the `substitutions` of such a panel, unless its log says
+`Bootloader supports SRAM1 as IRAM`.
+
 - The TFT is about 2 MB smaller, so its upload takes about half the time: the 48 px icon font holds only the weather
   icons. The icon on the details page is 32 px now, and the HMI editor no longer offers the 48 px font.
 - The display runs at 921600 baud in normal use (was 115200), so pages fill faster. The panel waits when 12 commands

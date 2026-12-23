@@ -22,10 +22,11 @@ substitutions:
   # TFT upload: send at 921600 baud (about 8x faster than 115200), retry dropped HTTP reads. When the upload fails,
   # the panel power cycles the display and tries once more at 115200.
   tft_upload_baud: "921600"
-  # 40 KB more internal RAM for code. Only with a bootloader from ESP-IDF 5.1 or later: a panel flashed over USB
-  # with this firmware has one (the log then says "Bootloader supports SRAM1 as IRAM"). A panel that only ever
-  # got OTA updates, e.g. from NSPanel Easy, may have an older one and would not start: keep it "false" there.
-  sram1_as_iram: "false"
+  # 40 KB more internal RAM for code. Needs a bootloader from ESP-IDF 5.1 or later, which a panel flashed over USB
+  # with this firmware has. WARNING: with an older bootloader the panel does not start any more and needs a USB
+  # flash. A panel that only ever got OTA updates, e.g. from NSPanel Easy, may have one: set "false" for it, unless
+  # its log says "Bootloader supports SRAM1 as IRAM".
+  sram1_as_iram: "true"
 
 esphome:
   name: ${name}
