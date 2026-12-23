@@ -1327,12 +1327,19 @@ inline uint8_t climate_mode_for(uint8_t component_id) {
   return (component_id - MODE_ZONE) * modes / MODE_ZONES + 1;
 }
 
-// Where Home Assistant's data goes: to the page opened from a tile, or to the one in the ring.
-template<typename T> inline T *source_for(T *all, const std::string &key, bool open) {
-  if (open) return &all[SOURCE_OPENED];
-  if (!all[SOURCE_OPENED].key.empty() && all[SOURCE_OPENED].key == key && all[SOURCE_RING].key != key)
-    return &all[SOURCE_OPENED];
-  return &all[SOURCE_RING];
+// Where Home Assistant's data goes: to the page opened from a tile, or to the one in the ring. Both can have the same
+// entity: then to the one the user looks at, and share_source gives the other one the same.
+inline bool opened_shown();
+
+template<typename T> inline T *source_for(T *all, const std::string &key, bool show) {
+  if (show) return &all[SOURCE_OPENED];
+  const bool opened = !key.empty() && all[SOURCE_OPENED].key == key;
+  return &all[opened && (opened_shown() || all[SOURCE_RING].key != key) ? SOURCE_OPENED : SOURCE_RING];
+}
+
+template<typename T> inline void share_source(T *all, const T *from) {
+  T *other = from == &all[SOURCE_RING] ? &all[SOURCE_OPENED] : &all[SOURCE_RING];
+  if (!from->key.empty() && other->key == from->key) *other = *from;
 }
 
 // ---- media page (mockup 5) ----

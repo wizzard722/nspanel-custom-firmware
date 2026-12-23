@@ -797,6 +797,7 @@ api:
             const std::string rows[][2] = {{label1, value1}, {label2, value2}, {label3, value3}};
             for (int n = 0; n < nc::CLIMATE_ROWS; n++)
               for (int part = 0; part < 2; part++) c->rows[n][part] = rows[n][part];
+            nc::share_source(s.climate, c);
             if (show) nc::open_source(id(disp1), nc::PAGE_THERMOSTAT);
             else nc::source_changed(id(disp1), nc::PAGE_THERMOSTAT);
 
@@ -826,6 +827,7 @@ api:
             m->position = std::max<int>(0, position);
             m->duration = std::max<int>(0, duration);
             m->volume = std::max<int>(-1, std::min<int>(volume, 100));
+            nc::share_source(s.media, m);
             if (show) nc::open_source(id(disp1), nc::PAGE_MEDIA);
             else nc::source_changed(id(disp1), nc::PAGE_MEDIA);
 

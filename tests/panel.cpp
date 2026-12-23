@@ -141,6 +141,21 @@ int main() {
   picture("media_later_fresh");
   open(PAGE_MEDIA);
 
+  // The entity of the ring opened from a tile: new data goes to the page shown, and both keep the same
+  auto *opened = source_for(s.climate, c.key, true);
+  assert(opened == &s.climate[SOURCE_OPENED]);
+  *opened = c;
+  s.climate_shown = SOURCE_OPENED;
+  s.display_page = PAGE_THERMOSTAT;
+  assert(source_for(s.climate, c.key, false) == opened);
+  opened->target = 19;
+  share_source(s.climate, opened);
+  assert(c.target == 19);
+  s.climate_shown = SOURCE_RING;
+  assert(source_for(s.climate, c.key, false) == &c);
+  *opened = {};
+  assert(source_for(s.climate, "", false) == &c);
+
   // More than the mockups show: the 7 buttons of page 0, 8 slots on a page, all chips, 5 values, a hardware button
   s.home[6] = slot("\ue335", "Seventh", "", 0);
   s.home[0] = slot("\ue335", "First", "On", 1);
