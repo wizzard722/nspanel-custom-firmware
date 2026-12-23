@@ -23,6 +23,8 @@ firmware may have an old bootloader and would not start any more (only a USB fla
   **Automatic TFT update** (on by default), substitutions `tft_auto_update_delay` and `tft_auto_update_tries`.
 - A display that connects but does not become ready (seen with an older TFT after the update to 0.11.0) is woken and
   asked again after 15 s; before, home stayed empty and the automatic TFT update did not start.
+- The TFT version is read again when the first answer is lost; it stayed unknown after a start, which could also start
+  an automatic TFT update that was not needed.
 - TFT upload: a stalled download no longer restarts the panel after 5 s, before the retries could run.
 - Versions reported at start: the start-up log begins with the firmware version and says so when the TFT version is
   unknown; the ESPHome log shows one line with the firmware, TFT and ESPHome versions each time Home Assistant or a log

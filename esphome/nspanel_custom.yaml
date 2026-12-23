@@ -1102,6 +1102,25 @@ script:
       - delay: 2s
       - lambda: App.safe_reboot();
 
+  # Right after the start ESPHome drops the answer: the "OK"s to its own set-up commands, which it does not queue,
+  # remove the question from its queue. So ask a moment later, and again while there is no answer.
+  - id: read_tft_version
+    mode: single
+    then:
+      - repeat:
+          count: 5
+          then:
+            - if:
+                condition:
+                  lambda: return !id(tft_version).has_state();
+                then:
+                  - delay: 500ms
+                  - component.update: tft_version
+                  - wait_until:
+                      condition:
+                        lambda: return id(tft_version).has_state();
+                      timeout: 500ms
+
   # Automatic TFT update (firmware ADR 0039): once the panel has started, upload the TFT when it is not of the
   # firmware's version. Every upload ends in a restart, which starts this again; the tries in flash end the circle.
   - id: tft_auto_update
@@ -1115,18 +1134,15 @@ script:
             lambda: return id(display_ready);
           timeout: 4min
       - delay: ${tft_auto_update_delay}
-      # No version yet: ask once more, so a lost answer is not taken for a TFT from before 0.10.0
+      # No version yet: ask again, so a lost answer is not taken for a TFT from before 0.10.0
       - if:
           condition:
             lambda: return id(display_ready) && !id(tft_version).has_state();
           then:
-            - lambda: id(disp1).send_command("sleep=0");
+            - lambda: id(disp1).sleep(false);  // send_command drops everything while the display sleeps
             - delay: 1s
-            - component.update: tft_version
-            - wait_until:
-                condition:
-                  lambda: return id(tft_version).has_state();
-                timeout: 10s
+            - script.execute: read_tft_version
+            - script.wait: read_tft_version
       - if:
           condition:
             lambda: return id(tft_version).state == nspanel_custom::FIRMWARE_VERSION;
@@ -1533,13 +1549,10 @@ display:
               // The display restarted on its own (or after a TFT upload): straight back to home
               id(disp1).goto_page("home");
             }
-        - component.update: tft_version
         - script.execute: ask_config
         - script.execute: boot_timeout
-        - wait_until:  # the boot event carries the TFT version; the display answers within a moment
-            condition:
-              lambda: return id(tft_version).has_state();
-            timeout: 2s
+        - script.execute: read_tft_version  # the boot event carries the TFT version
+        - script.wait: read_tft_version
         - lambda: |-
             if (!id(tft_version).has_state()) nspanel_custom::boot_log(id(disp1), "nextion: TFT version unknown", 'W');
         - script.execute:
