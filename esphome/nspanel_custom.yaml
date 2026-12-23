@@ -775,12 +775,12 @@ api:
         value2: string
         label3: string
         value3: string
-        open: bool        # opens the page (from a tile), beside the one in the page ring
+        show: bool        # opens the page (from a tile), beside the one in the page ring
       then:
         - lambda: |-
             namespace nc = nspanel_custom;
             auto &s = nc::state();
-            auto *c = nc::source_for(s.climate, std::string(key), open);
+            auto *c = nc::source_for(s.climate, std::string(key), show);
             // While the user is choosing, an older target from Home Assistant must not jump back
             const bool choosing = id(climate_send).is_running() && c->key == std::string(key);
             const float chosen = c->target;
@@ -797,7 +797,7 @@ api:
             const std::string rows[][2] = {{label1, value1}, {label2, value2}, {label3, value3}};
             for (int n = 0; n < nc::CLIMATE_ROWS; n++)
               for (int part = 0; part < 2; part++) c->rows[n][part] = rows[n][part];
-            if (open) nc::open_source(id(disp1), nc::PAGE_THERMOSTAT);
+            if (show) nc::open_source(id(disp1), nc::PAGE_THERMOSTAT);
             else nc::source_changed(id(disp1), nc::PAGE_THERMOSTAT);
 
     - action: media  # the media page of a media player; taps come back as `detail` events with this key
@@ -811,12 +811,12 @@ api:
         position: int     # seconds; the panel counts on while it plays
         duration: int     # seconds; 0 = no progress bar
         volume: int       # 0-100; -1 = no volume
-        open: bool
+        show: bool
       then:
         - lambda: |-
             namespace nc = nspanel_custom;
             auto &s = nc::state();
-            auto *m = nc::source_for(s.media, std::string(key), open);
+            auto *m = nc::source_for(s.media, std::string(key), show);
             m->key = key;
             m->title = title;
             m->source = source;
@@ -826,7 +826,7 @@ api:
             m->position = std::max<int>(0, position);
             m->duration = std::max<int>(0, duration);
             m->volume = std::max<int>(-1, std::min<int>(volume, 100));
-            if (open) nc::open_source(id(disp1), nc::PAGE_MEDIA);
+            if (show) nc::open_source(id(disp1), nc::PAGE_MEDIA);
             else nc::source_changed(id(disp1), nc::PAGE_MEDIA);
 
     - action: calibration  # offset added to the panel's temperature sensor
