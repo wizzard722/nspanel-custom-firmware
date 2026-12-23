@@ -64,7 +64,8 @@ ICON_FLOW_IN = "\ue053"        # mdi:arrow-right (utilities: flowing in)
 ICON_FLOW_OUT = "\ue04c"       # mdi:arrow-left (utilities: flowing out)
 
 
-FONTS = ("Sarasa16", "Sarasa22", "Sarasa26", "Sarasa72", "Icons32", "Icons48", "JetBrainsMono12")
+# Icons48 is left out: it holds only weather icons (tools/subset_fonts.py), so the editor must not choose it
+FONTS = ("Sarasa16", "Sarasa22", "Sarasa26", "Sarasa72", "Icons32", "JetBrainsMono12")
 # What the HMI editor may change; never names, types or the order (IDs). "bg" and "fg" are theme roles (the colours
 # follow the theme); "txt" only of an icon (a component in an Icons font), as one MDI glyph.
 EDITABLE = ("x", "y", "w", "h", "font", "bg", "fg", "txt")
@@ -365,7 +366,7 @@ def build() -> tuple[list[Page], list[str]]:
     # ---- page 7: details of one entity: icon, state, info and up to 6 control buttons the integration defines ----
     det = Page("details")
     det.add(**text("t_dtitle", 15, 4, 423, 36, "Sarasa26", maxl=40))
-    det.add(**text("i_dicon", 12, 44, 64, 64, "Icons48", FG, 1, "", 4))
+    det.add(**text("i_dicon", 12, 44, 64, 64, "Icons32", FG, 1, "", 4))
     det.add(**text("t_dstate", 84, 46, 354, 36, "Sarasa26", FG, 0, "", 30))
     det.add(**text("t_dinfo", 84, 84, 354, 48, "Sarasa16", MUTED, 0, "", 120, wrap=True))
     det_ids = []

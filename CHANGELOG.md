@@ -3,6 +3,17 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.11.0
+
+Update the firmware first, then the TFT.
+
+- The TFT is about 2 MB smaller, so its upload takes about half the time: the 48 px icon font holds only the weather
+  icons. The icon on the details page is 32 px now, and the HMI editor no longer offers the 48 px font.
+- The display runs at 921600 baud in normal use (was 115200), so pages fill faster. The panel waits when 12 commands
+  are on their way, so the display's buffer does not overflow.
+- When the display does not answer, the panel tries 115200 and 921600 in turn: a display with an older TFT keeps
+  working until its update. Firmware 0.10.0 or older cannot talk to this TFT.
+
 ## 0.10.0
 
 Fixes from the first test on a real panel. The new upload path (progress in the log, 921600 baud, the retry and the

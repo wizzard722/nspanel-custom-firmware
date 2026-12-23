@@ -33,7 +33,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.10.0"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.11.0"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -802,6 +802,16 @@ interval:
     then:
       - lambda: |-
           if (nspanel_custom::state().boot_log_dirty) nspanel_custom::draw_boot_log(id(disp1));
+  # No answer from the display: try the other baud rate. The Sonoff display software and a TFT older than 0.11.0
+  # run at 115200, so a new TFT can still be uploaded to them.
+  - interval: 5s
+    startup_delay: 5s
+    then:
+      - lambda: |-
+          if (id(disp1).is_connected() || id(disp1).is_updating()) return;
+          id(tf_uart).set_baud_rate(id(tf_uart).get_baud_rate() == 921600 ? 115200 : 921600);
+          id(tf_uart).load_settings(false);
+          ESP_LOGI("nspanel_custom", "No answer from the display, trying %u baud", (unsigned) id(tf_uart).get_baud_rate());
   # Kitchen timer and countdown run on the panel itself: one tick a second, nothing sent while neither runs
   - interval: 1s
     then:
@@ -1391,7 +1401,8 @@ uart:
   - id: tf_uart
     tx_pin: 16
     rx_pin: 17
-    baud_rate: 115200
+    baud_rate: 921600  # as in the TFT (program.nx)
+    rx_buffer_size: 1024
 
 display:
   - platform: nextion
