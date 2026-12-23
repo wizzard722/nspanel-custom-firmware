@@ -48,7 +48,7 @@ esphome:
         - switch.turn_on: screen_power
         - lambda: |-
             char line[64];
-            snprintf(line, sizeof(line), "app: Running setup(), ESPHome %s", ESPHOME_VERSION);
+            snprintf(line, sizeof(line), "app: Firmware %s, ESPHome %s", nspanel_custom::FIRMWARE_VERSION, ESPHOME_VERSION);
             nspanel_custom::boot_log(nullptr, line);
             esp_chip_info_t chip;
             esp_chip_info(&chip);
@@ -148,6 +148,20 @@ api:
             - script.execute:
                 id: ev_simple
                 type: config_request
+      # The start-up log is over before a log viewer can connect, so report the versions to each one that does
+      - delay: 1s
+      - wait_until:
+          condition:
+            lambda: return id(tft_version).has_state();
+          timeout: 10s
+      - lambda: |-
+          const std::string tft = id(tft_version).has_state() ? id(tft_version).state : std::string("unknown");
+          if (tft == nspanel_custom::FIRMWARE_VERSION)
+            ESP_LOGI("nspanel", "Versions: firmware %s, TFT %s, ESPHome %s", nspanel_custom::FIRMWARE_VERSION, tft.c_str(),
+                     ESPHOME_VERSION);
+          else
+            ESP_LOGW("nspanel", "Versions: firmware %s, TFT %s (not the same), ESPHome %s", nspanel_custom::FIRMWARE_VERSION,
+                     tft.c_str(), ESPHOME_VERSION);
   actions:
     - action: slot
       variables:
@@ -1041,6 +1055,7 @@ script:
             type: !lambda return type;
             api_version: !lambda return nspanel_custom::API_VERSION;
             firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+            tft_version: !lambda return id(tft_version).state;
 
   - id: ev_tap
     mode: queued
@@ -1635,12 +1650,18 @@ display:
               // The display restarted on its own (or after a TFT upload): straight back to home
               nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
             }
-        - script.execute:
-            id: ev_simple
-            type: boot
         - component.update: tft_version
         - script.execute: ask_config
         - script.execute: boot_timeout
+        - wait_until:  # the boot event carries the TFT version; the display answers within a moment
+            condition:
+              lambda: return id(tft_version).has_state();
+            timeout: 2s
+        - lambda: |-
+            if (!id(tft_version).has_state()) nspanel_custom::boot_log(id(disp1), "nextion: TFT version unknown", 'W');
+        - script.execute:
+            id: ev_simple
+            type: boot
     on_page:
       then:
         - lambda: |-
