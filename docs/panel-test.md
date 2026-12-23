@@ -28,7 +28,7 @@ saw) so it can be fixed.
 
 | # | Step | Expected | When it fails |
 | --- | --- | --- | --- |
-| 2.1 | ESPHome device in HA. | Entities: Relay 1/2, Left/Right button, Temperature, Device name, Theme, Config version, API version, Upload TFT, Restart. | Encryption key in the ESPHome integration. |
+| 2.1 | ESPHome device in HA. | Entities: Relay 1/2, Left/Right button, Temperature, Device name, Theme, Config version, API version, Firmware version, TFT version (both the same), Upload TFT, Restart. | Encryption key in the ESPHome integration. |
 | 2.2 | NSPanel Easy integration offers the panel. | Discovery card; setup with a profile. | Model must be `nspanel-custom-firmware`. |
 | 2.3 | Integration diagnostics, sensor **Compatibility**. | `compatible`, API version 1. | Repairs issue `custom_api_unsupported`. |
 | 2.4 | Home screen. | Room name, clock, date, weather icon, temperatures, values, chips, 7 buttons. | Which part is empty. |

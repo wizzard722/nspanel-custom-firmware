@@ -682,3 +682,11 @@ pco = "#9fb3c8"
 xcen = 0
 txt = ""
 txt_maxl = 64
+
+[[component]]
+name = "v_tft"
+type = "variable"
+vscope = 1
+sta = 1
+txt = "0.10.0"
+txt_maxl = 16

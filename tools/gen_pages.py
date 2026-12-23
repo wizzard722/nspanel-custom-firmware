@@ -10,11 +10,13 @@ Run from the repository root:  python3 tools/gen_pages.py
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGES_DIR = ROOT / "hmi" / "src" / "nspanel_custom" / "pages"
 HEADER = ROOT / "esphome" / "nspanel_custom_ids.h"
+FIRMWARE = ROOT / "esphome" / "nspanel_custom.yaml"  # read: the version, for the TFT
 LAYOUT = ROOT / "layout" / "layout.json"        # written: every page and component, for the HMI editor
 OVERRIDES = ROOT / "layout" / "overrides.json"  # read: positions, sizes and fonts changed in the HMI editor
 
@@ -96,6 +98,13 @@ def load_overrides() -> dict[str, dict[str, object]]:
 
 OVERRIDDEN = load_overrides()
 APPLIED: set[str] = set()
+
+
+def firmware_version() -> str:
+    """esphome > project > version, the one place where the version is set."""
+    match = re.search(r'^    version: "(\d+\.\d+\.\d+)"', FIRMWARE.read_text(encoding="utf-8"), re.M)
+    assert match, f"no project version in {FIRMWARE.name}"
+    return match[1]
 
 
 def toml_value(v: object) -> str:
@@ -316,6 +325,8 @@ def build() -> tuple[list[Page], list[str]]:
         boot.add(**text(f"t_bv{n}", 76, y, 68, 24, MONO, FG, 2, "-", 16, bco=BOX))
     for n in range(1, BOOT_LOG_LINES + 1):
         boot.add(**text(f"t_bl{n}", 165, box_y + 6 + (n - 1) * 17, 268, 17, MONO, MUTED, maxl=64, bco=BOX))
+    # A global text variable (sta 1 = text); the firmware reads it at start. Last, so that no component ID moves.
+    boot.add(name="v_tft", type="variable", vscope=1, sta=1, txt=firmware_version(), txt_maxl=16)
 
     # ---- page 4: entities (one page, filled per entity page 1-4): 8 entities in 2 columns ----
     ents = Page("entities")
