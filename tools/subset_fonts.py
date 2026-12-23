@@ -1,9 +1,7 @@
-"""Cut the fonts down to the characters the panel shows, to make the TFT smaller and its upload faster.
+"""Cut Icons48 of NSPanel Easy down to the weather icons, to make the TFT smaller and its upload faster.
 
-The Sarasa fonts came from NSPanel Easy with about 10,000 characters each, Chinese, Korean and more. The panel
-shows Dutch and English (and names from Home Assistant), so only these ranges stay. A character a font lacks is
-drawn as a space. Icons32 keeps every icon: icons are chosen freely in the profiles. Icons48 only draws the
-weather, so it keeps the weather icons.
+Icons32 keeps every icon: icons are chosen freely in the profiles. Icons48 only draws the weather. The text fonts
+come from tools/make_fonts.py.
 
 Run with nxwright installed:  python3 tools/subset_fonts.py hmi/src/nspanel_custom/fonts
 """
@@ -13,11 +11,6 @@ import sys
 
 from nxwright.project.zi_font import Glyph, decode_font, encode_font
 
-TEXT = (
-    (0x0020, 0x024F),  # Basic Latin, Latin-1, Latin Extended-A and -B
-    (0x0370, 0x03FF),  # Greek (µ, Ω)
-    (0x2000, 0x2BFF),  # punctuation, currency, letterlike, arrows, maths, shapes, symbols
-)
 SPACE = (0x0020, 0x0020)
 WEATHER = (  # mdi:weather-* and mdi:alert-circle-outline ("exceptional")
     SPACE,
@@ -33,7 +26,7 @@ WEATHER = (  # mdi:weather-* and mdi:alert-circle-outline ("exceptional")
     (0xFC77, 0xFC77),
     (0xFD14, 0xFD16),
 )
-FONTS = {"Sarasa16": TEXT, "Sarasa22": TEXT, "Sarasa26": TEXT, "Sarasa72": TEXT, "Icons48": WEATHER}
+FONTS = {"Icons48": WEATHER}
 
 
 def kept(code: int, keep: tuple[tuple[int, int], ...]) -> bool:

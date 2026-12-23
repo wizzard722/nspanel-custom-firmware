@@ -6,360 +6,654 @@ y = 0
 w = 480
 h = 320
 sta = 1
-bco = "#0b1a2e"
+bco = "#080c10"
 
 [[component]]
-name = "t_title"
+name = "t_top"
 type = "text"
-x = 15
-y = 4
-w = 330
-h = 36
+x = 12
+y = 6
+w = 170
+h = 20
 sta = 1
-font = "Sarasa26"
-bco = "#0b1a2e"
-pco = "#ffffff"
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "i_wifi"
+type = "text"
+x = 420
+y = 6
+w = 24
+h = 20
+sta = 1
+font = "Icons16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "m_bg"
+type = "hotspot"
+x = 0
+y = 0
+w = 450
+h = 320
+
+[[component]]
+name = "m_home"
+type = "hotspot"
+x = 0
+y = 0
+w = 150
+h = 32
+
+[[component]]
+name = "m_prev"
+type = "hotspot"
+x = 150
+y = 0
+w = 75
+h = 32
+
+[[component]]
+name = "m_next"
+type = "hotspot"
+x = 225
+y = 0
+w = 75
+h = 32
+
+[[component]]
+name = "g1i"
+type = "text"
+x = 22
+y = 43
+w = 34
+h = 34
+sta = 1
+font = "Icons32"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "g1n"
+type = "text"
+x = 24
+y = 115
+w = 114
+h = 22
+sta = 1
+font = "Inter20"
+bco = "#080c10"
+pco = "#e8ecf2"
 xcen = 0
 txt = ""
 txt_maxl = 40
 
 [[component]]
-name = "t_index"
+name = "g1s"
 type = "text"
-x = 350
-y = 8
-w = 95
-h = 30
+x = 24
+y = 137
+w = 114
+h = 18
 sta = 1
-font = "Sarasa16"
-bco = "#0b1a2e"
-pco = "#9fb3c8"
-xcen = 2
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 0
 txt = ""
-txt_maxl = 8
+txt_maxl = 40
 
 [[component]]
-name = "gs1i"
-type = "button"
-sendkey = 3
-x = 15
-y = 44
-w = 100
-h = 70
+name = "g1j"
+type = "text"
+x = 24
+y = 67
+w = 114
+h = 34
 sta = 1
-style = 0
 font = "Icons32"
-bco = "#1c3a5e"
-bco2 = "#2a5585"
-pco = "#ffffff"
-pco2 = "#ffffff"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
 txt = ""
-txt_maxl = 8
+txt_maxl = 4
 
 [[component]]
-name = "gs1l"
+name = "g1m"
 type = "text"
-sendkey = 3
-x = 15
-y = 114
-w = 100
-h = 38
+x = 24
+y = 107
+w = 114
+h = 22
 sta = 1
-font = "Sarasa16"
-bco = "#1c3a5e"
-pco = "#9fb3c8"
+font = "Inter20"
+bco = "#080c10"
+pco = "#e8ecf2"
 xcen = 1
 txt = ""
 txt_maxl = 40
 
 [[component]]
-name = "gs2i"
-type = "button"
-sendkey = 3
-x = 123
-y = 44
-w = 100
-h = 70
-sta = 1
-style = 0
-font = "Icons32"
-bco = "#1c3a5e"
-bco2 = "#2a5585"
-pco = "#ffffff"
-pco2 = "#ffffff"
-txt = ""
-txt_maxl = 8
-
-[[component]]
-name = "gs2l"
+name = "g1k"
 type = "text"
-sendkey = 3
-x = 123
-y = 114
-w = 100
-h = 38
+x = 24
+y = 129
+w = 114
+h = 18
 sta = 1
-font = "Sarasa16"
-bco = "#1c3a5e"
-pco = "#9fb3c8"
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
 xcen = 1
 txt = ""
 txt_maxl = 40
 
 [[component]]
-name = "gs3i"
-type = "button"
-sendkey = 3
-x = 231
-y = 44
-w = 100
-h = 70
+name = "g2i"
+type = "text"
+x = 169
+y = 43
+w = 34
+h = 34
 sta = 1
-style = 0
 font = "Icons32"
-bco = "#1c3a5e"
-bco2 = "#2a5585"
-pco = "#ffffff"
-pco2 = "#ffffff"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 0
 txt = ""
-txt_maxl = 8
+txt_maxl = 4
 
 [[component]]
-name = "gs3l"
+name = "g2n"
 type = "text"
-sendkey = 3
-x = 231
-y = 114
-w = 100
-h = 38
+x = 171
+y = 115
+w = 114
+h = 22
 sta = 1
-font = "Sarasa16"
-bco = "#1c3a5e"
-pco = "#9fb3c8"
+font = "Inter20"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "g2s"
+type = "text"
+x = 171
+y = 137
+w = 114
+h = 18
+sta = 1
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "g2j"
+type = "text"
+x = 171
+y = 67
+w = 114
+h = 34
+sta = 1
+font = "Icons32"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "g2m"
+type = "text"
+x = 171
+y = 107
+w = 114
+h = 22
+sta = 1
+font = "Inter20"
+bco = "#080c10"
+pco = "#e8ecf2"
 xcen = 1
 txt = ""
 txt_maxl = 40
 
 [[component]]
-name = "gs4i"
-type = "button"
-sendkey = 3
-x = 339
-y = 44
-w = 100
-h = 70
-sta = 1
-style = 0
-font = "Icons32"
-bco = "#1c3a5e"
-bco2 = "#2a5585"
-pco = "#ffffff"
-pco2 = "#ffffff"
-txt = ""
-txt_maxl = 8
-
-[[component]]
-name = "gs4l"
+name = "g2k"
 type = "text"
-sendkey = 3
-x = 339
-y = 114
-w = 100
-h = 38
+x = 171
+y = 129
+w = 114
+h = 18
 sta = 1
-font = "Sarasa16"
-bco = "#1c3a5e"
-pco = "#9fb3c8"
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
 xcen = 1
 txt = ""
 txt_maxl = 40
 
 [[component]]
-name = "gs5i"
-type = "button"
-sendkey = 3
-x = 15
-y = 158
-w = 100
-h = 70
+name = "g3i"
+type = "text"
+x = 316
+y = 43
+w = 34
+h = 34
 sta = 1
-style = 0
 font = "Icons32"
-bco = "#1c3a5e"
-bco2 = "#2a5585"
-pco = "#ffffff"
-pco2 = "#ffffff"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 0
 txt = ""
-txt_maxl = 8
+txt_maxl = 4
 
 [[component]]
-name = "gs5l"
+name = "g3n"
 type = "text"
-sendkey = 3
-x = 15
-y = 228
-w = 100
-h = 38
+x = 318
+y = 115
+w = 114
+h = 22
 sta = 1
-font = "Sarasa16"
-bco = "#1c3a5e"
-pco = "#9fb3c8"
+font = "Inter20"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "g3s"
+type = "text"
+x = 318
+y = 137
+w = 114
+h = 18
+sta = 1
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "g3j"
+type = "text"
+x = 318
+y = 67
+w = 114
+h = 34
+sta = 1
+font = "Icons32"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "g3m"
+type = "text"
+x = 318
+y = 107
+w = 114
+h = 22
+sta = 1
+font = "Inter20"
+bco = "#080c10"
+pco = "#e8ecf2"
 xcen = 1
 txt = ""
 txt_maxl = 40
 
 [[component]]
-name = "gs6i"
-type = "button"
-sendkey = 3
-x = 123
-y = 158
-w = 100
-h = 70
-sta = 1
-style = 0
-font = "Icons32"
-bco = "#1c3a5e"
-bco2 = "#2a5585"
-pco = "#ffffff"
-pco2 = "#ffffff"
-txt = ""
-txt_maxl = 8
-
-[[component]]
-name = "gs6l"
+name = "g3k"
 type = "text"
-sendkey = 3
-x = 123
-y = 228
-w = 100
-h = 38
+x = 318
+y = 129
+w = 114
+h = 18
 sta = 1
-font = "Sarasa16"
-bco = "#1c3a5e"
-pco = "#9fb3c8"
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
 xcen = 1
 txt = ""
 txt_maxl = 40
 
 [[component]]
-name = "gs7i"
-type = "button"
-sendkey = 3
-x = 231
-y = 158
-w = 100
-h = 70
+name = "g4i"
+type = "text"
+x = 22
+y = 185
+w = 34
+h = 34
 sta = 1
-style = 0
 font = "Icons32"
-bco = "#1c3a5e"
-bco2 = "#2a5585"
-pco = "#ffffff"
-pco2 = "#ffffff"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 0
 txt = ""
-txt_maxl = 8
+txt_maxl = 4
 
 [[component]]
-name = "gs7l"
+name = "g4n"
 type = "text"
-sendkey = 3
-x = 231
-y = 228
-w = 100
-h = 38
+x = 24
+y = 257
+w = 114
+h = 22
 sta = 1
-font = "Sarasa16"
-bco = "#1c3a5e"
-pco = "#9fb3c8"
+font = "Inter20"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "g4s"
+type = "text"
+x = 24
+y = 279
+w = 114
+h = 18
+sta = 1
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "g4j"
+type = "text"
+x = 24
+y = 209
+w = 114
+h = 34
+sta = 1
+font = "Icons32"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "g4m"
+type = "text"
+x = 24
+y = 249
+w = 114
+h = 22
+sta = 1
+font = "Inter20"
+bco = "#080c10"
+pco = "#e8ecf2"
 xcen = 1
 txt = ""
 txt_maxl = 40
 
 [[component]]
-name = "gs8i"
-type = "button"
-sendkey = 3
-x = 339
-y = 158
-w = 100
-h = 70
-sta = 1
-style = 0
-font = "Icons32"
-bco = "#1c3a5e"
-bco2 = "#2a5585"
-pco = "#ffffff"
-pco2 = "#ffffff"
-txt = ""
-txt_maxl = 8
-
-[[component]]
-name = "gs8l"
+name = "g4k"
 type = "text"
-sendkey = 3
-x = 339
-y = 228
-w = 100
-h = 38
+x = 24
+y = 271
+w = 114
+h = 18
 sta = 1
-font = "Sarasa16"
-bco = "#1c3a5e"
-pco = "#9fb3c8"
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
 xcen = 1
 txt = ""
 txt_maxl = 40
 
 [[component]]
-name = "b_home"
-type = "button"
-sendkey = 3
-x = 15
-y = 274
-w = 136
-h = 44
+name = "g5i"
+type = "text"
+x = 169
+y = 185
+w = 34
+h = 34
 sta = 1
-style = 0
 font = "Icons32"
-bco = "#13263f"
-bco2 = "#2a5585"
-pco = "#ffffff"
-pco2 = "#ffffff"
-txt = ""
-txt_maxl = 8
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 4
 
 [[component]]
-name = "b_prev"
-type = "button"
-sendkey = 3
-x = 157
-y = 274
-w = 136
-h = 44
+name = "g5n"
+type = "text"
+x = 171
+y = 257
+w = 114
+h = 22
 sta = 1
-style = 0
-font = "Icons32"
-bco = "#13263f"
-bco2 = "#2a5585"
-pco = "#ffffff"
-pco2 = "#ffffff"
-txt = ""
-txt_maxl = 8
+font = "Inter20"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 40
 
 [[component]]
-name = "b_next"
-type = "button"
-sendkey = 3
-x = 299
-y = 274
-w = 136
-h = 44
+name = "g5s"
+type = "text"
+x = 171
+y = 279
+w = 114
+h = 18
 sta = 1
-style = 0
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "g5j"
+type = "text"
+x = 171
+y = 209
+w = 114
+h = 34
+sta = 1
 font = "Icons32"
-bco = "#13263f"
-bco2 = "#2a5585"
-pco = "#ffffff"
-pco2 = "#ffffff"
-txt = ""
-txt_maxl = 8
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "g5m"
+type = "text"
+x = 171
+y = 249
+w = 114
+h = 22
+sta = 1
+font = "Inter20"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "g5k"
+type = "text"
+x = 171
+y = 271
+w = 114
+h = 18
+sta = 1
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 1
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "g6i"
+type = "text"
+x = 316
+y = 185
+w = 34
+h = 34
+sta = 1
+font = "Icons32"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "g6n"
+type = "text"
+x = 318
+y = 257
+w = 114
+h = 22
+sta = 1
+font = "Inter20"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "g6s"
+type = "text"
+x = 318
+y = 279
+w = 114
+h = 18
+sta = 1
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "g6j"
+type = "text"
+x = 318
+y = 209
+w = 114
+h = 34
+sta = 1
+font = "Icons32"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "g6m"
+type = "text"
+x = 318
+y = 249
+w = 114
+h = 22
+sta = 1
+font = "Inter20"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "g6k"
+type = "text"
+x = 318
+y = 271
+w = 114
+h = 18
+sta = 1
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 1
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "m_g1"
+type = "hotspot"
+x = 12
+y = 33
+w = 138
+h = 131
+
+[[component]]
+name = "m_g2"
+type = "hotspot"
+x = 159
+y = 33
+w = 138
+h = 131
+
+[[component]]
+name = "m_g3"
+type = "hotspot"
+x = 306
+y = 33
+w = 138
+h = 131
+
+[[component]]
+name = "m_g4"
+type = "hotspot"
+x = 12
+y = 175
+w = 138
+h = 131
+
+[[component]]
+name = "m_g5"
+type = "hotspot"
+x = 159
+y = 175
+w = 138
+h = 131
+
+[[component]]
+name = "m_g6"
+type = "hotspot"
+x = 306
+y = 175
+w = 138
+h = 131

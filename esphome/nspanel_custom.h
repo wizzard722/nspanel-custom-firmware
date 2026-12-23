@@ -34,6 +34,7 @@ static const char *const FIRMWARE_VERSION = ESPHOME_PROJECT_VERSION;  // esphome
 static const uint8_t MAX_GRID_PAGES = 4;
 static const uint16_t COLOR_UNAVAILABLE = 0x4208;  // dark grey
 static const uint16_t COLOR_ALARM = 0xF800;        // red
+static const uint8_t PAGE_EVENT_BUTTONS = 7;  // the 7 buttons of page 0
 static const uint8_t PAGE_EVENT_NOTIFY = 9;
 static const uint8_t PAGE_EVENT_BOOT = 8;
 static const uint8_t PAGE_EVENT_ENTITIES = 10;  // + entity page 1-4: 11-14
@@ -48,6 +49,7 @@ static const uint8_t PAGE_EVENT_ALARM = 35;
 static const uint8_t PAGE_EVENT_COUNTDOWN = 36;
 static const uint8_t PAGE_EVENT_THERMOSTAT = 37;
 static const uint8_t PAGE_EVENT_DIAG = 38;
+static const uint8_t PAGE_EVENT_MEDIA = 39;
 static const uint8_t TAP_PAGE_VALUES = 40;  // `tap` event page for a tap on a home value (slot 1-4)
 
 // TFT upload at `baud`; returns only when it failed. Prepares two things Nextion::upload_tft gets wrong:
@@ -127,6 +129,8 @@ inline bool tft_available(const char *url) {
 struct Slot {
   std::string icon;
   std::string label;
+  std::string info;       // second line, e.g. "On · 80%"
+  bool centered{false};   // icon and name in the middle (scenes)
   int8_t state{0};
   uint16_t color_on{0xFD20};   // amber
   uint16_t color_off{0xFFFF};  // white
@@ -134,8 +138,8 @@ struct Slot {
 };
 
 struct HomeValue {
-  std::string icon, value;
-  uint16_t color{0xFFFF};
+  std::string icon, value, label;
+  int32_t color{-1};  // of the value; -1: the text colour
 };
 
 struct EntityRow {
@@ -165,11 +169,11 @@ struct Chip {
   uint16_t color{0xFFFF};
 };
 
-// Colours of the current theme, RGB565, indexed by ThemeRole. Default: dark blue with an amber accent.
+// Colours of the current theme, RGB565, indexed by ThemeRole. Default: the dark theme of the mockups.
 struct Theme {
   uint16_t color[7]{DEFAULT_THEME[0], DEFAULT_THEME[1], DEFAULT_THEME[2], DEFAULT_THEME[3],
                     DEFAULT_THEME[4], DEFAULT_THEME[5], DEFAULT_THEME[6]};
-  std::string name{"default-dark"};
+  std::string name{"graphite"};
 };
 
 struct Settings {
@@ -232,9 +236,26 @@ struct Countdown {
 
 struct Thermostat {
   uint8_t relay{0};  // 0 = no thermostat on the panel, 1 or 2 = the relay it switches
-  float current{NAN}, target{NAN};
-  bool heat{false};     // mode heat (else off)
-  bool heating{false};  // the relay is on now
+};
+
+static const uint8_t CLIMATE_MODES = 4;
+struct Climate {
+  std::string title, key;  // key: comes back in the `detail` event; empty = not in use
+  float target{NAN}, low{5}, high{30}, step{0.5f};
+  std::string current;     // text, e.g. "19.8°"
+  std::string modes[CLIMATE_MODES];
+  uint8_t active{0};       // the mode that is on, 1-4; 0 = none
+  std::string rows[CLIMATE_ROWS][2];
+};
+// The climates of the climate page: the thermostat on the panel, the one Home Assistant puts in the page ring, and
+// one opened from a tile. The same for the last two of the media page.
+enum Source : uint8_t { SOURCE_PANEL, SOURCE_RING, SOURCE_OPENED, SOURCES };
+
+struct Media {
+  std::string title, key, source, track, artist;
+  bool playing{false};
+  uint32_t position{0}, duration{0};  // seconds; the panel counts on by itself while it plays
+  int8_t volume{-1};                  // 0-100; -1 = the player has no volume
 };
 
 struct KitchenTimer {
@@ -258,7 +279,8 @@ struct State {
   Slot grid[MAX_GRID_PAGES][GRID_SLOTS];
   std::string grid_title[MAX_GRID_PAGES];
   uint8_t grid_count{0};
-  uint8_t grid_shown{1};  // 1-based grid page
+  uint8_t grid_shown{1};  // 1-based grid page; 0 = the buttons of page 0
+  uint8_t grid_part{0};   // slots 1-6, or 7 and 8 on a page of their own
   uint8_t display_page{PAGE_HOME};
   uint8_t page_before_notify{PAGE_HOME};
   bool notify_shown{false};
@@ -290,6 +312,13 @@ struct State {
   Alarm alarm;
   Countdown countdown;
   Thermostat thermostat;
+  Climate climate[SOURCES];
+  uint8_t climate_shown{SOURCE_RING};
+  Media media[SOURCES];
+  uint8_t media_shown{SOURCE_RING};
+  uint8_t opened_from{PAGE_HOME};  // page to go back to from an opened climate or media page
+  int8_t pending_page{-1};         // opens when the display is awake
+  bool missed_draw{false};         // the display opened a page while ESPHome still took it for asleep
   std::string diag[DIAG_ROWS][2];  // key and value of each row
   uint16_t cleaning_left{0};  // seconds of cleaning mode left: touch is off
   bool child_lock{false};     // touch is off until unlocked from Home Assistant
@@ -370,6 +399,12 @@ inline void pace(Nextion *d) {
   for (uint8_t i = 0; i < 5 && d->queue_size() > d->available() / 4 + 12; i++) esphome::delay(1);
 }
 
+// A drawing command.
+template<typename... Args> inline void draw(Nextion *d, const char *format, Args... args) {
+  pace(d);
+  d->send_command_printf(format, args...);
+}
+
 inline void text(Nextion *d, const char *name, const std::string &value) {
   auto &m = sent().text;
   auto it = m.find(name);
@@ -420,27 +455,120 @@ inline Slot *slot_at(int page, int slot) {
 
 inline bool slot_visible(int page, int slot) {
   auto &s = state();
-  if (page == 0) return s.display_page == PAGE_HOME;
-  return s.display_page == PAGE_GRID && s.grid_shown == page;
+  return s.display_page == PAGE_GRID && s.grid_shown == page && s.grid_part == (slot - 1) / TILES;
 }
 
-inline void draw_slot(Nextion *d, const char *prefix, int n, const Slot &slot) {
-  char icon[8], label[8];
-  snprintf(icon, sizeof(icon), "%s%di", prefix, n);
-  snprintf(label, sizeof(label), "%s%dl", prefix, n);
-  if (slot.empty()) {
-    visible(d, icon, false);
-    visible(d, label, false);
+inline bool is_dutch() { return state().settings.language == "nl"; }
+
+// ---- waking ----
+// ESPHome drops every command, also "page", until the display has answered that it is awake. So a page that must
+// open on a sleeping display waits for that (awake_tick).
+inline void wake(Nextion *d) {
+  if (d->is_sleeping()) d->sleep(false);
+}
+
+inline void go_page(Nextion *d, uint8_t page) {
+  if (d->is_sleeping()) {
+    state().pending_page = page;
     return;
   }
-  visible(d, icon, true);
-  visible(d, label, true);
-  text(d, icon, slot.icon);
-  text(d, label, slot.label);
-  uint16_t color = slot.state < 0 ? COLOR_UNAVAILABLE : (slot.state > 0 ? slot.color_on : slot.color_off);
-  font_color(d, icon, color);
-  pressed_font_color(d, icon, color);
-  font_color(d, label, slot.state < 0 ? COLOR_UNAVAILABLE : state().theme.color[THEME_MUTED]);
+  d->goto_page(PAGE_NAMES[page]);
+}
+
+// ---- shapes ----
+// The Discovery display has no rounded components, so tiles, dots, the arc and the bars are drawn with commands
+// (firmware ADR 0041). Like texts, a shape is only sent when its look changed (`key`).
+
+constexpr uint16_t mix(uint16_t a, uint16_t b, uint8_t percent_b) {
+  const auto part = [&](int shift, int mask) {
+    const int x = (a >> shift) & mask, y = (b >> shift) & mask;
+    return (x * (100 - percent_b) + y * percent_b + 50) / 100;
+  };
+  return (uint16_t) (part(11, 31) << 11 | part(5, 63) << 5 | part(0, 31));
+}
+static_assert(mix(0x0000, 0xFFFF, 100) == 0xFFFF && mix(0x1234, 0xFFFF, 0) == 0x1234, "ends are the colours");
+static_assert(mix(0x0000, 0xFFFF, 50) == 0x8410, "half way is grey");
+
+inline uint16_t theme_color(ThemeRole role) { return state().theme.color[role]; }
+inline uint16_t secondary_color() { return mix(theme_color(THEME_TEXT), theme_color(THEME_MUTED), 65); }
+
+// The text colour on the accent colour: background or text, whichever differs most from it.
+inline uint16_t on_accent_color() {
+  const auto luma = [](uint16_t c) { return (c >> 11) * 2 * 3 + ((c >> 5) & 63) * 6 + (c & 31) * 2; };
+  const int accent = luma(theme_color(THEME_ACCENT));
+  return std::abs(luma(theme_color(THEME_BG)) - accent) >= std::abs(luma(theme_color(THEME_TEXT)) - accent)
+             ? theme_color(THEME_BG) : theme_color(THEME_TEXT);
+}
+
+inline void fill_rounded(Nextion *d, int x, int y, int w, int h, int r, uint16_t c) {
+  draw(d, "fill %d,%d,%d,%d,%u", x + r, y, w - 2 * r, h, c);
+  draw(d, "fill %d,%d,%d,%d,%u", x, y + r, w, h - 2 * r, c);
+  for (int right = 0; right < 2; right++)
+    for (int bottom = 0; bottom < 2; bottom++)
+      draw(d, "cirs %d,%d,%d,%u", right ? x + w - 1 - r : x + r, bottom ? y + h - 1 - r : y + r, r, c);
+}
+
+// A tile. True when it was drawn: what stood on it is gone, so the caller forgets those texts.
+inline bool draw_box(Nextion *d, const char *key, int x, int y, int w, int h, int r, uint16_t fill, uint16_t border) {
+  if (!changed_value(std::string(key) + ".box", (uint32_t) border << 16 | fill)) return false;
+  fill_rounded(d, x, y, w, h, r, border);
+  if (border != fill) fill_rounded(d, x + 1, y + 1, w - 2, h - 2, r - 1, fill);
+  return true;
+}
+
+// Takes a tile away; nothing to do when the page just opened.
+inline void hide_box(Nextion *d, const char *key, int x, int y, int w, int h) {
+  const uint16_t bg = theme_color(THEME_BG);
+  auto &m = sent().value;
+  const std::string k = std::string(key) + ".box";
+  const bool clean = m.find(k) == m.end() && bg == DEFAULT_THEME[THEME_BG];
+  if (changed_value(k, (uint32_t) bg << 16 | bg) && !clean) draw(d, "fill %d,%d,%d,%d,%u", x, y, w, h, bg);
+}
+
+inline void text_on(Nextion *d, const char *name, const std::string &value, uint16_t color, uint16_t bg, bool redrawn) {
+  if (redrawn) sent().text.erase(name);
+  bg_color(d, name, bg);
+  font_color(d, name, color);
+  text(d, name, value);
+}
+
+// A bar of which `part` pixels are filled.
+inline void draw_bar(Nextion *d, const char *key, int x, int y, int w, int part, uint16_t color) {
+  static const int R = 3;
+  part = std::max(0, std::min(part, w));
+  if (!changed_value(std::string(key) + ".box", (uint32_t) color << 16 | part)) return;
+  const uint16_t track = theme_color(THEME_NAV);
+  draw(d, "fill %d,%d,%d,%d,%u", x + part, y, w - part, 2 * R + 1, track);
+  draw(d, "cirs %d,%d,%d,%u", x + w, y + R, R, part == w ? color : track);
+  draw(d, "cirs %d,%d,%d,%u", x, y + R, R, part > 0 ? color : track);
+  if (part == 0) return;
+  draw(d, "fill %d,%d,%d,%d,%u", x, y, part, 2 * R + 1, color);
+  draw(d, "cirs %d,%d,%d,%u", x + part, y + R, R, color);
+}
+
+// One tile of the grid page (mockups 2 and 4).
+inline void draw_tile(Nextion *d, int n, const Slot &slot) {
+  const Point &at = TILE_AT[n - 1];
+  char name[8];
+  snprintf(name, sizeof(name), "g%d", n);
+  if (slot.empty()) {
+    hide_box(d, name, at.x, at.y, TILE_W, TILE_H);
+    return;
+  }
+  const bool on = slot.state > 0;
+  const uint16_t bg = theme_color(on ? THEME_TILE_PRESSED : THEME_TILE);
+  const uint16_t border = theme_color(on ? THEME_ACCENT : THEME_NAV);
+  if (changed_value(std::string(name) + ".centered", slot.centered)) sent().value.erase(std::string(name) + ".box");
+  const bool redrawn = draw_box(d, name, at.x, at.y, TILE_W, TILE_H, 9, bg, border);
+  const uint16_t icon = slot.state < 0 ? COLOR_UNAVAILABLE : on ? slot.color_on : slot.color_off;
+  const uint16_t label = slot.state < 0 ? COLOR_UNAVAILABLE : theme_color(THEME_TEXT);
+  const uint16_t info = on ? mix(theme_color(THEME_ACCENT), theme_color(THEME_TEXT), 50) : theme_color(THEME_MUTED);
+  snprintf(name, sizeof(name), "g%d%c", n, slot.centered ? 'j' : 'i');
+  text_on(d, name, slot.icon, icon, bg, redrawn);
+  snprintf(name, sizeof(name), "g%d%c", n, slot.centered ? 'm' : 'n');
+  text_on(d, name, slot.label, label, bg, redrawn);
+  snprintf(name, sizeof(name), "g%d%c", n, slot.centered ? 'k' : 's');
+  text_on(d, name, slot.info, info, bg, redrawn);
 }
 
 // Paint the page's background and every component on it in the theme's colours.
@@ -449,13 +577,18 @@ inline void apply_theme(Nextion *d, uint8_t page) {
   char key[24];
   snprintf(key, sizeof(key), "page%d.bco", page);
   if (page < sizeof(PAGE_NAMES) / sizeof(PAGE_NAMES[0]) && changed_value(key, t.color[THEME_BG])) {
-    char cmd[40];
-    snprintf(cmd, sizeof(cmd), "%s.bco=%u", PAGE_NAMES[page], t.color[THEME_BG]);
-    d->send_command(cmd);
+    draw(d, "%s.bco=%u", PAGE_NAMES[page], t.color[THEME_BG]);
+    // The display paints the page again: the shapes are gone, and texts may be under them
+    sent().text.clear();
+    auto &m = sent().value;
+    for (auto it = m.begin(); it != m.end();) {
+      const auto &k = it->first;
+      it = k.size() > 4 && k.compare(k.size() - 4, 4, ".box") == 0 ? m.erase(it) : std::next(it);
+    }
   }
   for (const auto &c : THEMED_COMPONENTS) {
     if (c.page != page) continue;
-    bg_color(d, c.name, t.color[c.bg]);
+    if (c.bg != THEME_NONE) bg_color(d, c.name, t.color[c.bg]);
     if (c.fg != THEME_NONE) font_color(d, c.name, t.color[c.fg]);
     if (c.pressed) {
       pressed_bg_color(d, c.name, t.color[THEME_TILE_PRESSED]);
@@ -545,85 +678,174 @@ inline bool touch_blocked() {
   return s.cleaning_left > 0 || s.child_lock;
 }
 
-inline void draw_temp_in(Nextion *d) {
-  auto &s = state();
-  if (s.display_page != PAGE_HOME) return;
-  if (!s.temp_in.empty()) {
-    text(d, "t_temp_in", s.temp_in);
-  } else if (!std::isnan(s.own_temp)) {
-    const auto &st = s.settings;
-    std::string txt = format_number(s.own_temp, st.temp_decimals) + (st.unit_space ? " " : "") + st.temp_unit;
-    text(d, "t_temp_in", txt);
-  }
+// The indoor temperature: from the integration, else of the panel's own sensor.
+inline std::string temp_in_text() {
+  const auto &s = state();
+  if (!s.temp_in.empty() || std::isnan(s.own_temp)) return s.temp_in;
+  const auto &st = s.settings;
+  return format_number(s.own_temp, st.temp_decimals) + (st.unit_space ? " " : "") + st.temp_unit;
 }
 
-// The page ring: grid pages, entity pages, utilities, timer, thermostat, alarm, then the QR code page, each while
-// it is in use.
+// The page ring: home, its buttons, the grid pages, entity pages, utilities, timer, thermostat, climate, media, alarm,
+// then the QR code page, each while it is in use. Swiping and the dots in the top bar go through it.
 struct RingEntry {
   uint8_t page;
-  uint8_t index;  // grid or entity page, 1-based
+  uint8_t index;  // grid page (0 = the buttons of page 0), entity page, or Source
+  uint8_t part;   // of a grid page: slots 1-6 or the rest
 };
+static const uint8_t RING_MAX = 1 + 2 * (MAX_GRID_PAGES + 1) + MAX_GRID_PAGES + 7;
+
+inline bool slots_used(int page, int first, int last) {
+  for (int n = first; n <= last; n++) {
+    const auto *slot = slot_at(page, n);
+    if (slot != nullptr && !slot->empty()) return true;
+  }
+  return false;
+}
 
 inline uint8_t ring_entries(RingEntry *out) {
   auto &s = state();
   uint8_t n = 0;
-  for (uint8_t i = 1; i <= s.grid_count; i++) out[n++] = {PAGE_GRID, i};
-  for (uint8_t i = 1; i <= s.ent_count; i++) out[n++] = {PAGE_ENTITIES, i};
-  if (s.utilities_on) out[n++] = {PAGE_UTILITIES, 0};
-  if (s.timer.on) out[n++] = {PAGE_TIMER, 0};
-  if (s.thermostat.relay > 0) out[n++] = {PAGE_THERMOSTAT, 0};
-  if (s.alarm.defined()) out[n++] = {PAGE_ALARM, 0};
-  if (!s.qr_value.empty()) out[n++] = {PAGE_QRCODE, 0};
+  out[n++] = {PAGE_HOME, 0, 0};
+  for (uint8_t p = 0; p <= s.grid_count; p++) {
+    if (p > 0 || slots_used(p, 1, TILES)) out[n++] = {PAGE_GRID, p, 0};
+    if (slots_used(p, TILES + 1, 2 * TILES)) out[n++] = {PAGE_GRID, p, 1};
+  }
+  for (uint8_t i = 1; i <= s.ent_count; i++) out[n++] = {PAGE_ENTITIES, i, 0};
+  if (s.utilities_on) out[n++] = {PAGE_UTILITIES, 0, 0};
+  if (s.timer.on) out[n++] = {PAGE_TIMER, 0, 0};
+  if (s.thermostat.relay > 0) out[n++] = {PAGE_THERMOSTAT, SOURCE_PANEL, 0};
+  if (!s.climate[SOURCE_RING].key.empty()) out[n++] = {PAGE_THERMOSTAT, SOURCE_RING, 0};
+  if (!s.media[SOURCE_RING].key.empty()) out[n++] = {PAGE_MEDIA, SOURCE_RING, 0};
+  if (s.alarm.defined()) out[n++] = {PAGE_ALARM, 0, 0};
+  if (!s.qr_value.empty()) out[n++] = {PAGE_QRCODE, 0, 0};
   return n;
 }
-static const uint8_t RING_MAX = 2 * MAX_GRID_PAGES + 5;
 
-// The grid button on home: shown while the page ring has a page.
-inline void draw_more(Nextion *d) {
-  auto &s = state();
-  if (s.display_page != PAGE_HOME) return;
-  RingEntry ring[RING_MAX];
-  visible(d, "b_more", ring_entries(ring) > 0);
-}
-
-inline void draw_value(Nextion *d, int n) {
-  if (state().display_page != PAGE_HOME || n < 1 || n > HOME_VALUES) return;
-  const auto &v = state().values[n - 1];
-  char icon[6], value[6];
-  snprintf(icon, sizeof(icon), "v%di", n);
-  snprintf(value, sizeof(value), "v%dt", n);
-  const bool used = !v.icon.empty() || !v.value.empty();
-  visible(d, icon, used);
-  visible(d, value, used);
-  if (!used) return;
-  text(d, icon, v.icon);
-  font_color(d, icon, v.color);
-  text(d, value, v.value);
-}
-
-inline void draw_chip(Nextion *d, int n) {
-  if (state().display_page != PAGE_HOME || n < 1 || n > CHIPS) return;
-  const auto &c = state().chips[n - 1];
-  char name[4];
-  snprintf(name, sizeof(name), "c%d", n);
-  visible(d, name, !c.icon.empty());
-  if (c.icon.empty()) return;
-  text(d, name, c.icon);
-  font_color(d, name, c.color);
-}
-
-inline void draw_bars(Nextion *d) {
-  auto &s = state();
-  if (s.display_page != PAGE_HOME) return;
-  const char *names[2] = {"t_hwl", "t_hwr"};
-  for (int i = 0; i < 2; i++) {
-    visible(d, names[i], s.bar[i] >= 0);
-    if (s.bar[i] >= 0) bg_color(d, names[i], s.bar[i] > 0 ? s.theme.color[THEME_ACCENT] : s.theme.color[THEME_NAV]);
+inline bool ring_shown(const RingEntry &e) {
+  const auto &s = state();
+  if (e.page != s.display_page) return false;
+  switch (e.page) {
+    case PAGE_GRID: return e.index == s.grid_shown && e.part == s.grid_part;
+    case PAGE_ENTITIES: return e.index == s.ent_shown;
+    case PAGE_THERMOSTAT: return e.index == s.climate_shown;
+    case PAGE_MEDIA: return e.index == s.media_shown;
+    default: return true;
   }
 }
 
+inline uint8_t chips_used() {
+  const auto &chips = state().chips;
+  return std::count_if(std::begin(chips), std::end(chips), [](const Chip &c) { return !c.icon.empty(); });
+}
+
+inline bool has_top_bar(uint8_t page) {
+  return page == PAGE_HOME || page == PAGE_GRID || page == PAGE_THERMOSTAT || page == PAGE_MEDIA;
+}
+
+// The page dots in the top bar, one for each page in the ring. Many pages: "3/12". An opened page has none.
+inline void draw_dots(Nextion *d) {
+  static const int CENTER = 225, STEP = 12, Y = 15, MAX_DOTS = 9, WIDTH = 104;
+  auto &s = state();
+  if (!has_top_bar(s.display_page)) return;
+  RingEntry ring[RING_MAX];
+  int total = ring_entries(ring);
+  int shown = -1;
+  for (int i = 0; i < total; i++)
+    if (ring_shown(ring[i])) shown = i;
+  const int width = total > MAX_DOTS ? 48 : (total - 1) * STEP + 8;
+  // No room beside the chips on home, nothing to choose, or not in the ring
+  const bool fits = s.display_page != PAGE_HOME || CENTER + width / 2 <= 416 - 32 * chips_used();
+  if (!fits || total < 2 || shown < 0) total = 0;
+  if (!changed_value("dots.box", total << 8 | (shown & 0xFF))) return;
+  const uint16_t bg = theme_color(THEME_BG), off = mix(bg, theme_color(THEME_MUTED), 40);
+  const int left = CENTER - WIDTH / 2;
+  const int room = s.display_page == PAGE_HOME ? 416 - 32 * chips_used() - left : WIDTH + 2;
+  if (room > 0) draw(d, "fill %d,%d,%d,%d,%u", left, 4, std::min(WIDTH + 2, room), 22, bg);
+  if (total > MAX_DOTS) {
+    draw(d, "xstr %d,%d,%d,%d,0,%u,%u,1,1,1,\"%d/%d\"", CENTER - 24, 6, 48, 18, theme_color(THEME_MUTED), bg, shown + 1, total);
+    return;
+  }
+  for (int i = 0; i < total; i++)
+    draw(d, "cirs %d,%d,3,%u", CENTER - (total - 1) * STEP / 2 + i * STEP, Y, i == shown ? theme_color(THEME_ACCENT) : off);
+}
+
+inline void draw_wifi(Nextion *d) {
+  auto &s = state();
+  if (!has_top_bar(s.display_page)) return;
+  text(d, "i_wifi", s.offline ? ICON_WIFI_OFF : ICON_WIFI);
+  font_color(d, "i_wifi", theme_color(s.offline ? THEME_ACCENT : THEME_MUTED));
+}
+
+inline void draw_top(Nextion *d, const std::string &title) {
+  text(d, "t_top", title);
+  draw_wifi(d);
+  sent().value.erase("dots.box");  // a long title reaches under them
+  draw_dots(d);
+}
+
+// The tiles on home (mockup 1): the indoor temperature, then the values in use.
+inline uint8_t home_tiles(int8_t *out) {  // 0 = indoor temperature, 1-4 = a value
+  uint8_t n = 0;
+  if (!temp_in_text().empty()) out[n++] = 0;
+  for (int8_t v = 1; v <= HOME_VALUES; v++)
+    if (!state().values[v - 1].value.empty()) out[n++] = v;
+  return n;
+}
+
+inline void draw_home_tiles(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_HOME) return;
+  int8_t what[HOME_TILES];
+  const uint8_t used = home_tiles(what);
+  const uint16_t bg = theme_color(THEME_TILE);
+  char name[8];
+  for (int n = 1; n <= HOME_TILES; n++) {
+    const Point &at = HOME_TILE_AT[n - 1];
+    snprintf(name, sizeof(name), "v%d", n);
+    if (n > used) {
+      hide_box(d, name, at.x, at.y, HOME_TILE_W, HOME_TILE_H);
+      continue;
+    }
+    const bool redrawn = draw_box(d, name, at.x, at.y, HOME_TILE_W, HOME_TILE_H, 8, bg, bg);
+    const auto *v = what[n - 1] > 0 ? &s.values[what[n - 1] - 1] : nullptr;
+    snprintf(name, sizeof(name), "v%dl", n);
+    text_on(d, name, v != nullptr ? v->label : is_dutch() ? "Binnen" : "Indoor", theme_color(THEME_MUTED), bg, redrawn);
+    snprintf(name, sizeof(name), "v%dt", n);
+    text_on(d, name, v != nullptr ? v->value : temp_in_text(),
+            v != nullptr && v->color >= 0 ? (uint16_t) v->color : theme_color(THEME_TEXT), bg, redrawn);
+  }
+}
+
+// The status icons, from the right without gaps.
+inline void draw_chips(Nextion *d) {
+  if (state().display_page != PAGE_HOME) return;
+  char name[16];
+  int n = 1;
+  for (const auto &c : state().chips) {
+    if (c.icon.empty()) continue;
+    snprintf(name, sizeof(name), "c%d", n++);
+    text(d, name, c.icon);
+    font_color(d, name, c.color);
+  }
+  for (; n <= CHIPS; n++) {
+    snprintf(name, sizeof(name), "c%d", n);
+    text(d, name, "");
+  }
+  if (changed_value("chips", chips_used())) sent().value.erase("dots.box");  // they may have stood over the dots
+  draw_dots(d);
+}
+
+// The hardware buttons that are on: a line at the bottom, above the button.
+inline void draw_bars(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_HOME) return;
+  bg_color(d, "t_hwl", theme_color(s.bar[0] > 0 ? THEME_ACCENT : THEME_BG));
+  bg_color(d, "t_hwr", theme_color(s.bar[1] > 0 ? THEME_ACCENT : THEME_BG));
+}
+
 inline std::string mmss(uint32_t seconds) {
-  char buf[12];
+  char buf[24];
   if (seconds >= 3600) snprintf(buf, sizeof(buf), "%u:%02u:%02u", (unsigned) (seconds / 3600),
                                 (unsigned) (seconds / 60 % 60), (unsigned) (seconds % 60));
   else snprintf(buf, sizeof(buf), "%02u:%02u", (unsigned) (seconds / 60), (unsigned) (seconds % 60));
@@ -653,32 +875,51 @@ inline void draw_home(Nextion *d, esphome::ESPTime now) {
   text(d, "t_temp_out", s.temp_out);
   text(d, "t_status", status_text());
   text(d, "i_weather", s.weather_icon);
-  draw_temp_in(d);
-  text(d, "t_room", s.room);
-  for (int n = 1; n <= HOME_SLOTS; n++) draw_slot(d, "hs", n, s.home[n - 1]);
-  for (int n = 1; n <= HOME_VALUES; n++) draw_value(d, n);
-  for (int n = 1; n <= CHIPS; n++) draw_chip(d, n);
+  font_color(d, "i_weather", theme_color(THEME_ACCENT));
+  font_color(d, "t_date", secondary_color());
+  font_color(d, "t_status", secondary_color());
+  draw_home_tiles(d);
+  draw_top(d, s.room);
+  draw_chips(d);
   draw_bars(d);
-  draw_more(d);
+}
+
+// "Lights · 3 on"
+inline void draw_grid_title(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_GRID) return;
+  const int p = s.grid_shown;
+  std::string title = p > 0 ? s.grid_title[p - 1] : is_dutch() ? "Knoppen" : "Buttons";
+  int on = 0;
+  for (int n = 1; n <= GRID_SLOTS; n++) {
+    const auto *slot = slot_at(p, n);
+    if (slot != nullptr && slot->state > 0 && !slot->centered && !slot->empty()) on++;
+  }
+  if (on > 0) title += " · " + std::to_string(on) + (is_dutch() ? " aan" : " on");
+  const auto &m = sent().text;
+  const auto it = m.find("t_top");
+  if (it == m.end() || it->second != title) draw_top(d, title);
+  else draw_dots(d);
 }
 
 inline void draw_grid(Nextion *d) {
   auto &s = state();
-  if (s.grid_shown < 1 || s.grid_shown > s.grid_count) s.grid_shown = 1;
-  const int p = s.grid_shown;
+  if (s.grid_shown > s.grid_count) s.grid_shown = 1;
   apply_theme(d, PAGE_GRID);
-  text(d, "t_title", s.grid_title[p - 1]);
-  char idx[8];
-  snprintf(idx, sizeof(idx), "%d/%d", p, s.grid_count);
-  text(d, "t_index", idx);
-  for (int n = 1; n <= GRID_SLOTS; n++) draw_slot(d, "gs", n, s.grid[p - 1][n - 1]);
-  if (s.grid_count > 1) {
-    visible(d, "b_prev", true);
-    visible(d, "b_next", true);
-  } else {
-    visible(d, "b_prev", false);
-    visible(d, "b_next", false);
+  static const Slot EMPTY;
+  for (int n = 1; n <= TILES; n++) {
+    const auto *slot = slot_at(s.grid_shown, s.grid_part * TILES + n);
+    draw_tile(d, n, slot != nullptr ? *slot : EMPTY);
   }
+  draw_wifi(d);
+  draw_grid_title(d);
+}
+
+// A slot changed: its tile, the number that is on in the title, and the ring (a page of buttons may come or go).
+inline void draw_slot(Nextion *d, int page, int n) {
+  if (slot_visible(page, n)) draw_tile(d, (n - 1) % TILES + 1, *slot_at(page, n));
+  if (state().display_page == PAGE_GRID && state().grid_shown == page) draw_grid_title(d);
+  else draw_dots(d);
 }
 
 // ---- entity pages ----
@@ -917,31 +1158,30 @@ inline std::vector<uint8_t> parse_points(const std::string &csv) {
 // ---- the page ring (see ring_entries) ----
 
 
+inline void draw_climate(Nextion *d);
+inline void draw_media(Nextion *d);
+
 // Moves dir (+1/-1) through the ring. Returns true when the page was redrawn in place (no page change on the
 // display, so the caller reports the new page itself).
 inline bool ring_go(Nextion *d, int dir) {
   auto &s = state();
   RingEntry ring[RING_MAX];
   const int total = ring_entries(ring);
-  if (total == 0) return false;
   int pos = dir > 0 ? -1 : total;  // from elsewhere: the first or the last
-  for (int i = 0; i < total; i++) {
-    const auto &e = ring[i];
-    if (e.page != s.display_page) continue;
-    if ((e.page == PAGE_GRID && e.index != s.grid_shown) || (e.page == PAGE_ENTITIES && e.index != s.ent_shown))
-      continue;
-    pos = i;
-  }
-  pos = ((pos + dir) % total + total) % total;
-  const auto &e = ring[pos];
-  if (e.page == PAGE_GRID) s.grid_shown = e.index;
+  for (int i = 0; i < total; i++)
+    if (ring_shown(ring[i])) pos = i;
+  const auto &e = ring[((pos + dir) % total + total) % total];
+  if (e.page == PAGE_GRID) { s.grid_shown = e.index; s.grid_part = e.part; }
   if (e.page == PAGE_ENTITIES) s.ent_shown = e.index;
+  if (e.page == PAGE_THERMOSTAT) s.climate_shown = e.index;
+  if (e.page == PAGE_MEDIA) s.media_shown = e.index;
   if (e.page == s.display_page) {
     if (e.page == PAGE_GRID) draw_grid(d);
     else if (e.page == PAGE_ENTITIES) draw_entities(d);
+    else if (e.page == PAGE_THERMOSTAT) draw_climate(d);
     return true;
   }
-  d->goto_page(PAGE_NAMES[e.page]);
+  go_page(d, e.page);
   return false;
 }
 
@@ -1003,26 +1243,206 @@ inline void draw_countdown(Nextion *d) {
   }
 }
 
-// ---- thermostat ----
-inline void draw_thermostat(Nextion *d) {
+// ---- climate page (mockup 3) ----
+inline std::string quoted(std::string v) {  // for a text inside a command
+  std::replace(v.begin(), v.end(), '"', '\'');
+  return v;
+}
+
+// The arc of the target: 270 degrees of circles from bottom left to bottom right. Only the part that changed is drawn.
+inline void draw_arc(Nextion *d, int part) {  // part: 0-200, -1 = no target
+  static const int X = 118, Y = 169, R = 90, WIDTH_R = 7, STEPS = 200, OVERLAP = 12;
+  auto &m = sent().value;
+  const auto it = m.find("arc.box");
+  const int before = it == m.end() ? STEPS + 1 : (int) it->second - 1;  // STEPS + 1: nothing there yet
+  if (!changed_value("arc.box", part + 1)) return;
+  const auto dot = [&](int i, uint16_t c) {
+    const float a = (135.0f + 1.35f * i) * (float) M_PI / 180.0f;
+    draw(d, "cirs %d,%d,%d,%u", (int) lroundf(X + R * cosf(a)), (int) lroundf(Y + R * sinf(a)), WIDTH_R, c);
+  };
+  const uint16_t on = theme_color(THEME_ACCENT), off = theme_color(THEME_NAV);
+  if (before > part)
+    for (int i = std::min(before, STEPS); i > part; i--) dot(i, off);
+  const int from = before > STEPS ? 0 : before > part ? part - OVERLAP : before;
+  for (int i = std::max(0, from); i <= part; i++) dot(i, on);
+}
+
+inline void draw_climate(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_THERMOSTAT) return;
-  const auto &t = s.thermostat;
-  const auto &st = s.settings;
-  const bool nl = st.language == "nl";
+  const auto &c = s.climate[s.climate_shown];
+  const bool nl = is_dutch(), has_target = !std::isnan(c.target) && c.high > c.low;
   apply_theme(d, PAGE_THERMOSTAT);
-  text(d, "t_htitle", "Thermostat");
-  text(d, "t_hcurl", nl ? "Kamer" : "Room");
-  text(d, "t_hcur", std::isnan(t.current) ? "-" : format_number(t.current, 1) + "°");
-  text(d, "t_hset", std::isnan(t.target) ? "-" : format_number(t.target, 1) + "°");
-  font_color(d, "t_hset", s.theme.color[THEME_ACCENT]);
-  text(d, "t_hstate", !t.heat     ? (nl ? "Uit" : "Off")
-                      : t.heating ? (nl ? "Verwarmt" : "Heating")
-                                  : (nl ? "Op temperatuur" : "Idle"));
-  text(d, "b_hm1", nl ? "Verwarmen" : "Heat");
-  text(d, "b_hm2", nl ? "Uit" : "Off");
-  font_color(d, "b_hm1", t.heat ? s.theme.color[THEME_ACCENT] : s.theme.color[THEME_TEXT]);
-  font_color(d, "b_hm2", t.heat ? s.theme.color[THEME_TEXT] : s.theme.color[THEME_ACCENT]);
+  draw_top(d, c.title);
+  draw_arc(d, !has_target ? -1 : std::max(0, std::min(200, (int) lroundf((c.target - c.low) * 200 / (c.high - c.low)))));
+  text(d, "t_hlabel", nl ? "Ingesteld" : "Target");
+  text(d, "t_hset", has_target ? format_number(c.target, c.step < 1 ? 1 : 0) + "°" : "-");
+  text(d, "t_hnow", c.current.empty() ? "" : (nl ? "Nu " : "Now ") + c.current);
+  font_color(d, "t_hnow", secondary_color());
+  const uint16_t tile = theme_color(THEME_TILE), nav = theme_color(THEME_NAV);
+  bool redrawn = draw_box(d, "minus", 236, 75, 99, 56, 9, tile, nav);
+  text_on(d, "t_hminus", ICON_MINUS, theme_color(THEME_TEXT), tile, redrawn);
+  redrawn = draw_box(d, "plus", 345, 75, 99, 56, 9, tile, nav);
+  text_on(d, "t_hplus", ICON_PLUS, theme_color(THEME_TEXT), tile, redrawn);
+  // The mode buttons
+  static const int X = 236, Y = 143, W = 208, H = 48;
+  int modes = 0;
+  std::string look = std::to_string(c.active);
+  while (modes < CLIMATE_MODES && !c.modes[modes].empty()) look += "|" + c.modes[modes++];
+  if (modes == 0) {
+    hide_box(d, "modes", X, Y, W, H);
+  } else {
+    auto &m = sent().value;
+    if (sent().text["modes.look"] != look) m.erase("modes.box");
+    sent().text["modes.look"] = look;
+    if (draw_box(d, "modes", X, Y, W, H, 9, tile, tile)) {
+      const int w = (W - 8) / modes;
+      for (int n = 0; n < modes; n++) {
+        const bool active = c.active == n + 1;
+        const int x = X + 4 + n * w;
+        const uint16_t bg = active ? theme_color(THEME_ACCENT) : tile;
+        if (active) fill_rounded(d, x, Y + 4, w, H - 8, 7, bg);
+        // Fonts 2 and 1: Inter20 (bold) and Inter19
+        draw(d, "xstr %d,%d,%d,%d,%d,%u,%u,1,1,1,\"%s\"", x + 3, Y + 12, w - 6, 24, active ? 2 : 1,
+             active ? on_accent_color() : secondary_color(), bg, quoted(c.modes[n]).c_str());
+      }
+    }
+  }
+  char name[8];
+  for (int n = 1; n <= CLIMATE_ROWS; n++) {
+    snprintf(name, sizeof(name), "t_hr%dl", n);
+    text(d, name, c.rows[n - 1][0]);
+    font_color(d, name, secondary_color());
+    snprintf(name, sizeof(name), "t_hr%dv", n);
+    text(d, name, c.rows[n - 1][1]);
+  }
+}
+
+// Mode (1-4) for a touched zone, 0 if there is none.
+inline uint8_t climate_mode_for(uint8_t component_id) {
+  const auto &c = state().climate[state().climate_shown];
+  int modes = 0;
+  while (modes < CLIMATE_MODES && !c.modes[modes].empty()) modes++;
+  if (modes == 0 || component_id < MODE_ZONE || component_id >= MODE_ZONE + MODE_ZONES) return 0;
+  return (component_id - MODE_ZONE) * modes / MODE_ZONES + 1;
+}
+
+// Where Home Assistant's data goes: to the page opened from a tile, or to the one in the ring.
+template<typename T> inline T *source_for(T *all, const std::string &key, bool open) {
+  if (open) return &all[SOURCE_OPENED];
+  if (!all[SOURCE_OPENED].key.empty() && all[SOURCE_OPENED].key == key && all[SOURCE_RING].key != key)
+    return &all[SOURCE_OPENED];
+  return &all[SOURCE_RING];
+}
+
+// ---- media page (mockup 5) ----
+static const uint16_t COLOR_ART = 0x7D7C;  // light blue
+
+inline std::string m_ss(uint32_t seconds) {
+  char buf[12];
+  snprintf(buf, sizeof(buf), "%u:%02u", (unsigned) (seconds / 60), (unsigned) (seconds % 60));
+  return seconds >= 3600 ? mmss(seconds) : std::string(buf);
+}
+
+inline void draw_media_position(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_MEDIA) return;
+  const auto &m = s.media[s.media_shown];
+  static const int X = 20, Y = 183, W = 420;
+  if (m.duration == 0) {
+    hide_box(d, "progress", X - 3, Y, W + 7, 7);
+    text(d, "t_mpos", "");
+    text(d, "t_mlen", "");
+    return;
+  }
+  draw_bar(d, "progress", X, Y, W, (int) ((uint64_t) std::min(m.position, m.duration) * W / m.duration),
+           theme_color(THEME_ACCENT));
+  text(d, "t_mpos", m_ss(m.position));
+  text(d, "t_mlen", m_ss(m.duration));
+}
+
+inline void draw_round_button(Nextion *d, const char *name, const char *icon, int x, int r, uint16_t bg, uint16_t border,
+                              uint16_t color) {
+  static const int Y = 275;
+  const bool redrawn = changed_value(std::string(name) + ".box", (uint32_t) border << 16 | bg);
+  if (redrawn) {
+    draw(d, "cirs %d,%d,%d,%u", x, Y, r, border);
+    if (border != bg) draw(d, "cirs %d,%d,%d,%u", x, Y, r - 1, bg);
+  }
+  text_on(d, name, icon, color, bg, redrawn);
+}
+
+inline void draw_media(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_MEDIA) return;
+  const auto &m = s.media[s.media_shown];
+  apply_theme(d, PAGE_MEDIA);
+  draw_top(d, m.title);
+  const uint16_t nav = theme_color(THEME_NAV), tile = theme_color(THEME_TILE), accent = theme_color(THEME_ACCENT);
+  const bool redrawn = draw_box(d, "art", 18, 35, 112, 112, 8, nav, nav);
+  text_on(d, "i_mart", ICON_MUSIC, COLOR_ART, nav, redrawn);
+  text(d, "t_msource", m.source);
+  text(d, "t_mtitle", m.track);
+  text(d, "t_martist", m.artist);
+  font_color(d, "t_martist", secondary_color());
+  draw_media_position(d);
+  draw_round_button(d, "i_mprev", ICON_SKIP_PREV, 42, 26, tile, nav, theme_color(THEME_TEXT));
+  draw_round_button(d, "i_mplay", m.playing ? ICON_PAUSE : ICON_PLAY, 110, 30, accent, accent, on_accent_color());
+  draw_round_button(d, "i_mnext", ICON_SKIP_NEXT, 178, 26, tile, nav, theme_color(THEME_TEXT));
+  const bool volume = m.volume >= 0;
+  text(d, "i_mvol", volume ? ICON_VOLUME : "");
+  text(d, "t_mvol", volume ? std::to_string(m.volume) : "");
+  if (volume) draw_bar(d, "volume", 247, 272, 160, m.volume * 8 / 5, secondary_color());
+  else hide_box(d, "volume", 244, 272, 167, 7);
+}
+
+// A climate or media page opened from a tile (not the one in the ring) is shown.
+inline bool opened_shown() {
+  const auto &s = state();
+  return (s.display_page == PAGE_THERMOSTAT && s.climate_shown == SOURCE_OPENED) ||
+         (s.display_page == PAGE_MEDIA && s.media_shown == SOURCE_OPENED);
+}
+
+inline void open_source(Nextion *d, uint8_t page) {
+  auto &s = state();
+  const bool was_open = opened_shown();
+  (page == PAGE_MEDIA ? s.media_shown : s.climate_shown) = SOURCE_OPENED;
+  if (s.display_page != page) {
+    if (!was_open) s.opened_from = s.display_page;
+    go_page(d, page);
+  } else {
+    if (!was_open) s.opened_from = PAGE_HOME;  // opened over the same page of the ring
+    if (page == PAGE_MEDIA) draw_media(d);
+    else draw_climate(d);
+  }
+}
+
+// New data for the page in the ring: draw it, or leave it when it is gone.
+inline void source_changed(Nextion *d, uint8_t page) {
+  auto &s = state();
+  const bool gone = page == PAGE_MEDIA ? s.media[s.media_shown].key.empty()
+                                       : s.climate_shown == SOURCE_RING && s.climate[SOURCE_RING].key.empty();
+  if (s.display_page == page && gone) go_page(d, PAGE_HOME);
+  else if (page == PAGE_MEDIA) draw_media(d);
+  else draw_climate(d);
+  draw_dots(d);
+}
+
+// Every 250 ms: what had to wait until ESPHome knew that the display is awake. True: draw the page now.
+inline bool awake_tick(Nextion *d) {
+  auto &s = state();
+  if (d->is_sleeping()) return false;
+  if (s.pending_page >= 0) {
+    const uint8_t page = s.pending_page;
+    s.pending_page = -1;
+    s.missed_draw = false;
+    d->goto_page(PAGE_NAMES[page]);
+    return false;
+  }
+  if (!s.missed_draw) return false;
+  s.missed_draw = false;
+  clear_cache(s.display_page);
+  return true;
 }
 
 // ---- diagnostics ----
@@ -1125,7 +1545,7 @@ inline void boot_log(Nextion *d, const std::string &msg, char level = 'I') {
 // Page number as reported in the `page` event: 0 home, 1-4 grid page, 9 notification.
 inline int event_page() {
   auto &s = state();
-  if (s.display_page == PAGE_GRID) return s.grid_shown;
+  if (s.display_page == PAGE_GRID) return s.grid_shown > 0 ? s.grid_shown : PAGE_EVENT_BUTTONS;
   if (s.display_page == PAGE_NOTIFY) return PAGE_EVENT_NOTIFY;
   if (s.display_page == PAGE_BOOT) return PAGE_EVENT_BOOT;
   if (s.display_page == PAGE_ENTITIES) return PAGE_EVENT_ENTITIES + s.ent_shown;
@@ -1140,6 +1560,7 @@ inline int event_page() {
   if (s.display_page == PAGE_COUNTDOWN) return PAGE_EVENT_COUNTDOWN;
   if (s.display_page == PAGE_THERMOSTAT) return PAGE_EVENT_THERMOSTAT;
   if (s.display_page == PAGE_DIAG) return PAGE_EVENT_DIAG;
+  if (s.display_page == PAGE_MEDIA) return PAGE_EVENT_MEDIA;
   return 0;
 }
 

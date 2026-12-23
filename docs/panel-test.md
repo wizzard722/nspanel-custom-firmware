@@ -40,9 +40,13 @@ saw) so it can be fixed.
 
 | # | Step | Expected |
 | --- | --- | --- |
-| 3.1 | Tap a home button. | Its entity toggles; the icon colour follows within a second. |
+| 3.1 | Swipe left on home, then tap a button. | The page dots move; the entity toggles and its tile changes colour within a second. |
 | 3.2 | Hold a light button (0.8 s). | Details page: state, brightness, buttons On/off, Dimmer, Brighter work. Back returns. |
-| 3.3 | Grid button on home, then previous/next. | Grid pages, then entity pages, then utilities and the QR code page (if set), in one ring. |
+| 3.3 | Swipe left again and again, then right; tap left and right of the dots; tap the title. | All pages in one ring; no tile is tapped by a swipe. The title goes home. |
+| 3.3a | Climate page: tap + three times, then a mode. | The arc and the number follow each tap; Home Assistant gets one new target, then the mode. |
+| 3.3b | Media page: play/pause, tap and drag on the volume bar. | The player follows; the time counts on. |
+| 3.3c | Let the screen go off, send a message with `notify`. Then let it go off again and touch it. | The message wakes the screen. After the touch every tile is complete. |
+| 3.3d | Look at the tiles and the arc up close; note how fast a page fills. | No holes or left-overs; photos of home, a button page, climate and media. |
 | 3.4 | Tap the weather icon. | Weather page with 5 days. |
 | 3.5 | Set "Clock screensaver after" to 20 s. | After 20 s without touch: the clock page; a touch goes home. |
 | 3.6 | Change the theme on the NSPanels page (e.g. Linen). | Colours change at once, no restart. |

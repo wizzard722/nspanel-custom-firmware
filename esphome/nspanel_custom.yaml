@@ -38,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.11.0"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.12.0"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -167,8 +167,7 @@ api:
             s->state = state < 0 ? -1 : (state > 0 ? 1 : 0);
             s->color_on = color_on;
             s->color_off = color_off;
-            if (nspanel_custom::slot_visible(page, slot))
-              nspanel_custom::draw_slot(id(disp1), page == 0 ? "hs" : "gs", slot, *s);
+            nspanel_custom::draw_slot(id(disp1), page, slot);
 
     - action: slot_state
       variables:
@@ -180,8 +179,21 @@ api:
             auto *s = nspanel_custom::slot_at(page, slot);
             if (s == nullptr) return;
             s->state = state < 0 ? -1 : (state > 0 ? 1 : 0);
-            if (nspanel_custom::slot_visible(page, slot))
-              nspanel_custom::draw_slot(id(disp1), page == 0 ? "hs" : "gs", slot, *s);
+            nspanel_custom::draw_slot(id(disp1), page, slot);
+
+    - action: slot_info  # second line of a slot (e.g. "On · 80%"), and whether icon and name stand in the middle
+      variables:
+        page: int
+        slot: int
+        info: string
+        centered: bool
+      then:
+        - lambda: |-
+            auto *s = nspanel_custom::slot_at(page, slot);
+            if (s == nullptr) return;
+            s->info = info;
+            s->centered = centered;
+            nspanel_custom::draw_slot(id(disp1), page, slot);
 
     - action: grid_page
       variables:
@@ -191,7 +203,7 @@ api:
         - lambda: |-
             if (page < 1 || page > nspanel_custom::MAX_GRID_PAGES) return;
             nspanel_custom::state().grid_title[page - 1] = title;
-            if (nspanel_custom::slot_visible(page, 1)) nspanel_custom::text(id(disp1), "t_title", title);
+            if (nspanel_custom::state().grid_shown == page) nspanel_custom::draw_grid_title(id(disp1));
 
     - action: grid_pages
       variables:
@@ -200,11 +212,10 @@ api:
         - lambda: |-
             auto &s = nspanel_custom::state();
             s.grid_count = std::max<int>(0, std::min<int>(count, (int) nspanel_custom::MAX_GRID_PAGES));
-            if (s.display_page == nspanel_custom::PAGE_HOME) {
-              nspanel_custom::draw_more(id(disp1));
-            } else if (s.display_page == nspanel_custom::PAGE_GRID) {
-              if (s.grid_count == 0) id(disp1).goto_page("home"); else nspanel_custom::draw_grid(id(disp1));
+            if (s.display_page == nspanel_custom::PAGE_GRID && s.grid_shown > s.grid_count) {
+              if (s.grid_count == 0) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME); else nspanel_custom::draw_grid(id(disp1));
             }
+            nspanel_custom::draw_dots(id(disp1));
 
     - action: home_text
       variables:
@@ -215,13 +226,13 @@ api:
             auto &s = nspanel_custom::state();
             const bool shown = s.display_page == nspanel_custom::PAGE_HOME;
             if (field == "temp_out") { s.temp_out = value; if (shown) nspanel_custom::text(id(disp1), "t_temp_out", value); }
-            else if (field == "temp_in") { s.temp_in = value; nspanel_custom::draw_temp_in(id(disp1)); }
+            else if (field == "temp_in") { s.temp_in = value; nspanel_custom::draw_home_tiles(id(disp1)); }
             else if (field == "status") { s.status = value; nspanel_custom::draw_status(id(disp1)); }
             else if (field == "weather_icon") { s.weather_icon = value; if (shown) nspanel_custom::text(id(disp1), "i_weather", value); }
-            else if (field == "room") { s.room = value; if (shown) nspanel_custom::text(id(disp1), "t_room", value); }
+            else if (field == "room") { s.room = value; if (shown) nspanel_custom::draw_top(id(disp1), value); }
             else ESP_LOGW("nspanel", "home_text: unknown field %s", field.c_str());
 
-    - action: home_value  # one of the 4 values on home: an icon, its colour and a formatted value
+    - action: home_value  # one of the 4 values on home: a formatted value (the icon is not shown since 0.12.0)
       variables:
         index: int
         icon: string
@@ -230,11 +241,21 @@ api:
       then:
         - lambda: |-
             if (index < 1 || index > nspanel_custom::HOME_VALUES) return;
+            nspanel_custom::state().values[index - 1].value = value;
+            nspanel_custom::draw_home_tiles(id(disp1));
+
+    - action: home_value_label  # the name above a value on home, and the value's colour (-1 = text colour)
+      variables:
+        index: int
+        label: string
+        color: int
+      then:
+        - lambda: |-
+            if (index < 1 || index > nspanel_custom::HOME_VALUES) return;
             auto &v = nspanel_custom::state().values[index - 1];
-            v.icon = icon;
-            v.value = value;
-            v.color = (uint16_t) std::max<int>(0, std::min<int>(color, 65535));
-            nspanel_custom::draw_value(id(disp1), index);
+            v.label = label;
+            v.color = std::max<int>(-1, std::min<int>(color, 65535));
+            nspanel_custom::draw_home_tiles(id(disp1));
 
     - action: chip  # one of the 7 status icons in the top bar; an empty icon hides it
       variables:
@@ -247,7 +268,7 @@ api:
             auto &c = nspanel_custom::state().chips[index - 1];
             c.icon = icon;
             c.color = (uint16_t) std::max<int>(0, std::min<int>(color, 65535));
-            nspanel_custom::draw_chip(id(disp1), index);
+            nspanel_custom::draw_chips(id(disp1));
 
     - action: hw_bar  # the bar of a hardware button: -1 hidden, 0 off, 1 on
       variables:
@@ -280,7 +301,7 @@ api:
       then:
         - lambda: |-
             nspanel_custom::state().ent_count = std::max<int>(0, std::min<int>(count, (int) nspanel_custom::MAX_GRID_PAGES));
-            nspanel_custom::draw_more(id(disp1));
+            nspanel_custom::draw_dots(id(disp1));
 
     - action: entity_row  # one row of an entity page: icon in its colour, name and formatted value
       variables:
@@ -349,7 +370,7 @@ api:
             for (auto &b : dt.buttons) b = nspanel_custom::DetailButton{};
             if (s.display_page != nspanel_custom::PAGE_DETAILS) {
               dt.back_page = s.display_page;
-              id(disp1).goto_page("details");
+              nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_DETAILS);
             } else {
               nspanel_custom::draw_details(id(disp1));
             }
@@ -397,7 +418,7 @@ api:
             s.qr_value = std::string(value).substr(0, nspanel_custom::QR_MAX);
             s.qr_text = message;
             nspanel_custom::draw_qrcode(id(disp1));
-            nspanel_custom::draw_more(id(disp1));
+            nspanel_custom::draw_dots(id(disp1));
 
     - action: utilities  # the utilities page; enabled puts it in the page ring
       variables:
@@ -409,8 +430,8 @@ api:
             s.utilities_on = enabled;
             s.utilities_title = title;
             nspanel_custom::draw_utilities(id(disp1));
-            nspanel_custom::draw_more(id(disp1));
-            if (!enabled && s.display_page == nspanel_custom::PAGE_UTILITIES) id(disp1).goto_page("home");
+            nspanel_custom::draw_dots(id(disp1));
+            if (!enabled && s.display_page == nspanel_custom::PAGE_UTILITIES) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
 
     - action: utility  # one of the 8 groups of the utilities page; all texts empty hides it
       variables:
@@ -457,7 +478,7 @@ api:
             g.points = nspanel_custom::parse_points(points);
             if (s.display_page != nspanel_custom::PAGE_GRAPH) {
               g.back_page = s.display_page;
-              id(disp1).goto_page("graph");
+              nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_GRAPH);
             } else {
               nspanel_custom::draw_graph(id(disp1));
             }
@@ -491,7 +512,7 @@ api:
             st.temp_decimals = std::max<int>(0, std::min<int>(temp_decimals, 3));
             if (!temp_unit.empty()) st.temp_unit = temp_unit;
             st.unit_space = unit_space;
-            nspanel_custom::draw_temp_in(id(disp1));
+            nspanel_custom::draw_home_tiles(id(disp1));
             st.home_after_s = std::max<int>(0, home_after_s);
             if (!time_format.empty()) st.time_format = time_format;
             if (!date_format.empty()) st.date_format = date_format;
@@ -617,7 +638,7 @@ api:
       then:
         - lambda: |-
             nspanel_custom::state().timer.on = enabled;
-            nspanel_custom::draw_more(id(disp1));
+            nspanel_custom::draw_dots(id(disp1));
 
     - action: timer_start  # start the kitchen timer (also from Home Assistant, e.g. by voice)
       variables:
@@ -668,15 +689,15 @@ api:
             a.modes[2] = {std::string(mode3), std::string(key3)};
             a.modes[3] = {std::string(mode4), std::string(key4)};
             nspanel_custom::draw_alarm(id(disp1));
-            nspanel_custom::draw_more(id(disp1));
+            nspanel_custom::draw_dots(id(disp1));
 
     - action: alarm_open  # opens the alarm page (e.g. from a slot, or when the alarm is triggered)
       then:
         - lambda: |-
             auto &s = nspanel_custom::state();
             s.alarm.code.clear();
-            id(disp1).send_command("sleep=0");
-            if (s.display_page != nspanel_custom::PAGE_ALARM) id(disp1).goto_page("alarm");
+            nspanel_custom::wake(id(disp1));
+            if (s.display_page != nspanel_custom::PAGE_ALARM) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_ALARM);
             else nspanel_custom::draw_alarm(id(disp1));
 
     - action: countdown  # a full-screen countdown that runs on the panel (e.g. the exit delay of the alarm)
@@ -692,10 +713,10 @@ api:
             c.message = message;
             c.left = std::max<int>(1, std::min<int>(seconds, 3600));
             c.hidden = false;
-            id(disp1).send_command("sleep=0");
+            nspanel_custom::wake(id(disp1));
             if (s.display_page != nspanel_custom::PAGE_COUNTDOWN) {
               c.back_page = s.display_page == nspanel_custom::PAGE_ALARM ? nspanel_custom::PAGE_HOME : s.display_page;
-              id(disp1).goto_page("countdown");
+              nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_COUNTDOWN);
             } else {
               nspanel_custom::draw_countdown(id(disp1));
             }
@@ -718,7 +739,81 @@ api:
               call.set_mode(climate::CLIMATE_MODE_OFF);
               call.perform();
             }
-            nspanel_custom::draw_more(id(disp1));
+            nspanel_custom::draw_dots(id(disp1));
+
+    - action: climate  # the climate page of a climate entity; taps come back as `detail` events with this key
+      variables:
+        key: string       # empty takes the page out of the page ring
+        title: string
+        target: float
+        low: float        # range of the target; low = high: no target
+        high: float
+        step: float
+        current: string   # formatted, e.g. "19.8°"
+        mode1: string
+        mode2: string
+        mode3: string
+        mode4: string
+        active: int       # the mode that is on, 1-4; 0 = none
+        label1: string
+        value1: string
+        label2: string
+        value2: string
+        label3: string
+        value3: string
+        open: bool        # opens the page (from a tile), beside the one in the page ring
+      then:
+        - lambda: |-
+            namespace nc = nspanel_custom;
+            auto &s = nc::state();
+            auto *c = nc::source_for(s.climate, std::string(key), open);
+            // While the user is choosing, an older target from Home Assistant must not jump back
+            const bool choosing = id(climate_send).is_running() && c->key == std::string(key);
+            const float chosen = c->target;
+            c->key = key;
+            c->title = title;
+            c->target = choosing ? chosen : target;
+            c->low = low;
+            c->high = high;
+            c->step = step > 0 ? step : 0.5f;
+            c->current = current;
+            const std::string modes[] = {mode1, mode2, mode3, mode4};
+            for (int n = 0; n < nc::CLIMATE_MODES; n++) c->modes[n] = modes[n];
+            c->active = std::max<int>(0, std::min<int>(active, nc::CLIMATE_MODES));
+            const std::string rows[][2] = {{label1, value1}, {label2, value2}, {label3, value3}};
+            for (int n = 0; n < nc::CLIMATE_ROWS; n++)
+              for (int part = 0; part < 2; part++) c->rows[n][part] = rows[n][part];
+            if (open) nc::open_source(id(disp1), nc::PAGE_THERMOSTAT);
+            else nc::source_changed(id(disp1), nc::PAGE_THERMOSTAT);
+
+    - action: media  # the media page of a media player; taps come back as `detail` events with this key
+      variables:
+        key: string       # empty takes the page out of the page ring
+        title: string
+        source: string    # small line above the track
+        track: string
+        artist: string
+        playing: bool
+        position: int     # seconds; the panel counts on while it plays
+        duration: int     # seconds; 0 = no progress bar
+        volume: int       # 0-100; -1 = no volume
+        open: bool
+      then:
+        - lambda: |-
+            namespace nc = nspanel_custom;
+            auto &s = nc::state();
+            auto *m = nc::source_for(s.media, std::string(key), open);
+            m->key = key;
+            m->title = title;
+            m->source = source;
+            m->track = track;
+            m->artist = artist;
+            m->playing = playing;
+            m->position = std::max<int>(0, position);
+            m->duration = std::max<int>(0, duration);
+            m->volume = std::max<int>(-1, std::min<int>(volume, 100));
+            if (open) nc::open_source(id(disp1), nc::PAGE_MEDIA);
+            else nc::source_changed(id(disp1), nc::PAGE_MEDIA);
 
     - action: calibration  # offset added to the panel's temperature sensor
       variables:
@@ -736,15 +831,16 @@ api:
             auto &s = nspanel_custom::state();
             if (page >= 1 && page <= s.grid_count) {
               s.grid_shown = page;
+              s.grid_part = 0;
               if (s.display_page == nspanel_custom::PAGE_GRID) nspanel_custom::draw_grid(id(disp1));
-              else id(disp1).goto_page("grid");
+              else nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_GRID);
             } else {
-              id(disp1).goto_page("home");
+              nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
             }
 
     - action: wake
       then:
-        - lambda: id(disp1).send_command("sleep=0");
+        - lambda: nspanel_custom::wake(id(disp1));
 
     - action: beep
       variables:
@@ -808,6 +904,7 @@ interval:
     then:
       - lambda: |-
           if (nspanel_custom::state().boot_log_dirty) nspanel_custom::draw_boot_log(id(disp1));
+          if (nspanel_custom::awake_tick(id(disp1))) id(redraw).execute();
   # No answer from the display: try the other baud rate. The Sonoff display software and a TFT older than 0.11.0
   # run at 115200, so a new TFT can still be uploaded to them.
   - interval: 5s
@@ -834,6 +931,9 @@ interval:
             nspanel_custom::draw_timer(id(disp1));
             nspanel_custom::draw_status(id(disp1));
           }
+          for (auto &m : s.media)
+            if (m.playing && m.position < m.duration) m.position++;
+          nspanel_custom::draw_media_position(id(disp1));
           auto &c = s.countdown;
           if (c.left > 0) {
             c.left--;
@@ -966,6 +1066,7 @@ script:
       key: string
       index: int
       action: string
+      value: string
     then:
       - homeassistant.event:
           event: esphome.nspanel_custom
@@ -977,6 +1078,22 @@ script:
             key: !lambda return key;
             index: !lambda return to_string(index);
             action: !lambda return action;
+            value: !lambda return value;
+
+  - id: climate_send  # the target chosen on the climate page, once the user stops tapping
+    mode: restart
+    parameters:
+      key: string
+    then:
+      - delay: 700ms
+      - lambda: |-
+          for (const auto &c : nspanel_custom::state().climate)
+            if (!c.key.empty() && c.key == key) {
+              char target[12];
+              snprintf(target, sizeof(target), "%.2f", c.target);
+              id(ev_detail).execute(key, 0, "set", target);
+              return;
+            }
 
   - id: ev_hw_button
     mode: queued
@@ -1093,7 +1210,7 @@ script:
           condition:
             lambda: return id(display_ready) && !id(tft_version).has_state();
           then:
-            - lambda: id(disp1).send_command("sleep=0");
+            - lambda: nspanel_custom::wake(id(disp1));
             - delay: 1s
             - component.update: tft_version
             - wait_until:
@@ -1185,7 +1302,7 @@ script:
           nspanel_custom::boot_log(id(disp1), "app: Ready");
       - delay: 1s  # let the full bar be seen
       - lambda: |-
-          if (nspanel_custom::state().display_page == nspanel_custom::PAGE_BOOT) id(disp1).goto_page("home");
+          if (nspanel_custom::state().display_page == nspanel_custom::PAGE_BOOT) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
 
   - id: boot_wait_config  # Home Assistant is there but no configuration came: go to home 15 s after the time sync
     mode: single
@@ -1258,6 +1375,7 @@ script:
           else if (s.display_page == nspanel_custom::PAGE_ALARM) nspanel_custom::draw_alarm(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_COUNTDOWN) nspanel_custom::draw_countdown(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_THERMOSTAT) id(update_thermostat).execute();
+          else if (s.display_page == nspanel_custom::PAGE_MEDIA) nspanel_custom::draw_media(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_DIAG) id(update_diag).execute();
 
   - id: ev_timer  # the kitchen timer: started, paused, reset or finished
@@ -1295,8 +1413,8 @@ script:
   - id: timer_finished  # wake the screen, show the timer and ring three times
     then:
       - lambda: |-
-          id(disp1).send_command("sleep=0");
-          if (nspanel_custom::state().display_page != nspanel_custom::PAGE_TIMER) id(disp1).goto_page("timer");
+          nspanel_custom::wake(id(disp1));
+          if (nspanel_custom::state().display_page != nspanel_custom::PAGE_TIMER) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_TIMER);
           id(ev_timer).execute("finished", 0);
       - repeat:
           count: 3
@@ -1312,7 +1430,7 @@ script:
           const bool shown = s.display_page == nspanel_custom::PAGE_COUNTDOWN;
           c.left = 0;
           c.hidden = false;
-          if (shown) id(disp1).goto_page(nspanel_custom::PAGE_NAMES[c.back_page]);
+          if (shown) nspanel_custom::go_page(id(disp1), c.back_page);
           nspanel_custom::draw_status(id(disp1));
 
   - id: update_diag  # the facts of the diagnostics page (every 2 s while it is shown)
@@ -1347,13 +1465,24 @@ script:
   - id: update_thermostat  # copy the climate's state for the thermostat page
     then:
       - lambda: |-
-          auto &t = nspanel_custom::state().thermostat;
+          namespace nc = nspanel_custom;
+          auto &s = nc::state();
+          auto &t = s.climate[nc::SOURCE_PANEL];
           auto *c = id(panel_thermostat);
-          t.current = c->current_temperature;
+          const bool nl = nc::is_dutch(), heat = c->mode == climate::CLIMATE_MODE_HEAT;
+          const bool heating = c->action == climate::CLIMATE_ACTION_HEATING;
+          t.title = nl ? "Thermostaat" : "Thermostat";
+          if (!s.room.empty()) t.title += " · " + s.room;
           t.target = c->target_temperature;
-          t.heat = c->mode == climate::CLIMATE_MODE_HEAT;
-          t.heating = c->action == climate::CLIMATE_ACTION_HEATING;
-          nspanel_custom::draw_thermostat(id(disp1));
+          t.current = std::isnan(c->current_temperature) ? std::string() : nc::format_number(c->current_temperature, 1) + "°";
+          t.modes[0] = nl ? "Verwarmen" : "Heat";
+          t.modes[1] = nl ? "Uit" : "Off";
+          t.active = heat ? 1 : 2;
+          t.rows[0][0] = nl ? "Verwarming" : "Heating";
+          t.rows[0][1] = !heat ? (nl ? "Uit" : "Off") : heating ? (nl ? "Aan" : "On") : (nl ? "Op temperatuur" : "Idle");
+          t.rows[1][0] = s.temp_out.empty() ? "" : nl ? "Buiten" : "Outdoor";
+          t.rows[1][1] = s.temp_out;
+          nc::draw_climate(id(disp1));
 
   - id: cleaning_mode  # touch off for a while, with a countdown on the clock page; a new start restarts it
     mode: restart
@@ -1363,8 +1492,8 @@ script:
       - lambda: |-
           auto &s = nspanel_custom::state();
           s.cleaning_left = std::max<int>(1, std::min<int>(seconds, 600));
-          id(disp1).send_command("sleep=0");
-          if (s.display_page != nspanel_custom::PAGE_CLOCK) id(disp1).goto_page("clock");
+          nspanel_custom::wake(id(disp1));
+          if (s.display_page != nspanel_custom::PAGE_CLOCK) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_CLOCK);
           else nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
       - while:
           condition:
@@ -1375,7 +1504,7 @@ script:
                 auto &s = nspanel_custom::state();
                 if (s.cleaning_left > 0) s.cleaning_left--;
                 nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
-                if (s.cleaning_left == 0) id(disp1).goto_page("home");
+                if (s.cleaning_left == 0) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
 
   - id: idle_clock  # the clock page after idle_s without a touch (screensaver); restarted by every touch
     mode: restart
@@ -1384,7 +1513,7 @@ script:
       - lambda: |-
           auto &s = nspanel_custom::state();
           if (s.idle_s > 0 && s.boot_done && !s.notify_shown && s.display_page != nspanel_custom::PAGE_CLOCK)
-            id(disp1).goto_page("clock");
+            nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_CLOCK);
 
   - id: idle_home  # back to home after home_after_s without a touch
     mode: restart
@@ -1397,8 +1526,8 @@ script:
                             s.display_page == nspanel_custom::PAGE_UTILITIES || s.display_page == nspanel_custom::PAGE_GRAPH ||
                             s.display_page == nspanel_custom::PAGE_THERMOSTAT || s.display_page == nspanel_custom::PAGE_DIAG ||
                             (s.display_page == nspanel_custom::PAGE_TIMER && !s.timer.done) ||
-                            s.display_page == nspanel_custom::PAGE_ALARM;
-          if (s.settings.home_after_s > 0 && away) id(disp1).goto_page("home");
+                            s.display_page == nspanel_custom::PAGE_MEDIA || s.display_page == nspanel_custom::PAGE_ALARM;
+          if (s.settings.home_after_s > 0 && away) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
 
   # ---- notifications ----
   - id: notify_timeout
@@ -1420,8 +1549,8 @@ script:
             s.page_before_notify = s.display_page;
             s.notify_shown = true;
           }
-          id(disp1).send_command("sleep=0");  // wake the screen
-          if (s.display_page != nspanel_custom::PAGE_NOTIFY) id(disp1).goto_page("notify");
+          nspanel_custom::wake(id(disp1));  // wake the screen
+          if (s.display_page != nspanel_custom::PAGE_NOTIFY) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_NOTIFY);
           else nspanel_custom::draw_notify(id(disp1));
           const auto &m = s.messages.front();
           if (m.seq == s.shown_seq) return;  // already running (a lower message was queued behind it)
@@ -1451,8 +1580,8 @@ script:
             return;
           }
           s.notify_shown = false;
-          id(disp1).goto_page(nspanel_custom::PAGE_NAMES[s.page_before_notify == nspanel_custom::PAGE_NOTIFY ?
-                                                         nspanel_custom::PAGE_HOME : s.page_before_notify]);
+          nspanel_custom::go_page(id(disp1), s.page_before_notify == nspanel_custom::PAGE_NOTIFY ?
+                                                         nspanel_custom::PAGE_HOME : s.page_before_notify);
 
   - id: notify_clear_all
     then:
@@ -1463,8 +1592,8 @@ script:
           id(notify_timeout).stop();
           if (s.notify_shown) {
             s.notify_shown = false;
-            id(disp1).goto_page(nspanel_custom::PAGE_NAMES[s.page_before_notify == nspanel_custom::PAGE_NOTIFY ?
-                                                           nspanel_custom::PAGE_HOME : s.page_before_notify]);
+            nspanel_custom::go_page(id(disp1), s.page_before_notify == nspanel_custom::PAGE_NOTIFY ?
+                                                           nspanel_custom::PAGE_HOME : s.page_before_notify);
           }
 
 # ---------------- Display (Nextion) ----------------
@@ -1504,7 +1633,7 @@ display:
                 nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_WIFI);
             } else {
               // The display restarted on its own (or after a TFT upload): straight back to home
-              id(disp1).goto_page("home");
+              nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
             }
         - script.execute:
             id: ev_simple
@@ -1518,6 +1647,7 @@ display:
             auto &s = nspanel_custom::state();
             nspanel_custom::clear_cache(x);  // the display redrew the page from its defaults
             s.display_page = x;
+            s.missed_draw = id(disp1).is_sleeping();  // then nothing below arrives: awake_tick draws again
             if (x == nspanel_custom::PAGE_NOTIFY) {
               nspanel_custom::apply_theme(id(disp1), x);
               nspanel_custom::draw_notify(id(disp1));
@@ -1536,6 +1666,7 @@ display:
             else if (x == nspanel_custom::PAGE_ALARM) nspanel_custom::draw_alarm(id(disp1));
             else if (x == nspanel_custom::PAGE_COUNTDOWN) nspanel_custom::draw_countdown(id(disp1));
             else if (x == nspanel_custom::PAGE_THERMOSTAT) id(update_thermostat).execute();
+            else if (x == nspanel_custom::PAGE_MEDIA) nspanel_custom::draw_media(id(disp1));
             else if (x == nspanel_custom::PAGE_DIAG) id(update_diag).execute();
             id(ev_page).execute(nspanel_custom::event_page());
     on_touch:
@@ -1551,40 +1682,50 @@ display:
               id(touch_component) = component_id;
               return;
             }
-            if (component_id != id(touch_component)) return;  // released somewhere else
+            // Released. The top bar and swipes work the same on every page that has them (firmware ADR 0041).
+            const uint8_t touched = id(touch_component);
+            id(touch_component) = 0;
+            if (touched == 0) return;  // the press was not seen, e.g. the touch that woke the display
+            const bool swipe = component_id == nc::SWIPE_LEFT || component_id == nc::SWIPE_RIGHT;
+            if (swipe || (nc::has_top_bar(page_id) && component_id == touched &&
+                          (component_id == nc::TOP_HOME || component_id == nc::TOP_PREV || component_id == nc::TOP_NEXT))) {
+              if (nc::opened_shown()) nc::go_page(id(disp1), s.opened_from);
+              else if (component_id == nc::TOP_HOME) { if (page_id != nc::PAGE_HOME) nc::go_page(id(disp1), nc::PAGE_HOME); }
+              else if (nc::ring_go(id(disp1), component_id == nc::SWIPE_LEFT || component_id == nc::TOP_NEXT ? 1 : -1))
+                id(ev_page).execute(nc::event_page());
+              return;
+            }
+            if (page_id == nc::PAGE_MEDIA && component_id >= nc::VOLUME_ZONE &&
+                component_id < nc::VOLUME_ZONE + nc::VOLUME_ZONES && touched >= nc::VOLUME_ZONE) {
+              auto &m = s.media[s.media_shown];
+              if (m.volume < 0) return;
+              m.volume = (component_id - nc::VOLUME_ZONE) * 5;
+              nc::draw_media(id(disp1));
+              id(ev_detail).execute(m.key, 0, "set", to_string(m.volume));
+              return;
+            }
+            if (component_id != touched) return;  // released somewhere else
             const bool long_press = millis() - id(touch_started_ms) >= ${long_press_ms};
             const std::string action = long_press ? "long" : "short";
 
-            if (page_id == nc::PAGE_CLOCK) { id(disp1).goto_page("home"); return; }
+            if (page_id == nc::PAGE_CLOCK) { nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME); return; }
             if (page_id == nc::PAGE_HOME) {
-              if (component_id == nc::HOME_WEATHER) { id(disp1).goto_page("weather"); return; }
+              if (component_id == nc::HOME_WEATHER) { nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_WEATHER); return; }
               if (component_id == nc::HOME_CLOCK) {
-                if (long_press) id(disp1).goto_page("diag");
+                if (long_press) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_DIAG);
                 return;
               }
-              if (component_id == nc::HOME_MORE) {
-                nc::ring_go(id(disp1), 1);
-                return;
-              }
-              uint8_t value = nc::home_value_for(component_id);
-              if (value > 0) {
-                const auto &v = s.values[value - 1];
-                if (!v.icon.empty() || !v.value.empty()) id(ev_tap).execute(nc::TAP_PAGE_VALUES, value, action);
-                return;
-              }
-              uint8_t slot = nc::home_slot_for(component_id);
-              if (slot > 0 && !s.home[slot - 1].empty()) id(ev_tap).execute(0, slot, action);
+              const uint8_t tile = nc::home_tile_for(component_id);
+              int8_t what[nc::HOME_TILES];
+              if (tile > 0 && tile <= nc::home_tiles(what) && what[tile - 1] > 0)
+                id(ev_tap).execute(nc::TAP_PAGE_VALUES, what[tile - 1], action);
             } else if (page_id == nc::PAGE_GRID) {
-              if (component_id == nc::GRID_HOME) { id(disp1).goto_page("home"); return; }
-              if (component_id == nc::GRID_PREV || component_id == nc::GRID_NEXT) {
-                if (nc::ring_go(id(disp1), component_id == nc::GRID_NEXT ? 1 : -1)) id(ev_page).execute(nc::event_page());
-                return;
-              }
-              uint8_t slot = nc::grid_slot_for(component_id);
-              if (slot > 0 && !s.grid[s.grid_shown - 1][slot - 1].empty())
-                id(ev_tap).execute(s.grid_shown, slot, action);
+              const uint8_t tile = nc::tile_for(component_id);
+              const int n = s.grid_part * nc::TILES + tile;
+              const auto *slot = nc::slot_at(s.grid_shown, n);
+              if (tile > 0 && slot != nullptr && !slot->empty()) id(ev_tap).execute(s.grid_shown, n, action);
             } else if (page_id == nc::PAGE_ENTITIES) {
-              if (component_id == nc::ENT_HOME) { id(disp1).goto_page("home"); return; }
+              if (component_id == nc::ENT_HOME) { nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME); return; }
               if (component_id == nc::ENT_PREV || component_id == nc::ENT_NEXT) {
                 if (nc::ring_go(id(disp1), component_id == nc::ENT_NEXT ? 1 : -1)) id(ev_page).execute(nc::event_page());
                 return;
@@ -1594,27 +1735,27 @@ display:
                 id(ev_tap).execute(nc::PAGE_EVENT_ENTITIES + s.ent_shown, row, action);
             } else if (page_id == nc::PAGE_DETAILS) {
               if (component_id == nc::DETAILS_BACK) {
-                id(disp1).goto_page(nc::PAGE_NAMES[s.details.back_page]);
+                nspanel_custom::go_page(id(disp1), s.details.back_page);
                 return;
               }
               uint8_t n = nc::detail_button_for(component_id);
-              if (n > 0) id(ev_detail).execute(s.details.key, n, action);
+              if (n > 0) id(ev_detail).execute(s.details.key, n, action, "");
             } else if (page_id == nc::PAGE_QRCODE) {
-              if (component_id == nc::QR_HOME) id(disp1).goto_page("home");
+              if (component_id == nc::QR_HOME) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
               else if (component_id == nc::QR_PREV || component_id == nc::QR_NEXT)
                 nc::ring_go(id(disp1), component_id == nc::QR_NEXT ? 1 : -1);
             } else if (page_id == nc::PAGE_UTILITIES) {
-              if (component_id == nc::UTIL_HOME) id(disp1).goto_page("home");
+              if (component_id == nc::UTIL_HOME) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
               else if (component_id == nc::UTIL_PREV || component_id == nc::UTIL_NEXT)
                 nc::ring_go(id(disp1), component_id == nc::UTIL_NEXT ? 1 : -1);
             } else if (page_id == nc::PAGE_GRAPH) {
-              if (component_id == nc::GRAPH_BACK) id(disp1).goto_page(nc::PAGE_NAMES[s.graph.back_page]);
+              if (component_id == nc::GRAPH_BACK) nspanel_custom::go_page(id(disp1), s.graph.back_page);
             } else if (page_id == nc::PAGE_TIMER) {
               auto &t = s.timer;
               const bool was_done = t.done;
               t.done = false;
               if (was_done) { id(timer_finished).stop(); id(buzzer).stop(); }
-              if (component_id == nc::TIMER_HOME) { id(disp1).goto_page("home"); return; }
+              if (component_id == nc::TIMER_HOME) { nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME); return; }
               if (component_id == nc::TIMER_PREV || component_id == nc::TIMER_NEXT) {
                 nc::ring_go(id(disp1), component_id == nc::TIMER_NEXT ? 1 : -1);
                 return;
@@ -1635,7 +1776,7 @@ display:
               nc::draw_timer(id(disp1));
             } else if (page_id == nc::PAGE_ALARM) {
               auto &a = s.alarm;
-              if (component_id == nc::ALARM_HOME) { a.code.clear(); id(disp1).goto_page("home"); return; }
+              if (component_id == nc::ALARM_HOME) { a.code.clear(); nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME); return; }
               static const uint8_t DIGITS[] = {nc::ALARM_KEY_0, nc::ALARM_KEY_1, nc::ALARM_KEY_2, nc::ALARM_KEY_3,
                                                nc::ALARM_KEY_4, nc::ALARM_KEY_5, nc::ALARM_KEY_6, nc::ALARM_KEY_7,
                                                nc::ALARM_KEY_8, nc::ALARM_KEY_9};
@@ -1655,30 +1796,44 @@ display:
             } else if (page_id == nc::PAGE_COUNTDOWN) {
               if (component_id == nc::COUNTDOWN_USE) {
                 s.countdown.hidden = true;
-                id(disp1).goto_page(nc::PAGE_NAMES[s.countdown.back_page]);
+                nspanel_custom::go_page(id(disp1), s.countdown.back_page);
               } else if (component_id == nc::COUNTDOWN_ALARM && s.alarm.defined()) {
                 s.countdown.hidden = true;
                 s.alarm.code.clear();
-                id(disp1).goto_page("alarm");
+                nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_ALARM);
               }
             } else if (page_id == nc::PAGE_THERMOSTAT) {
-              if (component_id == nc::THERMO_HOME) { id(disp1).goto_page("home"); return; }
-              if (component_id == nc::THERMO_PREV || component_id == nc::THERMO_NEXT) {
-                nc::ring_go(id(disp1), component_id == nc::THERMO_NEXT ? 1 : -1);
+              auto &c = s.climate[s.climate_shown];
+              const int8_t dir = component_id == nc::CLIMATE_UP ? 1 : component_id == nc::CLIMATE_DOWN ? -1 : 0;
+              const uint8_t mode = nc::climate_mode_for(component_id);
+              if (dir == 0 && mode == 0) return;
+              if (dir != 0) {
+                if (std::isnan(c.target) || c.high <= c.low) return;
+                c.target = std::max(c.low, std::min(c.high, c.target + dir * c.step));
+              }
+              if (s.climate_shown == nc::SOURCE_PANEL) {
+                if (s.thermostat.relay == 0) return;
+                auto call = id(panel_thermostat).make_call();
+                if (dir != 0) call.set_target_temperature(c.target);
+                else call.set_mode(mode == 1 ? climate::CLIMATE_MODE_HEAT : climate::CLIMATE_MODE_OFF);
+                call.perform();
                 return;
               }
-              auto call = id(panel_thermostat).make_call();
-              const float target = id(panel_thermostat).target_temperature;
-              if (component_id == nc::THERMO_UP) call.set_target_temperature(std::min(target + 0.5f, 30.0f));
-              else if (component_id == nc::THERMO_DOWN) call.set_target_temperature(std::max(target - 0.5f, 5.0f));
-              else if (component_id == nc::THERMO_HEAT) call.set_mode(climate::CLIMATE_MODE_HEAT);
-              else if (component_id == nc::THERMO_OFF) call.set_mode(climate::CLIMATE_MODE_OFF);
-              else return;
-              if (s.thermostat.relay > 0) call.perform();
+              if (dir != 0) {
+                nc::draw_climate(id(disp1));
+                id(climate_send).execute(c.key);
+              } else {
+                id(ev_detail).execute(c.key, 2 + mode, action, "");
+              }
+            } else if (page_id == nc::PAGE_MEDIA) {
+              const auto &m = s.media[s.media_shown];
+              const uint8_t button = component_id == nc::MEDIA_PREV ? 1 : component_id == nc::MEDIA_PLAY ? 2
+                                     : component_id == nc::MEDIA_NEXT ? 3 : 0;
+              if (button > 0) id(ev_detail).execute(m.key, button, action, "");
             } else if (page_id == nc::PAGE_DIAG) {
-              if (component_id == nc::DIAG_HOME) id(disp1).goto_page("home");
+              if (component_id == nc::DIAG_HOME) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
             } else if (page_id == nc::PAGE_WEATHER) {
-              if (component_id == nc::WEATHER_HOME) id(disp1).goto_page("home");
+              if (component_id == nc::WEATHER_HOME) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
             } else if (page_id == nc::PAGE_NOTIFY) {
               if (component_id == nc::NOTIFY_OK) id(notify_close).execute("ok");
               else if (component_id == nc::NOTIFY_ACTION) id(notify_close).execute("action");
@@ -1903,7 +2058,7 @@ sensor:
     on_value:
       - lambda: |-
           nspanel_custom::state().own_temp = x;
-          nspanel_custom::draw_temp_in(id(disp1));
+          nspanel_custom::draw_home_tiles(id(disp1));
 
 number:
   - platform: template

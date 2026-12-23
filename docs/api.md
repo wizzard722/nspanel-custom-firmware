@@ -11,10 +11,10 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 
 | Page | What it holds |
 | --- | --- |
-| `home` (0) | Room name and **7 chips** (status icons) in the top bar, clock, date, weather icon, outdoor and indoor temperature, a status line, **4 values** (icon and text), **7 slots**, a button to the grid, and the bars of the two hardware buttons |
-| `grid` (1) | A title and **8 slots**, shown for grid page 1 to 4; buttons for home, previous and next |
+| `home` (0) | Room name, page dots, **7 chips** (status icons) and Wi-Fi in the top bar; clock, date, weather icon, outdoor temperature and a status line; tiles with the indoor temperature and **4 values** (name and text); a line at the bottom for each hardware button that is on |
+| `grid` (1) | A title and **6 tiles** (icon, name, second line). Shown for grid page 1 to 4, and for the 7 slots of page 0 right after home. Slots 7 and 8 come on a second part of the page |
 | `notify` (2) | A notification with a title, text and OK |
-| `entities` (4) | Entity pages 1-4: a title and **8 entities** (icon, name, value) in 2 columns; home, previous and next. Previous/next run through the grid pages, the entity pages, utilities, timer, thermostat, alarm and the QR code page as one ring, each while in use (the grid button on home opens its first page) |
+| `entities` (4) | Entity pages 1-4: a title and **8 entities** (icon, name, value) in 2 columns; home, previous and next. Previous/next, and swiping on the pages without buttons, run through home, its buttons, the grid pages, the entity pages, utilities, timer, thermostat, climate, media, alarm and the QR code page as one ring, each while in use |
 | `weather` (5) | **5 days**: day, icon, high, low and one extra line (e.g. rain). Opened by tapping the weather icon on home |
 | `clock` (6) | Screensaver: large time, date and outdoor temperature; any touch goes home |
 | `details` (7) | Details of one entity: title, icon, state, an info line and up to **6 control buttons** defined by the integration; back returns to the page it came from |
@@ -24,14 +24,15 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 | `timer` (11) | Kitchen timer: time left, state, -1/+1/+5/+10 minutes, start/pause and reset; runs on the panel, the buzzer rings at zero; in the page ring when enabled |
 | `alarm` (12) | Alarm: title, state (in its colour), a keypad for the code (hidden when no code is needed) and up to **4 mode buttons**; in the page ring while defined |
 | `countdown` (13) | A full-screen countdown (e.g. the exit delay): title, seconds, a line of text, *Use panel* (hides it; the countdown runs on in the status line on home) and *Disarm* (opens the alarm page) |
-| `thermostat` (14) | The thermostat on the panel: room temperature, target with -/+, heat/off and whether it heats; in the page ring while it has a relay |
+| `thermostat` (14) | Climate: the target on an arc with -/+, the temperature now, up to **4 modes** and 3 rows of facts. For the thermostat on the panel (in the page ring while it has a relay), for a climate entity in the ring, and for one opened from a tile (`climate` action) |
+| `media` (16) | A media player: source, track, artist, progress, previous, play/pause, next and volume. In the ring, or opened from a tile (`media` action) |
 | `diag` (15) | Diagnostics: 14 facts (firmware, ESPHome, API, config version, IP, Wi-Fi, MAC, uptime, heap, PSRAM, start reason, HA connection, display restarts, temperature). Opened by holding the clock on home |
 | `boot` (3) | Start-up screen (mockup 11): progress of 6 start-up steps, 9 device facts and the last 14 log lines. Shown from power-on until `config_done`, or 90 s without Home Assistant |
 
-A **slot** is a tile with an icon and a label. The firmware keeps every slot in memory (4 on home, 4 x 8 on the
+A **slot** is a tile with an icon and a label. The firmware keeps every slot in memory (7 on page 0, 4 x 8 on the
 grid) and draws the ones on the page that is shown. A slot with an empty icon and label is hidden.
 
-Slot addresses: `page` 0 = home (slots 1-7), `page` 1-4 = grid page 1-4 (slots 1-8).
+Slot addresses: `page` 0 = the buttons page after home (slots 1-7), `page` 1-4 = grid page 1-4 (slots 1-8).
 
 Icons are MDI glyphs from the NSPanel Easy icon font: the integration sends the glyph itself, codepoint
 U+E000 + the icon's position in `data/icon_names.txt` of NSPanel Easy (also in the integration, `custom_components/nspanel_easy/data/`). Colours are RGB565 numbers, as in NSPanel Easy.
@@ -53,8 +54,8 @@ Every event is `esphome.nspanel_custom` with these fields, plus the fields of it
 | `config_request` | none | The panel has no configuration: 20 s after `boot` without `config_done`, or after a `resync`. |
 | `tap` | `page` (0-4, 11-14 for an entity page, or 40 for a value on home), `slot` (1-8; 1-4 for a value), `action` (`short` or `long`, long = held 0.8 s or more) | A slot, an entity or a home value is tapped. |
 | `hw_button` | `button` (`left` or `right`), `action` (`short` or `long`) | A hardware button is pressed. Sent always, also when the button switches its relay itself. |
-| `page` | `page` (0 home, 1-4 grid page, 8 boot screen, 9 notification, 11-14 entity page 1-4, 20 weather, 21 clock, 30 details, 31 QR code, 32 utilities, 33 graph, 34 timer, 35 alarm, 36 countdown, 37 thermostat, 38 diagnostics) | The page shown changes. |
-| `detail` | `key`, `index` (1-6), `action` (`short` or `long`) | A control button on the details page is tapped; `key` is the one given in `details_show`. |
+| `page` | `page` (0 home, 1-4 grid page, 7 the buttons of page 0, 8 boot screen, 9 notification, 11-14 entity page 1-4, 20 weather, 21 clock, 30 details, 31 QR code, 32 utilities, 33 graph, 34 timer, 35 alarm, 36 countdown, 37 thermostat or climate, 38 diagnostics, 39 media) | The page shown changes. |
+| `detail` | `key`, `index` (1-6), `action` (`short` or `long`), `value` | A control button on the details page is tapped; `key` is the one given in `details_show`. Also on the climate page (`key` of `climate`; `index` 3-6 = mode 1-4) and the media page (`key` of `media`; 1 previous, 2 play/pause, 3 next). With `action` `set` and `index` 0, `value` is the target chosen on the climate page (sent once the user stops tapping) or the volume 0-100. |
 | `timer` | `state` (`started`, `paused`, `reset` or `finished`), `seconds` (left) | The kitchen timer changes. |
 | `alarm` | `mode` (the key of the mode button), `code` (digits typed, may be empty) | A mode is chosen on the alarm page. Home Assistant checks the code; the panel forgets it at once. |
 | `notify_closed` | `reason` (`ok`, `action`, `timeout` or `cleared`), `notify_id` | A message closes; `action` = its second button. |
@@ -67,10 +68,12 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | --- | --- | --- |
 | `slot` | `page` int, `slot` int, `icon` string, `label` string, `state` int, `color_on` int, `color_off` int | Sets one slot. `state`: 1 on, 0 off, -1 unavailable (dimmed). The icon has `color_on` when on, else `color_off`. |
 | `slot_state` | `page` int, `slot` int, `state` int | Changes only the state of a slot, for state changes of its entity. |
+| `slot_info` | `page` int, `slot` int, `info` string, `centered` bool | The second line of a slot (e.g. "On · 80%"), and whether its icon and name stand in the middle (scenes). |
 | `grid_page` | `page` int (1-4), `title` string | Sets a grid page's title. |
-| `grid_pages` | `count` int (0-4) | How many grid pages are used. 0 hides the grid button on home. |
+| `grid_pages` | `count` int (0-4) | How many grid pages are used. 0 takes them out of the page ring. |
 | `home_text` | `field` string, `value` string | `field`: `temp_out`, `temp_in`, `status`, `room` (top bar) or `weather_icon` (a glyph). An empty `temp_in` shows the panel's own sensor. |
-| `home_value` | `index` int (1-4), `icon` string, `value` string, `color` int | One of the 4 values on home: a glyph in `color` and a formatted value. Empty icon and value hide it. |
+| `home_value` | `index` int (1-4), `icon` string, `value` string, `color` int | One of the 4 values on home, a formatted value. Empty hides it. `icon` and `color` are not shown since 0.12.0. |
+| `home_value_label` | `index` int (1-4), `label` string, `color` int | The name above a value, and the colour of the value (-1 = the text colour). |
 | `chip` | `index` int (1-7), `icon` string, `color` int | One of the 7 status icons in the top bar. An empty icon hides it. |
 | `hw_bar` | `side` string (`left`/`right`), `state` int | The bar of a hardware button: -1 hidden, 0 off, 1 on (accent colour). Until this is sent, a bar follows its relay. |
 | `entity_pages` | `count` int (0-4) | How many entity pages are used. |
@@ -98,6 +101,8 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `countdown` | `title` string, `seconds` int (1-3600), `message` string | Opens the countdown page; the panel counts down by itself and returns to the page it came from at zero. |
 | `countdown_cancel` | none | Ends the countdown (e.g. the alarm was disarmed). |
 | `thermostat` | `relay` int (0, 1 or 2) | The relay the thermostat on the panel switches; 0 turns it off. Kept over restarts. The hardware button of that relay no longer toggles it. The thermostat is also a `climate` entity. |
+| `climate` | `key` string, `title` string, `target` float, `low` float, `high` float, `step` float, `current` string, `mode1`..`mode4` string, `active` int, `label1`, `value1`..`label3`, `value3` string, `open` bool | The climate page of an entity. `low`-`high` is the range of the arc (equal = no target), `current` a formatted temperature, `active` the mode that is on (1-4, 0 = none). `open` opens the page; without it the data is for the page in the ring, or for the opened page with this `key`. An empty `key` takes the page out of the ring. |
+| `media` | `key` string, `title` string, `source` string, `track` string, `artist` string, `playing` bool, `position` int, `duration` int, `volume` int, `open` bool | The media page. `position` and `duration` in seconds (0 = no progress bar); the panel counts on while it plays. `volume` 0-100, -1 = none. `key` and `open` as for `climate`. |
 | `calibration` | `offset` float (-10 to 10) | Added to the panel's temperature sensor; also a number entity "Temperature offset". |
 | `theme` | `name` string, `background` int, `tile` int, `nav` int, `text_color` int, `muted` int, `accent` int, `tile_pressed` int | The colours of every page (RGB565), and the theme's name (shown in `text_sensor` "Theme"). The panel repaints at once. The integration has ready-made themes by name (dark, and light ones for the white panel). |
 | `config_done` | `version` string | The integration has sent everything. The panel stops asking and remembers `version` (in `text_sensor` "Config version"). |

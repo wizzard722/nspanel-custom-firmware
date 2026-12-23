@@ -44,6 +44,24 @@ jobs:
           echo "nspanel_hal_api_key: \"$(head -c32 /dev/urandom | base64)\"" >> build/secrets.yaml
           esphome compile build/nowifi.yaml
 
+  screens:
+    name: Draw the screens on a simulated display
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install "git+https://github.com/nixiewright/nxwright@a37bc32c8d49144fbcef96c4e753aad59547fa85"
+      - run: |
+          mkdir screens
+          SCREENS_OUT=screens nxwright test tests
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screens
+          path: screens
+
   tft:
     name: Build TFT (nxwright)
     runs-on: ubuntu-latest
@@ -76,8 +94,9 @@ jobs:
         with:
           name: nspanel_custom.tft
           path: hmi/nspanel_custom.tft
-      - name: Commit TFT to main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      # On main always; on a branch when the commit message has "[tft]", to try the branch on a panel
+      - name: Commit TFT
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[tft]'))
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

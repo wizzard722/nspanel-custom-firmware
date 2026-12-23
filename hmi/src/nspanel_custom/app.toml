@@ -21,14 +21,21 @@ pages = [
     "countdown",
     "thermostat",
     "diag",
+    "media",
 ]
 pictures = []
 fonts = [
-    "Sarasa16",
-    "Sarasa22",
-    "Sarasa26",
-    "Sarasa72",
+    "Inter16",
+    "Inter19",
+    "Inter20",
+    "Inter22",
+    "Inter26",
+    "Inter44",
+    "Inter60",
+    "Inter110",
+    "Icons16",
     "Icons32",
     "Icons48",
+    "Icons64",
     "JetBrainsMono12",
 ]

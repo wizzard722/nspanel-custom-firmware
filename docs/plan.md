@@ -22,7 +22,7 @@ The tests to run on a real panel are in [panel-test.md](panel-test.md).
 | --- | --- |
 | CI green: firmware compiles, TFT builds, generated IDs match | Both jobs pass on `main` |
 | First install on one panel: backup, USB flash, TFT upload from the Sonoff screen | The home page shows the clock |
-| Fast, stable TFT upload | Upload at 921600 baud with retries and a fallback to 115200. Done: the Sarasa text fonts cut to Latin, Greek and symbols (`tools/subset_fonts.py`), about 3.5 MB less. Left: measured time in the README |
+| Fast, stable TFT upload | Upload at 921600 baud with retries and a fallback to 115200. Done: text fonts with only Latin, Greek and symbols (`tools/make_fonts.py`), about 3.5 MB less. Left: measured time in the README |
 | Event and action check from Developer Tools | Every action in `docs/api.md` tried by hand, every event seen |
 
 ### Findings from the first panel log (2026-12-21)

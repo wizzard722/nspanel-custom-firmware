@@ -3,6 +3,20 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.12.0
+
+Not released yet. The new screens ran on a simulated display, not on a real panel.
+
+- Home, the button pages, the thermostat and a new media page look like the mockups (ADR 0041): tiles with the state on
+  them, an arc for the temperature, page dots, the Inter typeface and the mockups' colours.
+- Swipe left or right to change the page, or tap beside the page dots. Tap the title to go home.
+- Home has no buttons any more: they are on the page right after it. Button pages show 6 tiles; slots 7 and 8 follow on
+  a page of their own.
+- New actions `slot_info`, `home_value_label`, `climate` and `media`; the `detail` event has a field `value`. An
+  integration that does not know them keeps working, with less on the tiles.
+- Fixed: a message, alarm, countdown or kitchen timer did not wake a sleeping screen, because ESPHome drops commands
+  while the display sleeps. States that changed during sleep now show after waking.
+
 ## 0.11.0
 
 Update the firmware first; the panel then uploads the TFT by itself. Not all of this has run on a real panel yet.

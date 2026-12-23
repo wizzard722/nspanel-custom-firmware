@@ -1,0 +1,87 @@
+"""Draws the screens with the firmware's own code (panel.cpp) on the simulated display, and tests the touches.
+
+Needs a C++ compiler and nxwright:  nxwright test tests
+The pictures are written to the folder in SCREENS_OUT, if it is set.
+"""
+
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from nxwright.testing import AppSimulation
+
+ROOT = Path(__file__).resolve().parent.parent
+APP = ROOT / "hmi/src/nspanel_custom"
+HEADERS = (
+    "esphome/components/nextion/nextion.h", "esphome/components/uart/uart_component.h",
+    "esphome/components/watchdog/watchdog.h", "esphome/core/hal.h", "esphome/core/helpers.h",
+    "esphome/core/defines.h", "esphome/core/version.h", "esphome/core/log.h", "esphome/core/preferences.h",
+    "esphome/core/time.h", "esp_heap_caps.h", "esp_chip_info.h", "esp_http_client.h", "esp_system.h",
+)
+
+
+def panel_output() -> dict[str, list[str]]:
+    with tempfile.TemporaryDirectory() as tmp:
+        for header in HEADERS:
+            path = Path(tmp) / header
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('#include "mock.h"\n')
+        program = Path(tmp) / "panel"
+        subprocess.run(["g++", "-std=gnu++20", "-Wall", "-Wno-unused", "-I", tmp, "-I", ROOT / "tests", "-I",
+                        ROOT / "esphome", ROOT / "tests/panel.cpp", "-o", program], check=True)
+        out = subprocess.run([program], check=True, capture_output=True, text=True).stdout
+    pictures: dict[str, list[str]] = {}
+    for line in out.splitlines():
+        if line.startswith("# "):
+            pictures[line[2:]] = commands = []
+        else:
+            commands.append(line)
+    return pictures
+
+
+class ScreensTest(unittest.TestCase):
+    def test_screens(self):
+        app = AppSimulation(str(APP))
+        pngs = {}
+        for name, commands in panel_output().items():
+            for command in commands:
+                app.send(command)
+            pngs[name] = app.screen()["png"]
+            if out := os.environ.get("SCREENS_OUT"):
+                (Path(out) / f"{name}.png").write_bytes(pngs[name])
+        # A change drawn over a page looks the same as the page drawn anew
+        for name in pngs:
+            if f"{name}_fresh" in pngs:
+                with self.subTest(name):
+                    self.assertTrue(pngs[name] == pngs[f"{name}_fresh"], "the two pictures differ")
+
+
+class TouchTest(unittest.TestCase):
+    def touch(self, page: str, start: tuple[int, int], end: tuple[int, int]) -> list[tuple[int, int, int]]:
+        """The touch messages (page, component, pressed) of one touch."""
+        app = AppSimulation(str(APP), page=page)
+        app.line.timeout = 0.2
+        app.line.read(1000)
+        app.press_at(*start)
+        app.move(*end)
+        app.release()
+        messages = app.line.read(1000).split(b"\xff\xff\xff")
+        return [(m[1], m[2], m[3]) for m in messages if m[:1] == b"\x65" and len(m) == 4]
+
+    def test_tap_and_swipe(self):
+        press, release = self.touch("grid", (60, 80), (70, 80))
+        self.assertEqual((press[1], press[2]), (release[1], 1))
+        self.assertEqual(release[2], 0)
+        self.assertEqual(self.touch("grid", (300, 80), (200, 90))[-1], (1, 250, 0))
+        self.assertEqual(self.touch("home", (200, 200), (300, 190))[-1], (0, 251, 0))
+
+    def test_zones(self):
+        self.assertEqual(self.touch("media", (247, 275), (247, 275))[-1], (16, 220, 0))
+        self.assertEqual(self.touch("media", (247, 275), (300, 275))[-1], (16, 227, 0))
+        self.assertEqual(self.touch("thermostat", (430, 160), (430, 160))[-1], (14, 211, 0))
+
+
+if __name__ == "__main__":
+    unittest.main()

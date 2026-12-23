@@ -1,6 +1,6 @@
 # 0026. Home screen: 7 buttons, 4 values and 7 chips
 
-- Status: Accepted
+- Status: Accepted; the layout is replaced by [ADR 0041](0041-screens-as-the-mockups.md)
 - Date: 2026-12-08
 
 ## Context

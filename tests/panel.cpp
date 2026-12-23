@@ -1,0 +1,192 @@
+// Draws the screens of the mockups with the firmware's own code. Every "# name" starts a picture of test_screens.py.
+#include "nspanel_custom.h"
+
+#include <cassert>
+
+using namespace nspanel_custom;
+
+static Nextion display;
+static Nextion *const d = &display;
+static esphome::ESPTime now{21, 48, 2, 12, {0, 48, 21, 7, 11, 126, 1, 340, 0}};  // Monday, December 7
+
+static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
+  switch (state().display_page) {
+    case PAGE_HOME: return draw_home(d, now);
+    case PAGE_GRID: return draw_grid(d);
+    case PAGE_THERMOSTAT: return draw_climate(d);
+    case PAGE_MEDIA: return draw_media(d);
+  }
+}
+
+static void open(uint8_t page) {
+  d->goto_page(PAGE_NAMES[page]);
+  clear_cache(page);
+  state().display_page = page;
+  draw_page();
+}
+
+static void picture(const char *name) { printf("# %s\n", name); }
+
+static uint16_t rgb(int r, int g, int b) { return (r >> 3) << 11 | (g >> 2) << 5 | b >> 3; }
+
+static Slot slot(const char *icon, const char *label, const char *info, int8_t on, bool centered = false) {
+  Slot s;
+  s.icon = icon;
+  s.label = label;
+  s.info = info;
+  s.state = on;
+  s.centered = centered;
+  s.color_on = theme_color(THEME_ACCENT);
+  s.color_off = centered ? s.color_on : theme_color(THEME_MUTED);
+  return s;
+}
+
+static void light_theme() {
+  const uint16_t c[7] = {rgb(244, 241, 235), rgb(255, 255, 255), rgb(220, 214, 204), rgb(40, 38, 35),
+                         rgb(120, 114, 105), rgb(200, 110, 20), rgb(250, 232, 205)};
+  std::copy(c, c + 7, state().theme.color);
+  draw_page();
+}
+
+int main() {
+  auto &s = state();
+  s.settings.language = "en";
+  s.settings.date_format = "%A, %B %e";
+  s.room = "Living room";
+  s.weather_icon = "\ue58f";
+  s.temp_out = "4°";
+  s.status = "Cloudy · 1° / 6°";
+  s.temp_in = "20.5°";
+  s.values[0].label = "Humidity";
+  s.values[0].value = "54%";
+  s.values[1].label = "Front door";
+  s.values[1].value = "Closed";
+  s.values[1].color = rgb(111, 211, 154);
+  s.grid_count = 2;
+  s.grid_title[0] = "Lights";
+  s.grid[0][0] = slot("\ue335", "Ceiling", "On · 80%", 1);
+  s.grid[0][1] = slot("\ue335", "Dining table", "On · 45%", 1);
+  s.grid[0][2] = slot("\ue335", "Kitchen", "Off", 0);
+  s.grid[0][3] = slot("\ue6a0", "Hallway", "Off", 0);
+  s.grid[0][4] = slot("\ue8dc", "Reading lamp", "On · 100%", 1);
+  s.grid[0][5] = slot("\ue599", "Garden", "On at 17:02", 0);
+  s.grid_title[1] = "Scenes";
+  s.grid[1][0] = slot("\ue59b", "Good morning", "", 0, true);
+  s.grid[1][1] = slot("\ue6a0", "Home", "Active", 1, true);
+  s.grid[1][2] = slot("\ue501", "Movie", "", 0, true);
+  s.grid[1][3] = slot("\uea6f", "Dinner", "", 0, true);
+  s.grid[1][4] = slot("\ue593", "Good night", "", 0, true);
+  s.grid[1][5] = slot("\ue424", "All off", "", 0, true);
+  s.grid[1][5].color_off = rgb(232, 120, 105);
+  auto &c = s.climate[SOURCE_RING];
+  c.key = "climate.living_room";
+  c.title = "Climate · Living room";
+  c.target = 20.5f;
+  c.low = 10;
+  c.high = 27;
+  c.current = "19.8°";
+  c.modes[0] = "Heat";
+  c.modes[1] = "Eco";
+  c.modes[2] = "Off";
+  c.active = 1;
+  const char *const rows[][2] = {{"Boiler", "Heating"}, {"Next", "23:00 → 17°"}, {"Outdoor", "4°"}};
+  for (int n = 0; n < 3; n++)
+    for (int part = 0; part < 2; part++) c.rows[n][part] = rows[n][part];
+  auto &m = s.media[SOURCE_RING];
+  m.key = "media_player.living_room";
+  m.title = "Media · Living room";
+  m.source = "Playing in the living room";
+  m.track = "[Track title]";
+  m.artist = "[Artist] · [Album]";
+  m.playing = true;
+  m.position = 102;
+  m.duration = 236;
+  m.volume = 35;
+
+  // The ring: home, lights, scenes, climate, media
+  RingEntry ring[RING_MAX];
+  assert(ring_entries(ring) == 5);
+
+  picture("home");
+  open(PAGE_HOME);
+  picture("lights");
+  assert(!ring_go(d, 1));
+  s.grid_shown = 1;
+  open(PAGE_GRID);
+  picture("scenes");
+  assert(ring_go(d, 1) && s.grid_shown == 2);  // drawn over the lights
+  picture("climate");
+  assert(!ring_go(d, 1) && s.climate_shown == SOURCE_RING);
+  open(PAGE_THERMOSTAT);
+  assert(climate_mode_for(MODE_ZONE) == 1 && climate_mode_for(MODE_ZONE + 11) == 3);
+  picture("climate_lower");  // only the difference is drawn; must equal a fresh page
+  c.target = 17;
+  c.active = 2;
+  draw_page();
+  picture("climate_lower_fresh");
+  open(PAGE_THERMOSTAT);
+  picture("climate_higher");
+  c.target = 22.5f;
+  draw_page();
+  picture("climate_higher_fresh");
+  open(PAGE_THERMOSTAT);
+  picture("media");
+  assert(!ring_go(d, 1));
+  open(PAGE_MEDIA);
+  picture("media_later");
+  m.position = 200;
+  m.volume = 10;
+  m.playing = false;
+  draw_page();
+  picture("media_later_fresh");
+  open(PAGE_MEDIA);
+
+  // More than the mockups show: the 7 buttons of page 0, 8 slots on a page, all chips, 5 values, a hardware button
+  s.home[6] = slot("\ue335", "Seventh", "", 0);
+  s.home[0] = slot("\ue335", "First", "On", 1);
+  s.grid[0][7] = slot("\ue335", "Eighth", "Off", 0);
+  for (auto &chip : s.chips) chip.icon = "\ue33d";
+  s.values[2] = {"", "1.2 kW", "Power"};
+  s.values[3] = {"", "3 on", "Lights"};
+  s.bar[0] = 1;
+  assert(ring_entries(ring) == 8 && ring[1].index == 0 && ring[2].part == 1);
+  picture("home_full");
+  open(PAGE_HOME);
+  picture("home_less");
+  s.values[3].value = "";
+  s.values[2].value = "";
+  for (int n = 1; n < CHIPS; n++) s.chips[n].icon = "";
+  s.bar[0] = 0;
+  draw_page();
+  picture("home_less_fresh");
+  open(PAGE_HOME);
+  picture("buttons_rest");
+  s.grid_shown = 0;
+  s.grid_part = 1;
+  open(PAGE_GRID);
+
+  // A light theme, applied while the page is open
+  picture("home_light");
+  open(PAGE_HOME);
+  light_theme();
+  picture("lights_light");
+  s.grid_shown = 1;
+  s.grid_part = 0;
+  open(PAGE_GRID);
+  picture("climate_light");
+  open(PAGE_THERMOSTAT);
+  picture("media_light");
+  open(PAGE_MEDIA);
+
+  // Asleep: nothing is sent, and the page is drawn again when ESPHome knows that the display is awake
+  picture("asleep");
+  d->sleeping = true;
+  open(PAGE_HOME);
+  go_page(d, PAGE_GRID);
+  assert(!awake_tick(d) && s.pending_page == PAGE_GRID);
+  s.missed_draw = true;
+  d->sleeping = false;
+  assert(!awake_tick(d) && s.pending_page < 0 && !s.missed_draw);  // opens the page, which draws itself
+  s.missed_draw = true;
+  assert(awake_tick(d));
+}

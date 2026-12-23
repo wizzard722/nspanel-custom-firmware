@@ -1,5 +1,5 @@
 // Runs once when the display starts
-int sys0=0
+int sys0=0,sys1=0,sys2=0  // swipes: start, distance, touched zone
 dim=100
 recmod=0          // passive mode: ESPHome sends the commands
 baud=921600       // same speed as the uart in ESPHome
