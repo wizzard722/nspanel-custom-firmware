@@ -33,7 +33,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.9.0"  # the firmware version everywhere (FIRMWARE_VERSION); the release workflow checks it
+    version: "0.10.0"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -1416,6 +1416,7 @@ display:
         - script.execute:
             id: ev_simple
             type: boot
+        - component.update: tft_version
         - script.execute: ask_config
         - script.execute: boot_timeout
     on_page:
@@ -1651,6 +1652,23 @@ text_sensor:
     entity_category: diagnostic
     lambda: return std::string(nspanel_custom::API_VERSION);
     update_interval: never
+  - platform: template
+    name: Firmware version
+    entity_category: diagnostic
+    lambda: return std::string(nspanel_custom::FIRMWARE_VERSION);
+    update_interval: never
+  # Read from the display itself, so it is the TFT that really runs; unknown with a TFT older than 0.10.0
+  - platform: nextion
+    id: tft_version
+    nextion_id: disp1
+    name: TFT version
+    entity_category: diagnostic
+    component_name: boot.v_tft
+    on_value:
+      - lambda: |-
+          const std::string firmware = nspanel_custom::FIRMWARE_VERSION;
+          if (x == firmware) nspanel_custom::boot_log(id(disp1), "nextion: TFT " + x);
+          else nspanel_custom::boot_log(id(disp1), "nextion: TFT " + x + ", firmware " + firmware, 'W');
 
 button:
   - platform: template

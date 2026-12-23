@@ -3,7 +3,7 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
-## Unreleased
+## 0.10.0
 
 Fixes from the first test on a real panel.
 
@@ -11,6 +11,8 @@ Fixes from the first test on a real panel.
   the upload starts after the action has returned, so Home Assistant is not kept waiting.
 - New substitution `sram1_as_iram` (off by default): 40 KB more IRAM on panels flashed over USB.
 - The ESPHome project version is now the firmware version (it said 0.1.0).
+- The TFT carries the version too. The device page in Home Assistant shows **Firmware version** and **TFT version**
+  (read from the display), and the start-up log warns when they differ. A TFT from before 0.10.0 shows as unknown.
 - Boot screen: with Home Assistant but no configuration, home follows 15 s after the time sync instead of 90 s;
   log lines are drawn together, at most every 250 ms.
 - The text fonts hold Latin, Greek and symbols only (no Chinese, Korean and others): the TFT is about 3.5 MB

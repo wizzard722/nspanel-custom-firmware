@@ -128,6 +128,7 @@ Assistant on their own.
 | Heap free, Heap max block, PSRAM free | sensor | Memory of the ESP32 |
 | Left button, Right button | binary_sensor | The hardware buttons |
 | Device name, Theme, Config version, API version | text_sensor | The integration finds the panel's action prefix by Device name |
+| Firmware version, TFT version | text_sensor | The TFT version is read from the display; unknown with a TFT older than 0.10.0. When they differ, press Upload TFT or update the firmware |
 | Cleaning mode, Upload TFT, Restart | button | Cleaning mode for 30 s, the display file from `tft_url`, a restart |
 
 ## Examples

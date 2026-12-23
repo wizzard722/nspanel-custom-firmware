@@ -22,3 +22,11 @@ belongs to its firmware. Until now everything followed `main`.
 
 - Panels can stay on a known release while `main` moves on.
 - A tag is public and permanent: a release is a deliberate step, never automatic on a push.
+
+## Amendment (2026-12-23): the TFT carries its version
+
+- Firmware and TFT are updated separately, so they can differ. `tools/gen_pages.py` writes the project version into
+  the TFT (global variable `boot.v_tft`); CI fails when the two are not the same in the sources.
+- At every start of the display the firmware reads the variable and publishes it as the text sensor **TFT version**,
+  next to **Firmware version**. When they differ, the start-up log shows a warning; nothing is blocked.
+- One number for both, not a second one for the TFT: they are built and released together.
