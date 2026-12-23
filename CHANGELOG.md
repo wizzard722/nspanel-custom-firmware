@@ -3,10 +3,21 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
-## Unreleased
+## 0.11.0
 
-Not tested on a real panel yet.
+Update the firmware first; the panel then uploads the TFT by itself. Not all of this has run on a real panel yet.
 
+**Before updating over Wi-Fi:** `sram1_as_iram` is now on by default. A panel that was never flashed over USB with this
+firmware may have an old bootloader and would not start any more (only a USB flash brings it back). Set
+`sram1_as_iram: "false"` in the `substitutions` of such a panel, unless its log says
+`Bootloader supports SRAM1 as IRAM`.
+
+- The TFT is about 2 MB smaller, so its upload takes about half the time: the 48 px icon font holds only the weather
+  icons. The icon on the details page is 32 px now, and the HMI editor no longer offers the 48 px font.
+- The display runs at 921600 baud in normal use (was 115200), so pages fill faster. The panel waits when 12 commands
+  are on their way, so the display's buffer does not overflow.
+- When the display does not answer, the panel tries 115200 and 921600 in turn: a display with an older TFT keeps
+  working until its update. Firmware 0.10.0 or older cannot talk to this TFT.
 - Automatic TFT update: after a firmware update the panel uploads the matching TFT by itself, about a minute after it
   has started. At most 2 uploads per firmware version, and none while the file cannot be reached. New switch
   **Automatic TFT update** (on by default), substitutions `tft_auto_update_delay` and `tft_auto_update_tries`.

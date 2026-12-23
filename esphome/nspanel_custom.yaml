@@ -26,10 +26,11 @@ substitutions:
   # uploads tft_url by itself, this long after it has started. At most this many uploads per firmware version.
   tft_auto_update_delay: 60s
   tft_auto_update_tries: "2"
-  # 40 KB more internal RAM for code. Only with a bootloader from ESP-IDF 5.1 or later: a panel flashed over USB
-  # with this firmware has one (the log then says "Bootloader supports SRAM1 as IRAM"). A panel that only ever
-  # got OTA updates, e.g. from NSPanel Easy, may have an older one and would not start: keep it "false" there.
-  sram1_as_iram: "false"
+  # 40 KB more internal RAM for code. Needs a bootloader from ESP-IDF 5.1 or later, which a panel flashed over USB
+  # with this firmware has. WARNING: with an older bootloader the panel does not start any more and needs a USB
+  # flash. A panel that only ever got OTA updates, e.g. from NSPanel Easy, may have one: set "false" for it, unless
+  # its log says "Bootloader supports SRAM1 as IRAM".
+  sram1_as_iram: "true"
 
 esphome:
   name: ${name}
@@ -37,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.10.0"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.11.0"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -807,6 +808,16 @@ interval:
     then:
       - lambda: |-
           if (nspanel_custom::state().boot_log_dirty) nspanel_custom::draw_boot_log(id(disp1));
+  # No answer from the display: try the other baud rate. The Sonoff display software and a TFT older than 0.11.0
+  # run at 115200, so a new TFT can still be uploaded to them.
+  - interval: 5s
+    startup_delay: 5s
+    then:
+      - lambda: |-
+          if (id(disp1).is_connected() || id(disp1).is_updating()) return;
+          id(tf_uart).set_baud_rate(id(tf_uart).get_baud_rate() == 921600 ? 115200 : 921600);
+          id(tf_uart).load_settings(false);
+          ESP_LOGI("nspanel_custom", "No answer from the display, trying %u baud", (unsigned) id(tf_uart).get_baud_rate());
   # Kitchen timer and countdown run on the panel itself: one tick a second, nothing sent while neither runs
   - interval: 1s
     then:
@@ -1461,7 +1472,8 @@ uart:
   - id: tf_uart
     tx_pin: 16
     rx_pin: 17
-    baud_rate: 115200
+    baud_rate: 921600  # as in the TFT (program.nx)
+    rx_buffer_size: 1024
 
 display:
   - platform: nextion

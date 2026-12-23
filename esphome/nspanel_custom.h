@@ -55,12 +55,14 @@ static const uint8_t TAP_PAGE_VALUES = 40;  // `tap` event page for a tap on a h
 //   so the display never sees a whole command. Here both sides are at `baud` before it starts.
 // - It takes the first answer for the ready byte (0x05), also a late "OK" (0x01) to an older command. bkcmd=0
 //   stops those answers.
-// `display_restarted`: the display is back at the rate of its own start-up code (program.nx).
+// `display_restarted`: the display is back at the rate of its own start-up code, the UART's rate at the first try.
 static void upload_tft(Nextion *display, esphome::uart::UARTComponent *uart, uint32_t baud,
                        bool display_restarted = false) {
-  static const uint32_t START_BAUD = 115200;
-  if (display_restarted && uart->get_baud_rate() != START_BAUD) {
-    uart->set_baud_rate(START_BAUD);
+  static uint32_t start_baud = 0;
+  if (!display_restarted) {
+    start_baud = uart->get_baud_rate();
+  } else if (uart->get_baud_rate() != start_baud) {
+    uart->set_baud_rate(start_baud);
     uart->load_settings(false);
   }
   for (const std::string &command : {std::string("sleep=0"), std::string("bkcmd=0"), "baud=" + std::to_string(baud)}) {
@@ -361,32 +363,49 @@ inline bool changed_value(const std::string &key, uint32_t v) {
   return true;
 }
 
+// Before a command: wait while more than 12 are on their way. At 921600 baud commands arrive faster than the display
+// carries them out, and its serial buffer (1024 bytes) loses everything when it overflows. Every finished command
+// sends 4 bytes back, which stay in the UART buffer until the next loop. At most 5 ms, in case answers were lost.
+inline void pace(Nextion *d) {
+  for (uint8_t i = 0; i < 5 && d->queue_size() > d->available() / 4 + 12; i++) esphome::delay(1);
+}
+
 inline void text(Nextion *d, const char *name, const std::string &value) {
   auto &m = sent().text;
   auto it = m.find(name);
   if (it != m.end() && it->second == value) return;
   m[name] = value;
+  pace(d);
   d->set_component_text(name, value.c_str());
 }
 
 inline void font_color(Nextion *d, const char *name, uint16_t c) {
-  if (changed_value(std::string(name) + ".pco", c)) d->set_component_font_color(name, c);
+  if (!changed_value(std::string(name) + ".pco", c)) return;
+  pace(d);
+  d->set_component_font_color(name, c);
 }
 
 inline void pressed_font_color(Nextion *d, const char *name, uint16_t c) {
-  if (changed_value(std::string(name) + ".pco2", c)) d->set_component_pressed_font_color(name, c);
+  if (!changed_value(std::string(name) + ".pco2", c)) return;
+  pace(d);
+  d->set_component_pressed_font_color(name, c);
 }
 
 inline void bg_color(Nextion *d, const char *name, uint16_t c) {
-  if (changed_value(std::string(name) + ".bco", c)) d->set_component_background_color(name, c);
+  if (!changed_value(std::string(name) + ".bco", c)) return;
+  pace(d);
+  d->set_component_background_color(name, c);
 }
 
 inline void pressed_bg_color(Nextion *d, const char *name, uint16_t c) {
-  if (changed_value(std::string(name) + ".bco2", c)) d->set_component_pressed_background_color(name, c);
+  if (!changed_value(std::string(name) + ".bco2", c)) return;
+  pace(d);
+  d->set_component_pressed_background_color(name, c);
 }
 
 inline void visible(Nextion *d, const char *name, bool show) {
   if (!changed_value(std::string(name) + ".vis", show ? 1 : 0)) return;
+  pace(d);
   if (show) d->show_component(name); else d->hide_component(name);
 }
 
@@ -858,7 +877,10 @@ inline void draw_graph_line(Nextion *d) {
   d->send_command(cmd);
   snprintf(cmd, sizeof(cmd), "cle %u,0", GRAPH_WAVE);
   d->send_command(cmd);
-  for (uint8_t p : s.graph.points) d->add_waveform_data(GRAPH_WAVE, 0, (uint8_t) (p * (GRAPH_H - 1) / 255));
+  for (uint8_t p : s.graph.points) {
+    pace(d);
+    d->add_waveform_data(GRAPH_WAVE, 0, (uint8_t) (p * (GRAPH_H - 1) / 255));
+  }
 }
 
 inline void draw_graph(Nextion *d) {

@@ -18,6 +18,8 @@ bytes still in the send buffer, and takes a late answer to an older command for 
 A failed upload gets a power cycle of the display and one retry at 115200; when that fails too, the panel restarts.
 The log tag `nextion.upload` is always at DEBUG, because ESPHome reports the progress there (one line per 4 KB).
 
+The 48 px icon font holds only the weather icons (added 2026-12-24); it was 2.0 of the 4.4 MB.
+
 ## Consequences
 
 About 8x faster than 115200. The URL can be given per upload, so the integration can serve its own copy.
