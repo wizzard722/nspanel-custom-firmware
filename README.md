@@ -115,8 +115,8 @@ A release is a tag `v<version>` with the display file attached; see [CHANGELOG.m
 on a release, or `main` to follow the newest build. The integration serves the display file of its pinned release
 from Home Assistant, so updating the display (per panel or for all) works over the local network.
 
-To make a release: update `FIRMWARE_VERSION` and `CHANGELOG.md`, wait for green CI on `main`, then run the
-*Release* workflow from the Actions tab.
+To make a release: update the project `version` in `esphome/nspanel_custom.yaml` and `CHANGELOG.md`, wait for
+green CI on `main`, then run the *Release* workflow from the Actions tab.
 
 ## Changing the display
 

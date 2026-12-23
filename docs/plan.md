@@ -22,10 +22,27 @@ The tests to run on a real panel are in [panel-test.md](panel-test.md).
 | --- | --- |
 | CI green: firmware compiles, TFT builds, generated IDs match | Both jobs pass on `main` |
 | First install on one panel: backup, USB flash, TFT upload from the Sonoff screen | The home page shows the clock |
-| Fast, stable TFT upload | Upload at 921600 baud with retries; measured time in the README; smaller fonts (Latin subset instead of "full") to cut the TFT size |
+| Fast, stable TFT upload | Upload at 921600 baud with retries and a fallback to 115200. Done: the Sarasa text fonts cut to Latin, Greek and symbols (`tools/subset_fonts.py`), about 3.5 MB less. Left: measured time in the README |
 | Event and action check from Developer Tools | Every action in `docs/api.md` tried by hand, every event seen |
 
+### Findings from the first panel log (2026-12-21)
+
+ESPHome 2026.12.2 on `nspanel-dev`, ESP32 rev3.1, log at INFO for about 8 minutes.
+
+| Finding | Cause (as far as the log shows) | To do |
+| --- | --- | --- |
+| TFT upload fails: `Upload prep failed 0 ''`, then `Upload failed` | The TFT URL answered (the size check comes first and passed), but the display sent no ready byte (0x05) within 5 s after the upload command at 921600 baud | Done: when the upload fails at `tft_upload_baud`, the panel power cycles the display and tries once more at 115200, with a warning in the log (with 115200 set, the upload ran on the test panel). Left: find the highest rate this display accepts (try 230400, 460800) and make that the default; log `nextion.upload` at DEBUG during an upload so the next failure shows the baud rate and the display's answer |
+| `api took a long time for an operation (5847 ms)` | The `upload_tft` action runs the upload inside the API call, so the call blocks until the upload ends | Done: the `tft_upload` script starts 100 ms after the action or button returns |
+| `Bootloader supports SRAM1 as IRAM (+40KB)` | Not set in the package | Done: substitution `sram1_as_iram`, off by default because a panel with a bootloader older than ESP-IDF 5.1 (OTA-only, e.g. from NSPanel Easy) would not start; set it to `"true"` on panels flashed over USB with this firmware |
+| Log says version `0.1.0`, the release is 0.9.0 | `esphome > project > version` was never raised; the release check only reads `FIRMWARE_VERSION` in `nspanel_custom.h` | Done: version 0.9.0 in the YAML is the only place; `FIRMWARE_VERSION` is `ESPHOME_PROJECT_VERSION`, and the release workflow checks the YAML |
+| Memory steady: heap free 197.6 KB, largest block 77.8 KB, PSRAM free 2.0 MB | No leak in 8 minutes; the boot screen says `psram: 2 MB found`, so the panel has 2 MB and nearly all of it is free | Check again over 24 hours and during a TFT upload |
+| Boot screen waits about 90 s on step 4 of 6 | Step 5 needs `config_done` from the integration; the panel was not set up in the integration yet, so only the 90 s fallback took it to home | Done: after the time sync the log shows "Waiting for configuration from Home Assistant" and the panel goes to home 15 s later when none comes; a later configuration still applies. Without HA the 90 s fallback stays |
+| `boot_timeout took a long time for an operation (74 ms / 118 ms)` | Every `boot_log` line calls `draw_boot`, which applies the theme and redraws the whole boot screen over the 115200 baud display UART | Done: a new log line only marks the log; every 250 ms the log rows that changed are sent, so lines that come together go in one pass. Nine rows scroll per line, so a pass can still be near 50 ms at 115200 baud |
+| Panel temperature rises 18.2 to 18.5 °C in 6 minutes | Probably the panel warming up after the start | Compare with a room thermometer after an hour; set the offset with the `calibration` action and write the usual offset in the install guide |
+
 ## Phase 2 - Driver in the integration (3-5 sessions)
+
+Done (integration ADR 0023 and later, merged 2026-12-08): every step below.
 
 | Step | Notes |
 | --- | --- |
@@ -38,6 +55,10 @@ The tests to run on a real panel are in [panel-test.md](panel-test.md).
 | Live preview from this repo's page sources | Like the NSPanel Easy preview (ADR 0012) |
 
 ## Phase 3 - Everything the integration can set today (6-10 sessions)
+
+Done (firmware ADR 0026-0030, 2026-12-08), with *confirm* on buttons as a message with a *Yes* button in the
+driver (2026-12-21). Font size per text, hiding zero values and unavailable buttons are not options of the
+integration, so there is nothing to map yet.
 
 Every option on the NSPanels page must work on this firmware too. Each row is a page or part of the display, an
 API addition and a driver mapping.
@@ -72,7 +93,7 @@ API addition and a driver mapping.
 | Thermostat on the panel | Done in the firmware (ADR 0033): `climate` on a chosen relay with the NTC, calibration offset |
 | Child lock and cleaning mode | Done in the firmware (ADR 0031): cleaning mode for a set time, child lock as a switch; unlock by holding the left hardware button 5 s |
 | Diagnostics page | Done (ADR 0035): hold the clock on home |
-| Languages and themes | All on-screen texts English by default, Dutch as an option; themes as files the integration loads and sends with one action |
+| Languages and themes | Done: on-screen texts in English or Dutch (`language` in `settings`); themes by name, sent with one `theme` action (integration ADR 0025) |
 | Night clock, brightness by time of day, wake on motion | Done in the firmware (ADR 0031): night brightness window, checked by the panel every minute; wake on motion in the driver |
 | Priority messages with confirm | Done in the firmware (ADR 0036): queue by priority, action button; driver and RoomControl use `level` and `notify_closed` |
 | Doorbell popup | Done in the firmware (ADR 0036): `doorbell` level with chime and an action button; no camera |
@@ -80,7 +101,7 @@ API addition and a driver mapping.
 | Countdown when the alarm is armed | Done in the firmware (ADR 0034). `countdown` action (title, seconds): a full-screen countdown that runs on the panel itself (no message per second); a tap on *Use panel* hides it and leaves a small countdown chip on top, so the panel stays usable; `countdown_cancel` when the alarm is disarmed. The driver starts it on the alarm's `arming` state |
 | Energy and waste | Done: slots and the utilities page (ADR 0030) |
 | Timer and kitchen timer | Done (ADR 0032): `timer` page with the buzzer, runs on the panel |
-| Room-aware panels and RoomControl | The panel's area picks a profile template; RoomControl's rooms, messages, doorbell and alarm go to the panels of that room |
+| Room-aware panels and RoomControl | Done (integration ADR 0031): the panel's area picks a profile template; RoomControl's rooms, messages, doorbell and alarm go to the panels of that room |
 | RoomControl alarm clocks on the panel | Done in the driver (integration ADR 0027): slot on the clock's switch; long press or the *Stop* button of the ringing message stops it |
 | Backup and restore of panel settings | Done: every custom firmware setting lives in the profile or the panel's own settings, which the integration's backup (ADR 0021) holds; the panel keeps only what the integration resends |
 
@@ -90,8 +111,8 @@ Change the screens without code, from the NSPanels page in Home Assistant.
 
 | Step | Notes |
 | --- | --- |
-| Layout as data | Done (ADR 0038): `layout/layout.json` written, `layout/overrides.json` applied with checks. Planned: move the layout from `tools/gen_pages.py` into `layout/*.json` (pages, components, positions, fonts, roles); the generator reads it. Same output, same IDs table (ADR 0004) |
-| Editor in the NSPanels page | Done (integration ADR 0029): select, drag, resize (2 px steps) and pick fonts on a 480 x 320 canvas with the EU bezel hatched; Save and Download overrides.json. Left: icons and theme roles, adding slots and pages (needs API changes) |
+| Layout as data | Done (ADR 0038): `layout/layout.json` written, `layout/overrides.json` applied with checks. Not done on purpose: moving the layout itself from `tools/gen_pages.py` into JSON would give the editor nothing more, since everything it may change already goes through `overrides.json`, and the IDs must stay in code (ADR 0004) |
+| Editor in the NSPanels page | Done (integration ADR 0029): select, drag, resize (2 px steps) and pick fonts on a 480 x 320 canvas with the EU bezel hatched; Save and Download overrides.json. Done (ADR 0038 amendment, 2026-12-21): theme roles and icons. Adding slots and pages stays a code change: new components move the IDs |
 | Checks while editing | Done (ADR 0038): the same rules in the generator, the integration and the editor: nothing past x = 450, no overlap of touch areas, names and order fixed |
 | Build | Now: overrides.json into `layout/`, CI builds the TFT, *Upload display* installs it. Later: nxwright on the HA host |
 | Preview | The same drawing code as the live preview (integration ADR 0012) |

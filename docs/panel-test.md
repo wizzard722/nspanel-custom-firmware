@@ -19,8 +19,8 @@ saw) so it can be fixed.
 | # | Step | Expected | When it fails |
 | --- | --- | --- | --- |
 | 1.1 | Install the firmware (serial the first time, then OTA). | Compiles and uploads; the panel restarts. | Compile log in the dashboard. |
-| 1.2 | Watch the log right after the restart. | `boot: Reset reason ...`, `psram: 4 MB found`, `esp32: ESP32 rev3.x`. | No PSRAM: check the board is an NSPanel EU (ESP32-D0WD-V3). |
-| 1.3 | Upload the TFT: button **Upload TFT** on the device page. | Progress in the log, about 1-2 minutes at 921600 baud; the display restarts. | Set `tft_upload_baud: "115200"` and retry; note the error. |
+| 1.2 | Watch the log right after the restart. | `boot: Reset reason ...`, `psram: 2 MB found`, `esp32: ESP32 rev3.x`. | No PSRAM: check the board is an NSPanel EU (ESP32-D0WD-V3). |
+| 1.3 | Upload the TFT: button **Upload TFT** on the device page. | Progress in the log, about 1-2 minutes at 921600 baud; the display restarts. If the display refuses 921600, the log says so and the panel retries at 115200 by itself (5-10 minutes). | Set `tft_upload_baud: "115200"` and retry; note the error. |
 | 1.4 | Look at the display after the upload. | Boot screen: "Starting up", step bar, device facts left, log lines right (monospaced). | Photo of the screen. |
 | 1.5 | Wait. | Steps fill up: display, Wi-Fi, Home Assistant, time, configuration, ready; then home. | Which step stays empty; log lines on the screen. |
 

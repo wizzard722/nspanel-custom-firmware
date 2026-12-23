@@ -15,6 +15,7 @@
 #include <esp_system.h>
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
+#include "esphome/core/defines.h"
 #include "esphome/core/version.h"
 #include "esphome/core/log.h"
 #include "esphome/core/time.h"
@@ -25,7 +26,7 @@ namespace nspanel_custom {
 using esphome::nextion::Nextion;
 
 static const char *const API_VERSION = "1";
-static const char *const FIRMWARE_VERSION = "0.9.0";
+static const char *const FIRMWARE_VERSION = ESPHOME_PROJECT_VERSION;  // esphome > project > version
 static const uint8_t MAX_GRID_PAGES = 4;
 static const uint16_t COLOR_UNAVAILABLE = 0x4208;  // dark grey
 static const uint16_t COLOR_ALARM = 0xF800;        // red
@@ -224,6 +225,7 @@ struct State {
   std::string device_name;
   std::string boot_cards[BOOT_CARDS];  // values of the info cards, in the order of the generated layout
   std::deque<BootLine> boot_log;
+  bool boot_log_dirty{false};  // new log lines not drawn yet
   uint8_t boot_step{0};
   bool boot_done{false};  // no Home Assistant connection
 };
@@ -942,6 +944,8 @@ enum BootStep : uint8_t {
 static const uint16_t COLOR_WARNING = 0xF520;  // amber
 static const uint16_t COLOR_ERROR = 0xF8A2;    // red
 
+inline void draw_boot_log(Nextion *d);
+
 inline void draw_boot(Nextion *d) {
   auto &s = state();
   if (d == nullptr || s.display_page != PAGE_BOOT) return;
@@ -962,8 +966,17 @@ inline void draw_boot(Nextion *d) {
     snprintf(buf, sizeof(buf), "t_bv%u", n);
     text(d, buf, s.boot_cards[n - 1].empty() ? "-" : s.boot_cards[n - 1]);
   }
-  // The newest line at the bottom, as a terminal; older lines muted, the newest in the text colour,
-  // warnings and errors in their own colour.
+  draw_boot_log(d);
+}
+
+// The log rows of the boot screen. The newest line at the bottom, as a terminal; older lines muted, the newest in
+// the text colour, warnings and errors in their own colour.
+inline void draw_boot_log(Nextion *d) {
+  auto &s = state();
+  if (d == nullptr || s.display_page != PAGE_BOOT) return;
+  s.boot_log_dirty = false;
+  const auto &t = s.theme;
+  char buf[16];
   size_t first_row = BOOT_LOG_LINES - std::min<size_t>(BOOT_LOG_LINES, s.boot_log.size());
   for (uint8_t row = 0; row < BOOT_LOG_LINES; row++) {
     snprintf(buf, sizeof(buf), "t_bl%u", row + 1);
@@ -1001,7 +1014,8 @@ inline void boot_log(Nextion *d, const std::string &msg, char level = 'I') {
   if (level == 'E') ESP_LOGE("nspanel.boot", "%s", msg.c_str());
   else if (level == 'W') ESP_LOGW("nspanel.boot", "%s", msg.c_str());
   else ESP_LOGI("nspanel.boot", "%s", msg.c_str());
-  draw_boot(d);
+  // Drawn by the boot log interval: lines that come together go to the display in one pass
+  s.boot_log_dirty = true;
 }
 
 // Page number as reported in the `page` event: 0 home, 1-4 grid page, 9 notification.
