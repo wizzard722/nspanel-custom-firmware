@@ -22,6 +22,10 @@ substitutions:
   # TFT upload: send at 921600 baud (about 8x faster than 115200), retry dropped HTTP reads. When the upload fails,
   # the panel power cycles the display and tries once more at 115200.
   tft_upload_baud: "921600"
+  # Automatic TFT update (switch "Automatic TFT update"): when the TFT is not of the firmware's version, the panel
+  # uploads tft_url by itself, this long after it has started. At most this many uploads per firmware version.
+  tft_auto_update_delay: 60s
+  tft_auto_update_tries: "2"
   # 40 KB more internal RAM for code. Only with a bootloader from ESP-IDF 5.1 or later: a panel flashed over USB
   # with this firmware has one (the log then says "Bootloader supports SRAM1 as IRAM"). A panel that only ever
   # got OTA updates, e.g. from NSPanel Easy, may have an older one and would not start: keep it "false" there.
@@ -70,6 +74,7 @@ esphome:
       then:
         - lambda: nspanel_custom::state().thermostat.relay = id(thermostat_relay);
         - script.execute: display_watchdog
+        - script.execute: tft_auto_update
 
 # The NSPanel EU has an ESP32-D0WD-V3 (dual core, chip revision 3), 4 MB Winbond flash and external PSRAM.
 # Built for exactly that chip: revision 3 drops the workarounds older ESP32 revisions need (among them the
@@ -1059,6 +1064,71 @@ script:
       - delay: 2s
       - lambda: App.safe_reboot();
 
+  # Automatic TFT update (firmware ADR 0039): once the panel has started, upload the TFT when it is not of the
+  # firmware's version. Every upload ends in a restart, which starts this again; the tries in flash end the circle.
+  - id: tft_auto_update
+    mode: restart
+    then:
+      - wait_until:
+          condition:
+            lambda: return nspanel_custom::state().boot_done && network::is_connected();
+      - wait_until:  # longer than the display watchdog needs for its 3 power cycles
+          condition:
+            lambda: return id(display_ready);
+          timeout: 4min
+      - delay: ${tft_auto_update_delay}
+      # No version yet: ask once more, so a lost answer is not taken for a TFT from before 0.10.0
+      - if:
+          condition:
+            lambda: return id(display_ready) && !id(tft_version).has_state();
+          then:
+            - lambda: id(disp1).send_command("sleep=0");
+            - delay: 1s
+            - component.update: tft_version
+            - wait_until:
+                condition:
+                  lambda: return id(tft_version).has_state();
+                timeout: 10s
+      - if:
+          condition:
+            lambda: return id(tft_version).state == nspanel_custom::FIRMWARE_VERSION;
+          then:
+            - lambda: if (nspanel_custom::tft_tries() > 0) nspanel_custom::save_tft_tries(0);
+          else:
+            - while:
+                condition:
+                  # A display that does not answer is only uploaded to when an earlier try may have caused that
+                  lambda: |-
+                    const uint32_t tries = nspanel_custom::tft_tries();
+                    return id(tft_auto_update_switch).state && tries < ${tft_auto_update_tries} &&
+                           (id(display_ready) || tries > 0);
+                then:
+                  - wait_until:
+                      condition:
+                        lambda: return !nspanel_custom::screen_in_use() && !id(tft_upload).is_running();
+                  - if:
+                      condition:
+                        lambda: |-
+                          return nspanel_custom::tft_available("${tft_url}") &&
+                                 nspanel_custom::save_tft_tries(nspanel_custom::tft_tries() + 1);
+                      then:
+                        - lambda: |-
+                            ESP_LOGI("nspanel", "TFT '%s', firmware %s: automatic TFT update, try %u of ${tft_auto_update_tries}",
+                                     id(tft_version).state.c_str(), nspanel_custom::FIRMWARE_VERSION,
+                                     (unsigned) nspanel_custom::tft_tries());
+                        - script.execute:
+                            id: tft_upload
+                            url: "${tft_url}"
+                        - script.wait: tft_upload
+                      else:
+                        - delay: 1h  # no internet, or no file: ask again later, the display keeps working
+            - lambda: |-
+                if (id(tft_auto_update_switch).state)
+                  ESP_LOGW("nspanel", "TFT '%s', firmware %s: no automatic TFT update (%u of ${tft_auto_update_tries} tries used, "
+                           "display %s); use the Upload TFT button", id(tft_version).state.c_str(),
+                           nspanel_custom::FIRMWARE_VERSION, (unsigned) nspanel_custom::tft_tries(),
+                           id(display_ready) ? "answers" : "does not answer");
+
   # ---- boot screen ----
   - id: update_boot_info  # the device facts on the boot screen (every 2 s while it is shown)
     then:
@@ -1400,6 +1470,7 @@ display:
     tft_url: ${tft_url}
     tft_upload_http_retries: 5
     tft_upload_http_timeout: 15s
+    tft_upload_watchdog_timeout: 30s  # the default of 5 s restarts the panel before the HTTP timeout and retries
     exit_reparse_on_start: true  # needed to leave the Sonoff display software
     touch_sleep_timeout: 60
     auto_wake_on_touch: true
@@ -1613,6 +1684,17 @@ switch:
       - lambda: nspanel_custom::state().child_lock = true;
     on_turn_off:
       - lambda: nspanel_custom::state().child_lock = false;
+  - platform: template
+    id: tft_auto_update_switch
+    name: Automatic TFT update
+    icon: mdi:monitor-arrow-down
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - script.execute: tft_auto_update
+    on_turn_off:
+      - script.stop: tft_auto_update
   - platform: gpio
     id: screen_power
     name: Display power

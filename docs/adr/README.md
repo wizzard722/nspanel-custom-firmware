@@ -43,3 +43,4 @@ set the status to *Proposed* until it is accepted.
 | [0036](0036-message-queue-with-priority.md) | A message queue with priority, and a doorbell message | Accepted |
 | [0037](0037-releases-and-versions.md) | Releases and versions | Accepted |
 | [0038](0038-layout-as-data-for-the-hmi-editor.md) | Layout as data for the HMI editor | Accepted |
+| [0039](0039-automatic-tft-update.md) | Automatic TFT update after the start | Accepted |

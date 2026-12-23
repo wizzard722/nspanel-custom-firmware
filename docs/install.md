@@ -51,5 +51,7 @@ options (theme, language, brightness, night, timer, thermostat, alarm) on the NS
 ## Updates
 
 - **Firmware**: from the NSPanels page, per panel or for several at once (the Device Builder builds each).
-- **Display**: the **Upload TFT** button, or the `upload_tft` action; the panel keeps working on its relays
+- **Display**: by itself, about a minute after the panel has started with new firmware. The panel needs internet for
+  it, or a `tft_url` on the local network; switch it off with **Automatic TFT update** on the device page. By hand:
+  the **Upload TFT** button, or the `upload_tft` action; the panel keeps working on its relays
   while the display updates.

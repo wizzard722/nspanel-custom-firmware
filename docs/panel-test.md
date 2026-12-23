@@ -23,6 +23,9 @@ saw) so it can be fixed.
 | 1.3 | Upload the TFT: button **Upload TFT** on the device page. | Progress in the log (`Upload: 42.10%`), about 1-2 minutes at 921600 baud; the display restarts. If the upload fails, the log says so and the panel retries at 115200 by itself (5-10 minutes). | Set `tft_upload_baud: "115200"` and retry; note the error. |
 | 1.4 | Look at the display after the upload. | Boot screen: "Starting up", step bar, device facts left, log lines right (monospaced). | Photo of the screen. |
 | 1.5 | Wait. | Steps fill up: display, Wi-Fi, Home Assistant, time, configuration, ready; then home. | Which step stays empty; log lines on the screen. |
+| 1.6 | With an older TFT on the display, restart the panel and wait. | About a minute after home shows, the log says `automatic TFT update, try 1 of 2` and the upload starts; afterwards both versions are the same and no upload follows. | Log from the restart on. |
+| 1.7 | Set `tft_url` to a file that does not exist, with an older TFT on the display. | The log says `TFT file not available`; the display keeps working and the panel does not restart. | Log. |
+| 1.8 | Set `tft_url` to the TFT of another release. | Two uploads, then `no automatic TFT update (2 of 2 tries used`; no more restarts. | Switch off **Automatic TFT update**; log. |
 
 ## 2. Home Assistant and the integration
 

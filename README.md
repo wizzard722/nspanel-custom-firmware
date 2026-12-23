@@ -116,6 +116,8 @@ on a release, or `main` to follow the newest build. The integration serves the d
 from Home Assistant, so updating the display (per panel or for all) works over the local network.
 
 The device page in Home Assistant shows **Firmware version** and **TFT version**; they should be the same.
+When they differ, the panel uploads the TFT that belongs to its firmware by itself, about a minute after it has started
+(switch **Automatic TFT update**, [ADR 0039](docs/adr/0039-automatic-tft-update.md)).
 
 To make a release: update the project `version` in `esphome/nspanel_custom.yaml`, run `python3 tools/gen_pages.py`
 (it puts the version in the TFT), update `CHANGELOG.md`, wait for green CI on `main`, then run the *Release* workflow from the Actions tab.

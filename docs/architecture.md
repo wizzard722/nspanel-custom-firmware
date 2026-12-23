@@ -50,8 +50,9 @@ The NSPanel custom firmware draws what the
    ([ADR 0012](adr/0012-use-all-memory.md))
 10. **Options are packages.** A feature that costs memory or radio time is an add-on package, off by default.
     ([ADR 0013](adr/0013-bluetooth-proxy-optional.md))
-11. **Updates never take the house down.** Panels update one at a time; the TFT upload is fast and retried.
-    ([ADR 0014](adr/0014-tft-upload.md), [ADR 0015](adr/0015-ota-per-panel-or-all.md))
+11. **Updates never take the house down.** Panels update one at a time; the TFT upload is fast and retried,
+    and automatic uploads are limited per firmware version. ([ADR 0014](adr/0014-tft-upload.md),
+    [ADR 0015](adr/0015-ota-per-panel-or-all.md), [ADR 0039](adr/0039-automatic-tft-update.md))
 12. **Be a good neighbour.** Keep the actions other tools already use (NSPanel Easy's notifications), credit what
     we reuse. ([ADR 0009](adr/0009-easy-compatible-notifications.md), [ADR 0018](adr/0018-mit-license.md))
 13. **Secure by default, switchable.** The connection to Home Assistant is encrypted unless the user takes the

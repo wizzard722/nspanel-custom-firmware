@@ -122,13 +122,14 @@ Assistant on their own.
 | Relay 1, Relay 2 | switch | The two relays |
 | Child lock | switch | Touch off; kept over restarts (see `child_lock`) |
 | Display power | switch | Power of the display |
+| Automatic TFT update | switch | On by default: about a minute after the start the panel uploads `tft_url` when the TFT is not of the firmware's version, at most 2 times per firmware version (substitutions `tft_auto_update_delay`, `tft_auto_update_tries`) |
 | Thermostat | climate | The thermostat on the panel, on the relay chosen with `thermostat` |
 | Temperature | sensor | The panel's NTC sensor, with the offset added |
 | Temperature offset | number | -10 to 10 (see `calibration`) |
 | Heap free, Heap max block, PSRAM free | sensor | Memory of the ESP32 |
 | Left button, Right button | binary_sensor | The hardware buttons |
 | Device name, Theme, Config version, API version | text_sensor | The integration finds the panel's action prefix by Device name |
-| Firmware version, TFT version | text_sensor | The TFT version is read from the display; unknown with a TFT older than 0.10.0. When they differ, press Upload TFT or update the firmware |
+| Firmware version, TFT version | text_sensor | The TFT version is read from the display; unknown with a TFT older than 0.10.0. When they differ, the panel uploads the TFT by itself (see Automatic TFT update) |
 | Cleaning mode, Upload TFT, Restart | button | Cleaning mode for 30 s, the display file from `tft_url`, a restart |
 
 ## Examples
@@ -217,7 +218,8 @@ data:
 The integration updates panels one by one or all at once, in two parts:
 
 - **Firmware:** through the ESPHome dashboard, as the integration already does for NSPanel Easy (build, then install over the air).
-- **Display (TFT):** with the `upload_tft` action. Upload the TFT after the firmware, one panel at a time: an
+- **Display (TFT):** by the panel itself after a firmware update (switch *Automatic TFT update*), or with the
+  `upload_tft` action. Upload the TFT after the firmware, one panel at a time: an
   upload takes a few minutes and the display is blank meanwhile.
 
 ## Order at start

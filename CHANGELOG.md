@@ -3,6 +3,15 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## Unreleased
+
+Not tested on a real panel yet.
+
+- Automatic TFT update: after a firmware update the panel uploads the matching TFT by itself, about a minute after it
+  has started. At most 2 uploads per firmware version, and none while the file cannot be reached. New switch
+  **Automatic TFT update** (on by default), substitutions `tft_auto_update_delay` and `tft_auto_update_tries`.
+- TFT upload: a stalled download no longer restarts the panel after 5 s, before the retries could run.
+
 ## 0.10.0
 
 Fixes from the first test on a real panel. The new upload path (progress in the log, 921600 baud, the retry and the

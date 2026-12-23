@@ -13,13 +13,16 @@
 #include "esphome/components/uart/uart_component.h"
 #include <esp_heap_caps.h>
 #include <esp_chip_info.h>
+#include <esp_http_client.h>
 #include <esp_system.h>
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
 #include "esphome/core/defines.h"
 #include "esphome/core/version.h"
 #include "esphome/core/log.h"
+#include "esphome/core/preferences.h"
 #include "esphome/core/time.h"
+#include "esphome/components/watchdog/watchdog.h"
 #include "nspanel_custom_ids.h"
 
 namespace nspanel_custom {
@@ -71,6 +74,52 @@ static void upload_tft(Nextion *display, esphome::uart::UARTComponent *uart, uin
   }
   esphome::delay(1000);  // the display works through older commands first; upload_tft drops their answers
   display->upload_tft(baud);
+}
+
+// ---- automatic TFT update (firmware ADR 0039) ----
+// Automatic uploads started for one firmware version, kept in flash: an upload ends in a restart, so only flash
+// can stop a panel from uploading, failing and restarting forever.
+struct TftTries {
+  uint32_t version;  // hash of the firmware version they were for
+  uint32_t count;
+};
+
+constexpr uint32_t tft_tries_for(const TftTries &t, uint32_t version) { return t.version == version ? t.count : 0; }
+static_assert(tft_tries_for({7, 2}, 7) == 2, "tries of this firmware version count");
+static_assert(tft_tries_for({7, 2}, 8) == 0, "another firmware version starts again");
+
+inline esphome::ESPPreferenceObject &tft_tries_pref() {
+  static auto pref = esphome::global_preferences->make_preference<TftTries>(esphome::fnv1_hash("tft_tries"), true);
+  return pref;
+}
+
+inline uint32_t tft_tries() {
+  TftTries t{0, 0};
+  if (!tft_tries_pref().load(&t)) return 0;
+  return tft_tries_for(t, esphome::fnv1_hash(FIRMWARE_VERSION));
+}
+
+// Written to flash at once: a power cut during the upload must not lose it. False when that failed.
+inline bool save_tft_tries(uint32_t count) {
+  const TftTries t{esphome::fnv1_hash(FIRMWARE_VERSION), count};
+  return tft_tries_pref().save(&t) && esphome::global_preferences->sync();
+}
+
+// Is the TFT file there? Asked before an automatic upload, so no internet or a missing file never blanks the display.
+inline bool tft_available(const char *url) {
+  esphome::watchdog::WatchdogManager wdm(60000);  // name lookup, redirect and TLS can outlast the normal 5 s
+  esp_http_client_config_t config = {};
+  config.url = url;
+  config.method = HTTP_METHOD_HEAD;
+  config.timeout_ms = 10000;
+  esp_http_client_handle_t client = esp_http_client_init(&config);
+  if (client == nullptr) return false;
+  const esp_err_t err = esp_http_client_perform(client);
+  const int status = esp_http_client_get_status_code(client);
+  esp_http_client_cleanup(client);
+  if (err == ESP_OK && status == 200) return true;
+  ESP_LOGW("nspanel", "TFT file not available (%s, HTTP %d): %s", esp_err_to_name(err), status, url);
+  return false;
 }
 
 struct Slot {
@@ -260,6 +309,12 @@ struct State {
 inline State &state() {
   static State s;
   return s;
+}
+
+// Something on the screen that an automatic TFT update must not interrupt
+inline bool screen_in_use() {
+  const auto &s = state();
+  return s.notify_shown || s.countdown.left > 0 || s.timer.running || s.timer.done || s.cleaning_left > 0;
 }
 
 // ---- send only what changed ----
