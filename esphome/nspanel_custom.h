@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "esphome/components/nextion/nextion.h"
+#include "esphome/components/uart/uart_component.h"
 #include <esp_heap_caps.h>
 #include <esp_chip_info.h>
 #include <esp_system.h>
@@ -45,6 +46,32 @@ static const uint8_t PAGE_EVENT_COUNTDOWN = 36;
 static const uint8_t PAGE_EVENT_THERMOSTAT = 37;
 static const uint8_t PAGE_EVENT_DIAG = 38;
 static const uint8_t TAP_PAGE_VALUES = 40;  // `tap` event page for a tap on a home value (slot 1-4)
+
+// TFT upload at `baud`; returns only when it failed. Prepares two things Nextion::upload_tft gets wrong:
+// - It changes the UART rate right after writing the upload command, which drops the bytes still in the send buffer,
+//   so the display never sees a whole command. Here both sides are at `baud` before it starts.
+// - It takes the first answer for the ready byte (0x05), also a late "OK" (0x01) to an older command. bkcmd=0
+//   stops those answers.
+// `display_restarted`: the display is back at the rate of its own start-up code (program.nx).
+static void upload_tft(Nextion *display, esphome::uart::UARTComponent *uart, uint32_t baud,
+                       bool display_restarted = false) {
+  static const uint32_t START_BAUD = 115200;
+  if (display_restarted && uart->get_baud_rate() != START_BAUD) {
+    uart->set_baud_rate(START_BAUD);
+    uart->load_settings(false);
+  }
+  for (const std::string &command : {std::string("sleep=0"), std::string("bkcmd=0"), "baud=" + std::to_string(baud)}) {
+    const std::string line = command + "\xFF\xFF\xFF";
+    uart->write_array(reinterpret_cast<const uint8_t *>(line.data()), line.size());
+  }
+  uart->flush();  // all bytes out before the rate changes
+  if (uart->get_baud_rate() != baud) {
+    uart->set_baud_rate(baud);
+    uart->load_settings(false);
+  }
+  esphome::delay(1000);  // the display works through older commands first; upload_tft drops their answers
+  display->upload_tft(baud);
+}
 
 struct Slot {
   std::string icon;

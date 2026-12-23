@@ -39,7 +39,7 @@ power-on. From then on, updates go over Wi-Fi.
 ## 4. The display
 
 The Sonoff display software must be replaced once. In Home Assistant open the panel's device page and press
-**Upload TFT**; the panel shows its boot screen when done (about 2-4 minutes). If the first upload from the Sonoff
+**Upload TFT**; the ESPHome log shows the progress in percent, and the panel shows its boot screen when done (about 2-4 minutes). If the first upload from the Sonoff
 screen fails, upload NSPanel Easy's small `nspanel_blank.tft` first (set its URL as `tft_url`), then this one.
 
 ## 5. Home Assistant

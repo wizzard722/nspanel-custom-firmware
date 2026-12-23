@@ -7,8 +7,11 @@ Versions follow [Semantic Versioning](https://semver.org): the major number chan
 
 Fixes from the first test on a real panel.
 
-- TFT upload: when the display refuses `tft_upload_baud`, the panel power cycles the display and retries at 115200;
-  the upload starts after the action has returned, so Home Assistant is not kept waiting.
+- TFT upload: when an upload fails, the panel power cycles the display and retries at 115200, and restarts when that
+  fails too; the upload starts after the action has returned, so Home Assistant is not kept waiting.
+- TFT upload: the ESPHome log shows the progress in percent, also with `log_level: INFO`.
+- TFT upload at 921600 baud: display and ESP32 now change rate before the upload command, which was cut off by the
+  change; answers to older commands no longer stop an upload (`Upload prep failed 1`).
 - New substitution `sram1_as_iram` (off by default): 40 KB more IRAM on panels flashed over USB.
 - The ESPHome project version is now the firmware version (it said 0.1.0).
 - The TFT carries the version too. The device page in Home Assistant shows **Firmware version** and **TFT version**

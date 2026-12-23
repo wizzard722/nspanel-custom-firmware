@@ -19,8 +19,8 @@ substitutions:
   long_press_ms: "800"
   setup_ap_password: ""  # empty = open setup hotspot; set 8+ characters to protect it
   log_level: INFO  # DEBUG for troubleshooting; DEBUG costs CPU on every display command
-  # TFT upload: send at 921600 baud (about 8x faster than 115200), retry dropped HTTP reads. When the display does
-  # not accept that rate, the panel power cycles the display and tries once more at 115200.
+  # TFT upload: send at 921600 baud (about 8x faster than 115200), retry dropped HTTP reads. When the upload fails,
+  # the panel power cycles the display and tries once more at 115200.
   tft_upload_baud: "921600"
   # 40 KB more internal RAM for code. Only with a bootloader from ESP-IDF 5.1 or later: a panel flashed over USB
   # with this firmware has one (the log then says "Bootloader supports SRAM1 as IRAM"). A panel that only ever
@@ -101,7 +101,12 @@ debug:
 
 logger:
   baud_rate: 0  # keep UART0 free
-  level: ${log_level}
+  # DEBUG is compiled in, because ESPHome logs the TFT upload progress ("Upload: 42.10%") at that level; the rest
+  # of the log stays at log_level.
+  level: ${log_level if log_level in ("VERBOSE", "VERY_VERBOSE") else "DEBUG"}
+  initial_level: ${log_level}
+  logs:
+    nextion.upload: DEBUG
 
 api:
   # Never reboot because Home Assistant is away: the relays and buttons keep working, and the panel reconnects
@@ -1023,8 +1028,8 @@ script:
       - logger.log: "Starting TFT upload"
 
   # TFT upload, from the button or the upload_tft action. Runs after the action has returned, so Home Assistant
-  # is not kept waiting. On success the panel restarts; when the display does not take the upload at
-  # tft_upload_baud, power cycle it and try once more at 115200.
+  # is not kept waiting. On success ESPHome restarts the panel, so the steps after an upload only run when it failed:
+  # power cycle the display (it may still wait for the file) and try once more at 115200, then restart.
   - id: tft_upload
     mode: single
     parameters:
@@ -1035,19 +1040,21 @@ script:
       - script.wait: before_tft_upload
       - lambda: |-
           if (!url.empty()) id(disp1).set_tft_url(url);
-          id(disp1).upload_tft(${tft_upload_baud});
-      - if:
-          condition:
-            lambda: return ${tft_upload_baud} != 115200;
-          then:
-            - logger.log:
-                level: WARN
-                format: "TFT upload at ${tft_upload_baud} baud failed; power cycling the display, then 115200 baud"
-            - switch.turn_off: screen_power
-            - delay: 2s
-            - switch.turn_on: screen_power
-            - delay: 5s  # the display starts up
-            - lambda: id(disp1).upload_tft(115200);
+          nspanel_custom::upload_tft(id(disp1), id(tf_uart), ${tft_upload_baud});
+      - logger.log:
+          level: WARN
+          format: "TFT upload at ${tft_upload_baud} baud failed; power cycling the display, then 115200 baud"
+      - switch.turn_off: screen_power
+      - delay: 2s
+      - switch.turn_on: screen_power
+      - delay: 5s  # the display starts up
+      - lambda: nspanel_custom::upload_tft(id(disp1), id(tf_uart), 115200, true);
+      - logger.log:
+          level: ERROR
+          format: "TFT upload failed twice; restarting the panel and the display"
+      - switch.turn_off: screen_power
+      - delay: 2s
+      - lambda: App.safe_reboot();
 
   # ---- boot screen ----
   - id: update_boot_info  # the device facts on the boot screen (every 2 s while it is shown)
