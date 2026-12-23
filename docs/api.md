@@ -49,8 +49,8 @@ Every event is `esphome.nspanel_custom` with these fields, plus the fields of it
 
 | `type` | Extra fields | When |
 | --- | --- | --- |
-| `boot` | none | The panel and its display have started. The integration sends the whole configuration. |
-| `config_request` | none | The panel has no configuration: 20 s after `boot` without `config_done`, or after a `resync`. |
+| `boot` | `tft_version` (empty when unknown) | The panel and its display have started. The integration sends the whole configuration. |
+| `config_request` | `tft_version` (empty when unknown) | The panel has no configuration: 20 s after `boot` without `config_done`, or after a `resync`. |
 | `tap` | `page` (0-4, 11-14 for an entity page, or 40 for a value on home), `slot` (1-8; 1-4 for a value), `action` (`short` or `long`, long = held 0.8 s or more) | A slot, an entity or a home value is tapped. |
 | `hw_button` | `button` (`left` or `right`), `action` (`short` or `long`) | A hardware button is pressed. Sent always, also when the button switches its relay itself. |
 | `page` | `page` (0 home, 1-4 grid page, 8 boot screen, 9 notification, 11-14 entity page 1-4, 20 weather, 21 clock, 30 details, 31 QR code, 32 utilities, 33 graph, 34 timer, 35 alarm, 36 countdown, 37 thermostat, 38 diagnostics) | The page shown changes. |

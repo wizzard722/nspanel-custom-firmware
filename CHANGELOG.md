@@ -22,6 +22,9 @@ firmware may have an old bootloader and would not start any more (only a USB fla
   has started. At most 2 uploads per firmware version, and none while the file cannot be reached. New switch
   **Automatic TFT update** (on by default), substitutions `tft_auto_update_delay` and `tft_auto_update_tries`.
 - TFT upload: a stalled download no longer restarts the panel after 5 s, before the retries could run.
+- Versions reported at start: the start-up log begins with the firmware version and says so when the TFT version is
+  unknown; the ESPHome log shows one line with the firmware, TFT and ESPHome versions each time Home Assistant or a log
+  viewer connects; the `boot` and `config_request` events carry `tft_version`.
 
 ## 0.10.0
 
