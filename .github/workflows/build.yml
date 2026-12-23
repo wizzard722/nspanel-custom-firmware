@@ -68,6 +68,10 @@ jobs:
           grep -A12 "^fonts" hmi/src/nspanel_custom/app.toml
       - name: Compile TFT
         run: nxwright compile hmi/src/nspanel_custom hmi/nspanel_custom.tft --download --overwrite --no-backup
+      - name: Check the version in the TFT
+        run: |
+          version=$(sed -n 's/^    version: "\([0-9.]*\)".*/\1/p' esphome/nspanel_custom.yaml)
+          test -n "$version" && grep -aqF "$version" hmi/nspanel_custom.tft
       - uses: actions/upload-artifact@v4
         with:
           name: nspanel_custom.tft
