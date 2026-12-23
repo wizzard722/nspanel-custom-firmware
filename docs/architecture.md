@@ -87,7 +87,7 @@ The NSPanel custom firmware draws what the
 26. **Secrets never stay on the panel.** An alarm code is passed to Home Assistant and forgotten; the panel stores
     no codes or tokens it does not need. ([ADR 0034](adr/0034-alarm-keypad-and-countdown.md))
 27. **Climate control works offline.** The thermostat runs on the panel's own sensor and relay; Home Assistant
-    only sets it. ([ADR 0033](adr/0033-thermostat-on-the-panel.md))
+    only sets it. ([ADR 0033](adr/0033-thermostat-on-the-panel.md), [ADR 0041](adr/0041-measure-self-heating.md))
 28. **The most important message wins.** Messages queue by priority; nothing urgent is replaced by something less
     urgent. ([ADR 0036](adr/0036-message-queue-with-priority.md))
 29. **Firmware and display come as one release.** The display file is taken from the same tag as the firmware; a

@@ -26,6 +26,10 @@ substitutions:
   # uploads tft_url by itself, this long after it has started. At most this many uploads per firmware version.
   tft_auto_update_delay: 60s
   tft_auto_update_tries: "2"
+  # Self-heating of the temperature sensor: measured from the start until the warm-up is over, and only when the
+  # power was off long enough to cool down. Both in minutes.
+  self_heating_warmup_min: "60"
+  self_heating_off_min: "60"
   # 40 KB more internal RAM for code. Needs a bootloader from ESP-IDF 5.1 or later, which a panel flashed over USB
   # with this firmware has. WARNING: with an older bootloader the panel does not start any more and needs a USB
   # flash. A panel that only ever got OTA updates, e.g. from NSPanel Easy, may have one: set "false" for it, unless
@@ -42,6 +46,7 @@ esphome:
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
+    - self_heating.h
   on_boot:
     - priority: 800  # power the display first, before the UART and the display component start
       then:
@@ -74,6 +79,13 @@ esphome:
     - priority: -100  # after everything has started
       then:
         - lambda: nspanel_custom::state().thermostat.relay = id(thermostat_relay);
+        - lambda: |-
+            auto &h = nspanel_custom::self_heating;
+            h.warmup_s = ${self_heating_warmup_min} * 60;
+            h.min_off_s = ${self_heating_off_min} * 60;
+            const auto reason = esp_reset_reason();
+            h.begin(reason == ESP_RST_POWERON || reason == ESP_RST_BROWNOUT, id(last_on), id(last_warmth));
+            id(last_on) = 0;  // unknown until the time is: a run without Home Assistant must not look like power off
         - script.execute: display_watchdog
         - script.execute: tft_auto_update
 
@@ -817,6 +829,9 @@ wifi:
 captive_portal:
 
 interval:
+  - interval: 10min  # SelfHeating::SAVE_INTERVAL_S
+    then:
+      - script.execute: save_last_on
   # Boot screen: new log lines go to the display together, at most every 250 ms
   - interval: 250ms
     then:
@@ -913,6 +928,13 @@ time:
     on_time_sync:
       then:
         - lambda: |-
+            const uint32_t off = nspanel_custom::self_heating.on_time(id(ha_time).now().timestamp,
+                                                                      esp_timer_get_time() / 1000000);
+            if (off > 0)
+              ESP_LOGI("nspanel", "Power was off for at least %u min%s", (unsigned) (off / 60),
+                       nspanel_custom::self_heating.cold_start ? ": measuring the self-heating" : "");
+        - script.execute: save_last_on
+        - lambda: |-
             nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
             if (!nspanel_custom::state().boot_done) {
               nspanel_custom::boot_log(id(disp1), "time: Synced " + id(ha_time).now().strftime("%Y-%m-%d %H:%M:%S"));
@@ -925,6 +947,14 @@ time:
               - script.execute: boot_wait_config
 
 globals:
+  - id: last_on  # when the panel was last known to be on (epoch, 0 = unknown), to know how long the power was off
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+  - id: last_warmth  # how far it had warmed up then, 0 to 1
+    type: float
+    restore_value: true
+    initial_value: "1.0f"
   - id: thermostat_relay  # relay the thermostat switches: 0 none, 1 or 2; kept over restarts
     type: int
     restore_value: true
@@ -943,6 +973,16 @@ globals:
     initial_value: "0"
 
 script:
+  - id: save_last_on
+    then:
+      - lambda: |-
+          const auto now = id(ha_time).now();
+          if (!now.is_valid()) return;
+          id(last_on) = now.timestamp;
+          // Rounded, so it stops changing (and being written to flash) once the panel is warm
+          id(last_warmth) =
+              std::round(nspanel_custom::self_heating.warmth(esp_timer_get_time() / 1000000) * 100.0f) / 100.0f;
+
   # ---- events to Home Assistant (esphome.nspanel_custom) ----
   - id: ev_simple
     parameters:
@@ -1708,6 +1748,13 @@ display:
 # ---------------- Entities ----------------
 switch:
   - platform: template
+    id: self_heating_auto
+    name: Measure self-heating
+    icon: mdi:thermometer-auto
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+  - platform: template
     id: child_lock_switch
     name: Child lock
     icon: mdi:lock
@@ -1919,7 +1966,22 @@ sensor:
       - sliding_window_moving_average:
           window_size: 6
           send_every: 1
-      - lambda: return x + id(temp_offset).state;  # calibration
+      - lambda: |-
+          auto &h = nspanel_custom::self_heating;
+          const int64_t uptime_s = esp_timer_get_time() / 1000000;
+          const bool measuring = h.cold_start;
+          const float measured = h.measure(x, uptime_s);
+          if (measuring && !h.cold_start && id(self_heating_auto).state) {
+            if (h.valid(measured)) {
+              ESP_LOGI("nspanel", "Self-heating measured: %.1f °C", measured);
+              auto call = id(self_heating_c).make_call();
+              call.set_value(h.combine(id(self_heating_c).state, measured));
+              call.perform();
+            } else {
+              ESP_LOGW("nspanel", "Self-heating not usable: %.1f °C", measured);
+            }
+          }
+          return x - id(self_heating_c).state * h.warmth(uptime_s) + id(temp_offset).state;
       - delta: 0.1
     on_value:
       - lambda: |-
@@ -1927,6 +1989,19 @@ sensor:
           nspanel_custom::draw_temp_in(id(disp1));
 
 number:
+  # What the panel warms its own sensor by when it is warm; measured by the panel, or set by hand (firmware ADR 0041)
+  - platform: template
+    id: self_heating_c
+    name: Self-heating
+    icon: mdi:thermometer-minus
+    entity_category: config
+    unit_of_measurement: °C
+    min_value: 0
+    max_value: 10
+    step: 0.1
+    optimistic: true
+    restore_value: true
+    initial_value: 0
   - platform: template
     id: temp_offset
     name: Temperature offset

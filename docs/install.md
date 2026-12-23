@@ -48,6 +48,11 @@ Home Assistant finds the panel through ESPHome. Add it in **NSPanel Easy** (*Set
 the integration sees the custom firmware by its model and drives it. Choose a profile, and set the custom firmware
 options (theme, language, brightness, night, timer, thermostat, alarm) on the NSPanels page.
 
+**Temperature:** the panel warms its own sensor. Once it hangs in place and has been connected to Home Assistant for
+10 minutes, switch its power off for at least 75 minutes and on again; an hour later it has measured this and corrects
+it (number *Self-heating*). Leave the heating as it is during that hour. What remains, e.g. from a cold outside wall,
+goes in *Temperature offset*.
+
 ## Updates
 
 - **Firmware**: from the NSPanels page, per panel or for several at once (the Device Builder builds each).

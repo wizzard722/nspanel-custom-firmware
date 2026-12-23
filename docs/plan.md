@@ -38,7 +38,7 @@ ESPHome 2026.12.2 on `nspanel-dev`, ESP32 rev3.1, log at INFO for about 8 minute
 | Memory steady: heap free 197.6 KB, largest block 77.8 KB, PSRAM free 2.0 MB | No leak in 8 minutes; the boot screen says `psram: 2 MB found`, so the panel has 2 MB and nearly all of it is free | Check again over 24 hours and during a TFT upload |
 | Boot screen waits about 90 s on step 4 of 6 | Step 5 needs `config_done` from the integration; the panel was not set up in the integration yet, so only the 90 s fallback took it to home | Done: after the time sync the log shows "Waiting for configuration from Home Assistant" and the panel goes to home 15 s later when none comes; a later configuration still applies. Without HA the 90 s fallback stays |
 | `boot_timeout took a long time for an operation (74 ms / 118 ms)` | Every `boot_log` line calls `draw_boot`, which applies the theme and redraws the whole boot screen over the 115200 baud display UART | Done: a new log line only marks the log; every 250 ms the log rows that changed are sent, so lines that come together go in one pass. Nine rows scroll per line, so a pass can still be near 50 ms at 115200 baud |
-| Panel temperature rises 18.2 to 18.5 °C in 6 minutes | Probably the panel warming up after the start | Compare with a room thermometer after an hour; set the offset with the `calibration` action and write the usual offset in the install guide |
+| Panel temperature rises 18.2 to 18.5 °C in 6 minutes | Probably the panel warming up after the start | Built: the panel measures and corrects its self-heating after an hour without power ([ADR 0041](adr/0041-measure-self-heating.md)). Left: measure on the test panel (panel-test 4.3) |
 
 ## Phase 2 - Driver in the integration (3-5 sessions)
 

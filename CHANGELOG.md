@@ -3,6 +3,14 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## Unreleased
+
+- The panel measures how much it warms its own temperature sensor and corrects for it: after more than an hour without
+  power it compares the first minute with the reading an hour later. New number **Self-heating**, switch **Measure
+  self-heating** (on by default), substitutions `self_heating_warmup_min` and `self_heating_off_min`. If you set
+  **Temperature offset** to correct self-heating, set it back to 0 once Self-heating has a value. Not yet run on a real
+  panel. ([ADR 0041](docs/adr/0041-measure-self-heating.md))
+
 ## 0.11.0
 
 Update the firmware first; the panel then uploads the TFT by itself. Not all of this has run on a real panel yet.

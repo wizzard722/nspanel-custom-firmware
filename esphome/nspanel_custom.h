@@ -15,6 +15,7 @@
 #include <esp_chip_info.h>
 #include <esp_http_client.h>
 #include <esp_system.h>
+#include <esp_timer.h>
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
 #include "esphome/core/defines.h"
@@ -24,6 +25,7 @@
 #include "esphome/core/time.h"
 #include "esphome/components/watchdog/watchdog.h"
 #include "nspanel_custom_ids.h"
+#include "self_heating.h"
 
 namespace nspanel_custom {
 

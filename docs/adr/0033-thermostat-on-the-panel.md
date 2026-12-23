@@ -22,4 +22,5 @@ keeps working without Home Assistant.
 ## Consequences
 
 - The room keeps its temperature when Wi-Fi or Home Assistant is down.
-- The sensor sits inside the panel, which warms it a little; the offset corrects that per panel.
+- The sensor sits inside the panel, which warms it a little; the offset corrects that per panel. Since
+  [ADR 0041](0041-measure-self-heating.md) the panel measures this itself.

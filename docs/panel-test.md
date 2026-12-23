@@ -57,7 +57,8 @@ saw) so it can be fixed.
 | --- | --- | --- |
 | 4.1 | Short press left/right button. | Relay switches; the bar at the bottom of home follows. Event `hw_button` in HA. |
 | 4.2 | Long press (0.8 s). | Event with `action: long`; the relay does not switch. |
-| 4.3 | Compare the Temperature sensor with a thermometer. | Within about 1 °C; note the difference for calibration. |
+| 4.3 | With the panel mounted and connected to Home Assistant for 10 minutes or more: power off for at least 75 minutes, then on. Leave the heating as it is and do not restart it for an hour. | Log: "Power was off for at least ... measuring the self-heating", an hour later "Self-heating measured"; the number Self-heating has that value. |
+| 4.3a | Look at the Temperature history of that hour, and restart the panel afterwards. | The restart gives no jump and no new measurement. Until Self-heating has a value the history shows the panel's own warm-up curve; note how long it takes to level off. |
 | 4.4 | Send a notification (action `notify`, `timeout_s: 10`, `level: warning`, `beep: true`). | Page with amber title, a beep, closes after 10 s and returns to the page before. |
 
 ## 5. Robustness

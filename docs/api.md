@@ -124,8 +124,10 @@ Assistant on their own.
 | Display power | switch | Power of the display |
 | Automatic TFT update | switch | On by default: about a minute after the start the panel uploads `tft_url` when the TFT is not of the firmware's version, at most 2 times per firmware version (substitutions `tft_auto_update_delay`, `tft_auto_update_tries`) |
 | Thermostat | climate | The thermostat on the panel, on the relay chosen with `thermostat` |
-| Temperature | sensor | The panel's NTC sensor, with the offset added |
-| Temperature offset | number | -10 to 10 (see `calibration`) |
+| Temperature | sensor | The panel's NTC sensor, minus the self-heating, plus the offset |
+| Temperature offset | number | -10 to 10 (see `calibration`); for what is left, e.g. a cold outside wall |
+| Self-heating | number | 0 to 10: how much the warm panel warms its own sensor. Measured by the panel or set by hand; 0 makes the next measurement count in full |
+| Measure self-heating | switch | On by default: measures in the first hour after more than an hour without power (substitutions `self_heating_warmup_min`, `self_heating_off_min`) |
 | Heap free, Heap max block, PSRAM free | sensor | Memory of the ESP32 |
 | Left button, Right button | binary_sensor | The hardware buttons |
 | Device name, Theme, Config version, API version | text_sensor | The integration finds the panel's action prefix by Device name |
