@@ -27,7 +27,7 @@ jobs:
       - name: Compile (encryption on, Bluetooth proxy on)
         run: |
           mkdir -p build
-          cp esphome/* build/
+          cp -r esphome/* build/
           sed -e 's|github://wizzard722/nspanel-custom-firmware/esphome/\([a-z_]*\.yaml\)@main|!include \1|' \
               -e 's|# bluetooth_proxy:|bluetooth_proxy:|' examples/nspanel-woonkamer.yaml > build/full.yaml
           printf 'wifi_ssid: "ci"\nwifi_password: "cipassword"\nnspanel_woonkamer_api_key: "%s"\n' \

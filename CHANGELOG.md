@@ -3,6 +3,11 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## Unreleased
+
+- The ESPHome output shows which firmware version is being built: `NSPanel custom firmware <version>`, after
+  "Reading configuration".
+
 ## 0.11.0
 
 Update the firmware first; the panel then uploads the TFT by itself. Not all of this has run on a real panel yet.

@@ -30,3 +30,10 @@ belongs to its firmware. Until now everything followed `main`.
 - At every start of the display the firmware reads the variable and publishes it as the text sensor **TFT version**,
   next to **Firmware version**. When they differ, the start-up log shows a warning; nothing is blocked.
 - One number for both, not a second one for the TFT: they are built and released together.
+
+## Amendment (2026-12-24): the version in the ESPHome output
+
+- A small ESPHome component in this repository (`esphome/nspanel_custom_components/nspanel_version`) logs the project
+  version while ESPHome checks the configuration, so a build shows which version it makes before it compiles. It adds
+  nothing to the firmware. ESPHome has no setting for this, and a compiler message would come late or, for a build
+  without changes, not at all.

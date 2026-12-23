@@ -77,6 +77,16 @@ esphome:
         - script.execute: display_watchdog
         - script.execute: tft_auto_update
 
+# Shows the firmware version in the ESPHome output, so a build says which version it makes. The folder has
+# a name of its own: ESPHome first looks for it in the user's configuration folder.
+external_components:
+  - source:
+      type: local
+      path: nspanel_custom_components
+    components: [nspanel_version]
+
+nspanel_version:
+
 # The NSPanel EU has an ESP32-D0WD-V3 (dual core, chip revision 3), 4 MB Winbond flash and external PSRAM.
 # Built for exactly that chip: revision 3 drops the workarounds older ESP32 revisions need (among them the
 # PSRAM cache workaround, which slows every PSRAM access), and only the generic SPI flash driver is linked.
