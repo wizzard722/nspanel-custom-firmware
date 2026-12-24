@@ -23,6 +23,9 @@ pages = [
     "diag",
     "media",
     "stopwatch",
+    "wakeups",
+    "wakeup",
+    "wakeup_opt",
 ]
 pictures = []
 fonts = [

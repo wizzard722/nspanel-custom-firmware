@@ -105,9 +105,10 @@ class TouchTest(unittest.TestCase):
         # Not on what can be tapped on these pages: the volume bar and the buttons
         taps = {"media": lambda x, y: 243 <= x < 411 and 250 <= y < 300, "timer": lambda x, y: y >= 226 or x < 282 and not 88 <= y < 164,
                 "stopwatch": lambda x, y: y >= 226,
+                "wakeups": lambda x, y: y >= 38 and (x >= 350 or y >= 246),
                 "alarm": lambda x, y: y >= 84, "details": lambda x, y: y >= 140, "graph": lambda x, y: y >= 274}
         for page in ("home", "grid", "thermostat", "media", "entities", "weather", "utilities", "qrcode", "timer",
-                     "stopwatch", "alarm", "details", "graph"):
+                     "stopwatch", "wakeups", "alarm", "details", "graph"):
             app = AppSimulation(str(APP), page=page)
             app.line.timeout = 0.02
             app.line.read(1000)

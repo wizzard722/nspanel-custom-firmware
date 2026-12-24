@@ -48,6 +48,8 @@ UTILITY_GROUPS = 8  # utilities page: grid, 6 groups, home (as the integration's
 GRAPH_POINTS = 288  # graph page: 24 hours of 5-minute means, one pixel each
 GRAPH_H = 200
 ALARM_MODES = 4  # mode buttons on the alarm page (e.g. away, home, night, disarm)
+WAKEUP_ROWS = 3  # alarm clocks on one part of their page
+WAKEUP_OPTIONS = 6  # rows of the light, music or curtains of an alarm clock
 DIAG_ROWS = 14   # rows of the diagnostics page (2 columns of 7)
 
 # MDI glyphs: codepoint = U+E000 + the icon's position in the NSPanel Easy icon table
@@ -249,7 +251,7 @@ class Page:
             "  // Before the page is painted: the theme's background, also under what the firmware draws",
             f"  {self.name}.bco=bgc",
             *[f"  {c['name']}.bco=bgc" for c in self.components
-              if c["type"] == "text" and (c.get("drawn") or c.get("bco") == BG)],
+              if c["type"] == "text" and c.get("bco") == BG],
             f"on {self.name}.loadend:", "  sendme", *self.events, "",
         ])
 
@@ -263,7 +265,8 @@ MODE_ZONE, MODE_ZONES = 200, 12
 VOLUME_ZONE, VOLUME_ZONES = 220, 21
 PAGE_IDS = {name: n for n, name in enumerate((
     "home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph",
-    "timer", "alarm", "countdown", "thermostat", "diag", "media", "stopwatch"))}
+    "timer", "alarm", "countdown", "thermostat", "diag", "media", "stopwatch",
+    "wakeups", "wakeup", "wakeup_opt"))}
 
 BOOT_STEPS = 6
 BOOT_LOG_LINES = 14
@@ -560,6 +563,55 @@ def build() -> tuple[list[Page], list[str]]:
     touch.append(("STOPWATCH_START", stopw.add(**button("b_sstart", 12, 226, 209, 82, "Icons32", ICON_PLAY))))
     touch.append(("STOPWATCH_RESET", stopw.add(**button("b_sreset", 228, 226, 209, 82, "Icons32", ICON_RESTART))))
 
+    # ---- page 18: the room's alarm clocks (ADR 0045); "alarm" is the alarm panel, so these are called wakeups ----
+    wake = Page("wakeups")
+    top_bar(wake)
+    for n in range(1, WAKEUP_ROWS + 1):
+        y = 38 + (n - 1) * 68
+        wake.add(**text(f"w{n}b", 12, y, 330, 60, "Inter16", FG, bco=TILE, maxl=1))
+        wake.add(**drawn(text(f"w{n}t", 22, y + 6, 122, 48, "Inter44", FG, 0, "", 8, bco=TILE)))
+        wake.add(**drawn(text(f"w{n}n", 150, y + 8, 188, 24, "Inter20", FG, 0, "", 40, bco=TILE)))
+        wake.add(**text(f"w{n}d", 150, y + 33, 188, 20, "Inter16", MUTED, 0, "", 60, bco=TILE))
+    swipe_areas(wake)
+    for n in range(1, WAKEUP_ROWS + 1):
+        y = 38 + (n - 1) * 68
+        touch.append((f"WAKEUP_ROW{n}", wake.hotspot(f"m_w{n}", 12, y, 330, 60)))
+        touch.append((f"WAKEUP_ON{n}", wake.add(**drawn(button(f"b_w{n}", 350, y, 87, 60, "Inter20", "", 12)))))
+    touch.append(("WAKEUP_NEW", wake.add(**button("b_wnew", 12, 246, 425, 62, "Inter20", "", 30))))
+
+    # ---- page 19: one alarm clock: time, days, on, once, and the way to its light, music and curtains ----
+    wedit = Page("wakeup")
+    wedit.add(**text("t_wtitle", 12, 6, 425, 20, "Inter16", MUTED, maxl=60))
+    for name, x, w, txt in (("t_wh", 12, 125, "00"), ("t_wc", 137, 20, ":"), ("t_wm", 157, 125, "00")):
+        wedit.add(**text(name, x, 72, w, 56, "Inter60", FG, 1, txt, 4))
+    for name, x, y, icon in (("HOUR_UP", 12, 32, ICON_UP), ("HOUR_DOWN", 12, 128, ICON_DOWN),
+                             ("MINUTE_UP", 157, 32, ICON_UP), ("MINUTE_DOWN", 157, 128, ICON_DOWN)):
+        comp = f"b_w{name[0].lower()}{name.split('_')[1].lower()}"
+        touch.append((f"WAKEUP_{name}", wedit.add(**button(comp, x, y, 125, 40, "Icons32", icon))))
+    touch.append(("WAKEUP_ENABLED", wedit.add(**drawn(button("b_won", 302, 32, 135, 64, "Inter20", "", 12)))))
+    touch.append(("WAKEUP_ONCE", wedit.add(**drawn(button("b_wonce", 302, 104, 135, 64, "Inter20", "", 16)))))
+    for n in range(7):  # Monday first
+        cid = wedit.add(**drawn(button(f"b_wd{n}", 12 + n * 61, 176, 59, 40, "Inter16", "", 4)))
+        touch.append((f"WAKEUP_DAY{n}", cid))
+    for n, name in enumerate(("LIGHT", "MUSIC", "COVERS")):
+        cid = wedit.add(**button(f"b_wo{n}", 12 + n * 143, 224, 139, 40, "Inter16", "", 20))
+        touch.append((f"WAKEUP_{name}", cid))
+    touch.append(("WAKEUP_CANCEL", wedit.add(**button("b_wcancel", 12, 272, 209, 40, "Inter20", "", 20))))
+    touch.append(("WAKEUP_SAVE", wedit.add(**drawn(button("b_wsave", 228, 272, 209, 40, "Inter20", "", 20)))))
+
+    # ---- page 20: the light, music or curtains of an alarm clock: 6 rows, filled by the integration ----
+    wopt = Page("wakeup_opt")
+    wopt.add(**text("t_otitle", 12, 6, 425, 20, "Inter16", MUTED, maxl=60))
+    for n in range(1, WAKEUP_OPTIONS + 1):
+        x, y = 12 + (n - 1) % 2 * 216, 38 + (n - 1) // 2 * 69
+        wopt.add(**text(f"o{n}b", x, y, 210, 64, "Inter16", FG, bco=TILE, maxl=1))
+        wopt.add(**text(f"o{n}l", x + 10, y + 7, 196, 20, "Inter16", MUTED, 0, "", 40, bco=TILE))
+        wopt.add(**drawn(text(f"o{n}v", x + 10, y + 29, 196, 28, "Inter22", FG, 0, "", 40, bco=TILE)))
+    for n in range(1, WAKEUP_OPTIONS + 1):
+        x, y = 12 + (n - 1) % 2 * 216, 38 + (n - 1) // 2 * 69
+        touch.append((f"WAKEUP_OPTION{n}", wopt.hotspot(f"m_o{n}", x, y, 210, 64)))
+    touch.append(("WAKEUP_BACK", wopt.add(**button("b_oback", 12, 252, 425, 56, "Icons32", ICON_PREV, bco=NAV))))
+
     # ---- page 12: alarm: a keypad for the code (checked by Home Assistant, never on the panel), state, modes ----
     alarm = Page("alarm")
     top_bar(alarm)
@@ -631,7 +683,8 @@ def build() -> tuple[list[Page], list[str]]:
     touch.append(("MEDIA_NEXT", media.hotspot("m_mnext", 150, 245, 56, 60)))
     media.hotspot("m_mvol", 243, 250, 168, 50, (VOLUME_ZONE, VOLUME_ZONES, 168 // VOLUME_ZONES), swipe=False)
 
-    pages = [home, grid, notify, boot, ents, weather, clock, det, qr, util, graph, tmr, alarm, cd, th, diag, media, stopw]
+    pages = [home, grid, notify, boot, ents, weather, clock, det, qr, util, graph, tmr, alarm, cd, th, diag, media, stopw, wake,
+             wedit, wopt]
     for page in pages:
         if any(c["type"] == "hotspot" for c in page.components):
             page.swipe_timer()
@@ -661,6 +714,9 @@ def build() -> tuple[list[Page], list[str]]:
         "static const uint8_t PAGE_DIAG = 15;",
         "static const uint8_t PAGE_MEDIA = 16;",
         "static const uint8_t PAGE_STOPWATCH = 17;",
+        "static const uint8_t PAGE_WAKEUPS = 18;",
+        "static const uint8_t PAGE_WAKEUP = 19;",
+        "static const uint8_t PAGE_WAKEUP_OPT = 20;",
         "",
         "// Shapes the firmware draws under the components (x, y).",
         "struct Point { uint16_t x, y; };",
@@ -679,6 +735,8 @@ def build() -> tuple[list[Page], list[str]]:
         "",
         f"static const uint8_t ALARM_MODES = {ALARM_MODES};",
         f"static const uint8_t DIAG_ROWS = {DIAG_ROWS};",
+        f"static const uint8_t WAKEUP_ROWS = {WAKEUP_ROWS};",
+        f"static const uint8_t WAKEUP_OPTIONS = {WAKEUP_OPTIONS};",
         f"static const char *const ICON_PLAY = {cpp_string(ICON_PLAY)};",
         f"static const char *const ICON_PAUSE = {cpp_string(ICON_PAUSE)};",
         *[f"static const char *const {name} = {cpp_string(globals()[name])};"

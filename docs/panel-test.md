@@ -51,6 +51,7 @@ saw) so it can be fixed.
 | 3.3e | Swipe through entities, weather, utilities, timer, alarm and QR code; swipe on details and graph. Type on the alarm keys. | Every page has the title and dots at the top; details and graph go back; typing never changes the page. |
 | 3.3f | Timer page: press the left and right hardware button, then the arrows, start it. Let it ring and press a hardware button. | Left adds an hour, right a minute; no relay switches; the button silences the timer. |
 | 3.3g | Stopwatch page (action `stopwatch_page`): right button, wait, right button, left button; do the same on the screen. | It starts, stops and goes to zero; no relay switches. On home both buttons switch their relay again. |
+| 3.3h | Alarm clocks page: switch a clock off and on, change its time with the arrows and the hardware buttons, its days, light, music and curtains, save. Make a new one. | RoomControl shows the same at once. Cancel changes nothing. No relay switches while a clock is open. |
 | 3.4 | Tap the weather icon. | Weather page with 5 days. |
 | 3.5 | Set "Clock screensaver after" to 20 s. | After 20 s without touch: the clock page; a touch goes home. |
 | 3.6 | Change the theme on the NSPanels page (e.g. Linen). | Colours change at once, no restart. |

@@ -25,6 +25,9 @@ static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
     case PAGE_TIMER: return draw_timer(d);
     case PAGE_STOPWATCH: return draw_stopwatch(d);
     case PAGE_ALARM: return draw_alarm(d);
+    case PAGE_WAKEUPS: return draw_wakeups(d);
+    case PAGE_WAKEUP: return draw_wakeup(d);
+    case PAGE_WAKEUP_OPT: return draw_wakeup_options(d);
   }
 }
 
@@ -336,6 +339,68 @@ int main() {
   s.qr_value = "";
   s.alarm = {};
   assert(ring_entries(ring) == before);
+
+  // The alarm clocks: 3 on a page, one being changed, and its music
+  auto &w = s.wakeups;
+  Wakeup clock;
+  clock.add(-421);
+  assert(clock.time() == "23:59");
+  clock.add(2);
+  assert(clock.time() == "00:01" && clock.set_time("06:15") && !clock.set_time("24:00") && !clock.set_time("") && clock.time() == "06:15");
+  clock.set_days("06x9");
+  assert(clock.day_list() == "06");
+  clock.toggle_day(0);
+  assert(clock.day_list() == "6" && !clock.once);
+  clock.toggle_day(6);
+  assert(clock.once);  // no days left
+  clock.toggle_once();
+  assert(clock.once);
+  clock.toggle_day(2);
+  assert(clock.day_list() == "2" && !clock.once);
+  clock.toggle_once();
+  clock.toggle_day(5);  // from once: only the day that is tapped
+  assert(clock.day_list() == "5" && !clock.once);
+
+  w.on = true;
+  assert(ring_entries(ring) == before + 1);  // also without a clock: to make one
+  w.list.resize(4);
+  w.list[0].id = "w1";
+  w.list[0].name = "Work days";
+  w.list[0].info = "Mo Tu We Th Fr";
+  w.list[1] = {"w2", "Weekend", "Sa Su", 9 * 60 + 30, 0x60, false, false};
+  w.list[2] = {"w3", "Early flight", "Once", 4 * 60 + 15, 0, true, true};
+  w.list[3] = {"w4", "Fourth", "We", 12 * 60, 4, false, true};
+  assert(ring_entries(ring) == before + 2);
+  picture("wakeups");
+  open(PAGE_WAKEUPS);
+  picture("wakeups_rest");
+  assert(ring_go(d, 1) && w.part == 1);
+  picture("wakeups_rest_fresh");
+  open(PAGE_WAKEUPS);
+  picture("wakeups_back");
+  w.list.pop_back();  // the last page is gone
+  draw_page();
+  assert(w.part == 0);
+  picture("wakeups_back_fresh");
+  open(PAGE_WAKEUPS);
+  w.has = 7;
+  w.edit = w.list[0];
+  picture("wakeup");
+  open(PAGE_WAKEUP);
+  w.option_title = "Music";
+  w.options[0] = {"Music", "On", true};
+  w.options[1] = {"Player", "Bedroom speaker", false};
+  w.options[2] = {"Plays", "Morning radio", false};
+  w.options[3] = {"Volume", "10% - 35%", false};
+  picture("wakeup_opt");
+  open(PAGE_WAKEUP_OPT);
+  s.settings.language = "nl";
+  picture("wakeup_new");
+  w.edit = {};
+  w.has = 3;
+  open(PAGE_WAKEUP);
+  s.settings.language = "en";
+  w = {};
 
   // A light theme, applied while the page is open
   picture("home_light");

@@ -19,6 +19,9 @@ Not released yet. Ran on a simulated display, not on a real panel.
   (left adds an hour, right a minute). They do not switch the relays there (ADR 0044).
 - New stopwatch page: start, stop and reset on the screen or with the hardware buttons. New action `stopwatch_page` and
   event `stopwatch`; the `timer` event has a new state `changed`.
+- New pages for the alarm clocks of the room, kept by Home Assistant (RoomControl): switch them on or off, change their
+  time, days, light, music and curtains, or make a new one (ADR 0045). New actions `wakeups`, `wakeup` and
+  `wakeup_options`, and event `wakeup`. They need an integration that knows them.
 
 ## 0.12.0
 

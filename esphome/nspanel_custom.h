@@ -52,6 +52,7 @@ static const uint8_t PAGE_EVENT_THERMOSTAT = 37;
 static const uint8_t PAGE_EVENT_DIAG = 38;
 static const uint8_t PAGE_EVENT_MEDIA = 39;
 static const uint8_t PAGE_EVENT_STOPWATCH = 41;  // 40 is a tap on a value of home
+static const uint8_t PAGE_EVENT_WAKEUPS = 42;  // + 1: one alarm clock, + 2: its light, music or curtains
 static const uint8_t TAP_PAGE_VALUES = 40;  // `tap` event page for a tap on a home value (slot 1-4)
 
 // Does Home Assistant receive our events? It subscribes to them, together with the states, a moment after it connects.
@@ -295,6 +296,63 @@ struct Stopwatch {
   }
 };
 
+// An alarm clock of the room (firmware ADR 0045). Home Assistant keeps them and lets them go off.
+struct Wakeup {
+  std::string id, name, info;  // no id: a new one
+  uint16_t minute{7 * 60};     // after midnight
+  uint8_t days{0x1F};          // bit 0 = Monday
+  bool once{false}, enabled{true};
+
+  // Sets the time; goes on past midnight.
+  void add(int minutes) { minute = ((minute + minutes) % 1440 + 1440) % 1440; }
+  // Without any day it rings once: "never" is what switching it off is for.
+  void toggle_day(uint8_t day) {
+    days = once ? 1 << day : days ^ (1 << day);
+    once = days == 0;
+  }
+  void toggle_once() {
+    if (!once || days != 0) once = !once;
+  }
+  std::string time() const {
+    char buf[8];
+    snprintf(buf, sizeof(buf), "%02u:%02u", minute / 60u, minute % 60u);
+    return buf;
+  }
+  bool set_time(const std::string &value) {
+    unsigned h, m;
+    if (sscanf(value.c_str(), "%u:%u", &h, &m) != 2 || h > 23 || m > 59) return false;
+    minute = h * 60 + m;
+    return true;
+  }
+  std::string day_list() const {  // "01234", as in the actions and events
+    std::string out;
+    for (int n = 0; n < 7; n++)
+      if (days >> n & 1) out += (char) ('0' + n);
+    return out;
+  }
+  void set_days(const std::string &value) {
+    days = 0;
+    for (char c : value)
+      if (c >= '0' && c <= '6') days |= 1 << (c - '0');
+  }
+};
+struct WakeupOption {
+  std::string label, value;
+  bool active{false};
+};
+struct Wakeups {
+  bool on{false};     // in the page ring
+  uint8_t has{0};     // what can be set besides the time: 1 light, 2 music, 4 curtains
+  uint8_t part{0};    // the 3 shown
+  std::vector<Wakeup> list;
+  Wakeup edit;        // the one being changed; nothing is kept until Save
+  std::string note;   // instead of the title of its page, e.g. no connection
+  std::string option_title;
+  WakeupOption options[WAKEUP_OPTIONS];
+  uint8_t parts() const { return std::max<size_t>(1, (list.size() + WAKEUP_ROWS - 1) / WAKEUP_ROWS); }
+};
+static const uint8_t MAX_WAKEUPS = 9;
+
 // A message on the notification page. Messages wait in a queue: the highest priority first, then the oldest.
 struct Message {
   std::string id, title, text, level, action;  // action: label of the second button ("" = none)
@@ -341,6 +399,7 @@ struct State {
   Graph graph;
   KitchenTimer timer;
   Stopwatch stopwatch;
+  Wakeups wakeups;
   Alarm alarm;
   Countdown countdown;
   Thermostat thermostat;
@@ -797,14 +856,14 @@ inline std::string temp_in_text() {
   return format_number(s.own_temp, st.temp_decimals) + (st.unit_space ? " " : "") + st.temp_unit;
 }
 
-// The page ring: home, its buttons, the grid pages, entity pages, weather, utilities, timer, stopwatch, thermostat, climate, media, alarm,
+// The page ring: home, its buttons, the grid pages, entity pages, weather, utilities, timer, stopwatch, alarm clocks, thermostat, climate, media, alarm,
 // then the QR code page, each while it is in use. Swiping and the dots in the top bar go through it.
 struct RingEntry {
   uint8_t page;
   uint8_t index;  // grid page (0 = the buttons of page 0), entity page, or Source
   uint8_t part;   // of a grid page: slots 1-6 or the rest
 };
-static const uint8_t RING_MAX = 1 + 2 * (MAX_GRID_PAGES + 1) + MAX_GRID_PAGES + 9;
+static const uint8_t RING_MAX = 1 + 2 * (MAX_GRID_PAGES + 1) + MAX_GRID_PAGES + 9 + MAX_WAKEUPS / WAKEUP_ROWS;
 
 inline bool slots_used(int page, int first, int last) {
   for (int n = first; n <= last; n++) {
@@ -827,6 +886,8 @@ inline uint8_t ring_entries(RingEntry *out) {
   if (s.utilities_on) out[n++] = {PAGE_UTILITIES, 0, 0};
   if (s.timer.on) out[n++] = {PAGE_TIMER, 0, 0};
   if (s.stopwatch.on) out[n++] = {PAGE_STOPWATCH, 0, 0};
+  if (s.wakeups.on)
+    for (uint8_t part = 0; part < s.wakeups.parts(); part++) out[n++] = {PAGE_WAKEUPS, part, 0};
   if (s.thermostat.relay > 0) out[n++] = {PAGE_THERMOSTAT, SOURCE_PANEL, 0};
   if (!s.climate[SOURCE_RING].key.empty()) out[n++] = {PAGE_THERMOSTAT, SOURCE_RING, 0};
   if (!s.media[SOURCE_RING].key.empty()) out[n++] = {PAGE_MEDIA, SOURCE_RING, 0};
@@ -841,6 +902,7 @@ inline bool ring_shown(const RingEntry &e) {
   switch (e.page) {
     case PAGE_GRID: return e.index == s.grid_shown && e.part == s.grid_part;
     case PAGE_ENTITIES: return e.index == s.ent_shown;
+    case PAGE_WAKEUPS: return e.index == s.wakeups.part;
     case PAGE_THERMOSTAT: return e.index == s.climate_shown;
     case PAGE_MEDIA: return e.index == s.media_shown;
     default: return true;
@@ -855,7 +917,8 @@ inline uint8_t chips_used() {
 inline bool has_top_bar(uint8_t page) {
   return page == PAGE_HOME || page == PAGE_GRID || page == PAGE_THERMOSTAT || page == PAGE_MEDIA ||
          page == PAGE_ENTITIES || page == PAGE_WEATHER || page == PAGE_UTILITIES || page == PAGE_QRCODE ||
-         page == PAGE_TIMER || page == PAGE_STOPWATCH || page == PAGE_ALARM;
+         page == PAGE_TIMER || page == PAGE_STOPWATCH || page == PAGE_ALARM ||
+         page == PAGE_WAKEUPS;
 }
 
 // The page dots in the top bar, one for each page in the ring. Many pages: "3/12". An opened page has none.
@@ -1270,6 +1333,7 @@ inline std::vector<uint8_t> parse_points(const std::string &csv) {
 
 inline void draw_climate(Nextion *d);
 inline void draw_media(Nextion *d);
+inline void draw_wakeups(Nextion *d);
 
 // Moves dir (+1/-1) through the ring. Returns true when the page was redrawn in place (no page change on the
 // display, so the caller reports the new page itself).
@@ -1286,11 +1350,13 @@ inline bool ring_go(Nextion *d, int dir) {
   if (e.page == PAGE_GRID) { s.grid_shown = e.index; s.grid_part = e.part; }
   if (e.page == PAGE_ENTITIES) s.ent_shown = e.index;
   if (e.page == PAGE_THERMOSTAT) s.climate_shown = e.index;
+  if (e.page == PAGE_WAKEUPS) s.wakeups.part = e.index;
   if (e.page == PAGE_MEDIA) s.media_shown = e.index;
   if (e.page == s.display_page) {
     if (e.page == PAGE_GRID) draw_grid(d);
     else if (e.page == PAGE_ENTITIES) draw_entities(d);
     else if (e.page == PAGE_THERMOSTAT) draw_climate(d);
+    else if (e.page == PAGE_WAKEUPS) draw_wakeups(d);
     return true;
   }
   go_page(d, e.page);
@@ -1342,6 +1408,103 @@ inline void draw_stopwatch(Nextion *d) {
   draw_stopwatch_time(d);
   text(d, "t_sstate", w.running ? (nl ? "Loopt" : "Running") : w.before_ms > 0 ? (nl ? "Gestopt" : "Stopped") : "");
   text(d, "b_sstart", w.running ? ICON_PAUSE : ICON_PLAY);
+}
+
+// ---- alarm clocks (firmware ADR 0045) ----
+
+// A button that can be on, in the colours of a tile.
+inline void draw_choice(Nextion *d, const char *name, const std::string &label, bool on) {
+  const uint16_t bg = theme_color(on ? THEME_TILE_PRESSED : THEME_TILE), c = theme_color(on ? THEME_ACCENT : THEME_TEXT);
+  bg_color(d, name, bg);
+  pressed_bg_color(d, name, theme_color(THEME_TILE_PRESSED));
+  font_color(d, name, c);
+  pressed_font_color(d, name, c);
+  text(d, name, label);
+}
+
+inline void draw_wakeups(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_WAKEUPS) return;
+  auto &w = s.wakeups;
+  const bool nl = is_dutch();
+  w.part = std::min<int>(w.part, w.parts() - 1);
+  apply_theme(d, PAGE_WAKEUPS);
+  draw_top(d, nl ? "Wekkers" : "Alarm clocks");
+  char name[8];
+  for (int n = 1; n <= WAKEUP_ROWS; n++) {
+    const size_t i = w.part * WAKEUP_ROWS + n - 1;
+    const bool used = i < w.list.size();
+    for (char part : {'b', 't', 'n', 'd'}) {
+      snprintf(name, sizeof(name), "w%d%c", n, part);
+      visible(d, name, used);
+    }
+    snprintf(name, sizeof(name), "b_w%d", n);
+    visible(d, name, used);
+    if (!used) continue;
+    const auto &c = w.list[i];
+    draw_choice(d, name, c.enabled ? (nl ? "Aan" : "On") : (nl ? "Uit" : "Off"), c.enabled);
+    const uint16_t color = theme_color(c.enabled ? THEME_TEXT : THEME_MUTED);
+    snprintf(name, sizeof(name), "w%dt", n);
+    text_on(d, name, c.time(), color, theme_color(THEME_TILE), false);
+    snprintf(name, sizeof(name), "w%dn", n);
+    text_on(d, name, c.name, color, theme_color(THEME_TILE), false);
+    snprintf(name, sizeof(name), "w%dd", n);
+    text(d, name, c.info);
+  }
+  text(d, "b_wnew", nl ? "Nieuwe wekker" : "New alarm clock");
+  visible(d, "b_wnew", w.list.size() < MAX_WAKEUPS);
+}
+
+inline void draw_wakeup(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_WAKEUP) return;
+  const auto &w = s.wakeups;
+  const auto &c = w.edit;
+  const bool nl = is_dutch();
+  apply_theme(d, PAGE_WAKEUP);
+  text(d, "t_wtitle", !w.note.empty() ? w.note : !c.id.empty() ? c.name : nl ? "Nieuwe wekker" : "New alarm clock");
+  font_color(d, "t_wtitle", theme_color(w.note.empty() ? THEME_MUTED : THEME_ACCENT));
+  text(d, "t_wh", c.time().substr(0, 2));
+  text(d, "t_wm", c.time().substr(3));
+  draw_choice(d, "b_won", c.enabled ? (nl ? "Aan" : "On") : (nl ? "Uit" : "Off"), c.enabled);
+  draw_choice(d, "b_wonce", nl ? "Eenmalig" : "Once", c.once);
+  static const char *const DAYS[2][7] = {{"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"}, {"ma", "di", "wo", "do", "vr", "za", "zo"}};
+  char name[8];
+  for (int n = 0; n < 7; n++) {
+    snprintf(name, sizeof(name), "b_wd%d", n);
+    draw_choice(d, name, DAYS[nl][n], !c.once && c.days >> n & 1);
+  }
+  static const char *const PARTS[2][3] = {{"Light", "Music", "Curtains"}, {"Licht", "Muziek", "Gordijnen"}};
+  for (int n = 0; n < 3; n++) {
+    snprintf(name, sizeof(name), "b_wo%d", n);
+    text(d, name, PARTS[nl][n]);
+    visible(d, name, w.has >> n & 1);
+  }
+  text(d, "b_wcancel", nl ? "Annuleren" : "Cancel");
+  bg_color(d, "b_wsave", theme_color(THEME_ACCENT));
+  pressed_bg_color(d, "b_wsave", theme_color(THEME_TILE_PRESSED));
+  font_color(d, "b_wsave", on_accent_color());
+  pressed_font_color(d, "b_wsave", theme_color(THEME_ACCENT));
+  text(d, "b_wsave", nl ? "Opslaan" : "Save");
+}
+
+inline void draw_wakeup_options(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_WAKEUP_OPT) return;
+  apply_theme(d, PAGE_WAKEUP_OPT);
+  text(d, "t_otitle", s.wakeups.option_title);
+  char name[8];
+  for (int n = 1; n <= WAKEUP_OPTIONS; n++) {
+    const auto &o = s.wakeups.options[n - 1];
+    snprintf(name, sizeof(name), "o%db", n);
+    visible(d, name, !o.label.empty());
+    snprintf(name, sizeof(name), "o%dl", n);
+    visible(d, name, !o.label.empty());
+    text(d, name, o.label);
+    snprintf(name, sizeof(name), "o%dv", n);
+    visible(d, name, !o.label.empty());
+    text_on(d, name, o.value, theme_color(o.active ? THEME_ACCENT : THEME_TEXT), theme_color(THEME_TILE), false);
+  }
 }
 
 // ---- alarm ----
@@ -1716,6 +1879,8 @@ inline int event_page() {
   if (s.display_page == PAGE_DIAG) return PAGE_EVENT_DIAG;
   if (s.display_page == PAGE_MEDIA) return PAGE_EVENT_MEDIA;
   if (s.display_page == PAGE_STOPWATCH) return PAGE_EVENT_STOPWATCH;
+  if (s.display_page >= PAGE_WAKEUPS && s.display_page <= PAGE_WAKEUP_OPT)
+    return PAGE_EVENT_WAKEUPS + s.display_page - PAGE_WAKEUPS;
   return 0;
 }
 
