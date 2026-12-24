@@ -1093,7 +1093,9 @@ interval:
   - interval: 10ms
     then:
       - lambda: |-
-          if (id(display_ready)) nspanel_custom::pump(id(disp1));
+          if (!id(display_ready)) return;
+          nspanel_custom::dim_draw(id(disp1));
+          nspanel_custom::pump(id(disp1));
   # No answer from the display: try the other baud rate. The Sonoff display software and a TFT older than 0.11.0
   # run at 115200, so a new TFT can still be uploaded to them.
   - interval: 5s

@@ -244,6 +244,7 @@ struct Dimming {
   uint8_t page{0}, n{0};
   int value{0}, sent{0};
   uint32_t ms{0};
+  bool stale{false};  // not on the display yet (dim_draw)
 };
 
 struct HomeValue {
@@ -758,12 +759,16 @@ inline bool background_changed() {
   return display_bg() != state().theme.color[THEME_BG] || display_wall() != theme_wall();
 }
 
+inline const WallText *page_text(uint8_t page, const char *name) {
+  for (const auto &t : WALL_TEXTS)
+    if (t.page == page && strcmp(t.name, name) == 0) return &t;
+  return nullptr;
+}
+
 // The text of the open page that stands on a background picture; nullptr when that page shows none.
 inline const WallText *wall_text(const char *name) {
   if (display_wall() < 0 || !has_wallpaper(state().display_page)) return nullptr;
-  for (const auto &t : WALL_TEXTS)
-    if (t.page == state().display_page && strcmp(t.name, name) == 0) return &t;
-  return nullptr;
+  return page_text(state().display_page, name);
 }
 
 // ---- the commands that wait for the display ----
@@ -1043,9 +1048,10 @@ inline uint16_t value_color(uint16_t c) { return state().offline ? theme_color(T
 inline uint16_t control_color(uint16_t c, uint16_t bg) { return state().offline ? mix(theme_color(THEME_MUTED), bg, 40) : c; }
 inline uint16_t secondary_color() { return mix(theme_color(THEME_TEXT), theme_color(THEME_MUTED), 65); }
 
+constexpr int luma(uint16_t c) { return (c >> 11) * 6 + ((c >> 5) & 63) * 6 + (c & 31) * 2; }  // 0-626
+
 // The text colour on the accent colour: background or text, whichever differs most from it.
 inline uint16_t on_accent_color() {
-  const auto luma = [](uint16_t c) { return (c >> 11) * 2 * 3 + ((c >> 5) & 63) * 6 + (c & 31) * 2; };
   const int accent = luma(theme_color(THEME_ACCENT));
   return std::abs(luma(theme_color(THEME_BG)) - accent) >= std::abs(luma(theme_color(THEME_TEXT)) - accent)
              ? theme_color(THEME_BG) : theme_color(THEME_TEXT);
@@ -1103,6 +1109,61 @@ inline void draw_bar(Nextion *d, const char *key, int x, int y, int w, int part,
   draw(d, "cirs %d,%d,%d,%u", x + part, y + R, R, color);
 }
 
+// ---- the brightness of a light as a bar in its tile (firmware ADR 0051) ----
+static const int TILE_R = 9;                   // corners of a tile
+static const uint16_t BAR_ON_DARK = 0x7B27;    // 127, 102, 60
+static const uint16_t BAR_ON_LIGHT = 0xFE8C;   // 251, 209, 101
+
+inline uint16_t dim_bar_color() { return luma(theme_color(THEME_TILE)) > 313 ? BAR_ON_LIGHT : BAR_ON_DARK; }
+
+// Pixels of a tile's height, from its bottom edge; 1% still shows.
+constexpr int dim_bar_height(int percent) { return percent <= 0 ? 0 : std::max(4, (TILE_H * percent + 50) / 100); }
+
+// Fills the rows `from` up to `to` (not included) of a tile inside its border and rounded corners.
+inline void fill_tile_rows(Nextion *d, const Point &at, int from, int to, uint16_t c) {
+  static const uint8_t INSET[TILE_R - 1] = {6, 4, 3, 2, 1, 1, 0, 0};  // of the outermost row inwards, as cirs draws it
+  const int first = at.y + 1, last = at.y + TILE_H - 2;
+  const auto inset = [&](int y) {
+    const int n = std::min(y - first, last - y);
+    return n < TILE_R - 1 ? INSET[n] : 0;
+  };
+  from = std::max(from, first);
+  to = std::min(to, last + 1);
+  while (from < to) {
+    int end = from + 1;
+    while (end < to && inset(end) == inset(from)) end++;
+    draw(d, "fill %d,%d,%d,%d,%u", at.x + 1 + inset(from), from, TILE_W - 2 - 2 * inset(from), end - from, c);
+    from = end;
+  }
+}
+
+// A text on a tile, of which the rows from `top` on have the colour `bar`. Drawn, never given to its component: that has
+// one background, and the display would paint it later, over the bar.
+inline void tile_text(Nextion *d, const char *name, const std::string &value, uint16_t color, uint16_t bg, uint16_t bar,
+                      int top) {
+  const WallText *t = page_text(PAGE_GRID, name);
+  if (t == nullptr) return;
+  const int above = std::max(0, std::min(top - t->y, (int) t->h));  // rows of the text above the bar
+  const bool both = above > 0 && above < t->h;
+  const uint16_t back = above > 0 ? bg : bar;
+  char command[96];
+  snprintf(command, sizeof(command), "xstr %u,%u,%u,%u,%u,%u,%u,%u,1,%d,\"", t->x, t->y, t->w, t->h, t->font, color, back,
+           t->xcen, both ? 3 : 1);  // 3: no background
+  const std::string text = command + escaped(value) + "\"";
+  const std::string look = text + std::to_string(above);
+  auto &m = sent().text;
+  const auto it = m.find(name);
+  if (it != m.end() && it->second == look) return;
+  const bool nothing = it == m.end() && value.empty();
+  m[name] = look;
+  if (nothing) return;
+  // Without a background the old text has to go first
+  if (above > 0 && (both || value.empty())) draw(d, "fill %u,%u,%u,%d,%u", t->x, t->y, t->w, above, bg);
+  if (above < t->h && (both || value.empty()))
+    draw(d, "fill %u,%d,%u,%d,%u", t->x, t->y + above, t->w, t->h - above, bar);
+  if (!value.empty()) send(d, text);
+}
+
 // One tile of the grid page (mockups 2 and 4).
 inline void draw_tile(Nextion *d, int n, const Slot &slot) {
   const Point &at = TILE_AT[n - 1];
@@ -1122,19 +1183,35 @@ inline void draw_tile(Nextion *d, int n, const Slot &slot) {
   const uint16_t bg = theme_color(on ? THEME_TILE_PRESSED : THEME_TILE);
   const uint16_t border = theme_color(on ? THEME_ACCENT : THEME_NAV);
   if (changed_value(std::string(name) + ".centered", slot.centered)) sent().value.erase(std::string(name) + ".box");
-  const bool redrawn = draw_box(d, name, at.x, at.y, TILE_W, TILE_H, 9, bg, border);
+  const uint16_t bar = dim_bar_color();
+  uint32_t &shown = sent().value[std::string(name) + ".bar"];  // colour and height
+  if (shown >> 16 != bar) sent().value.erase(std::string(name) + ".box");
+  const bool redrawn = draw_box(d, name, at.x, at.y, TILE_W, TILE_H, TILE_R, bg, border);
+  // The bar: only the rows that change
+  const int height = on && !offline ? dim_bar_height(dims ? dimming.value : slot.dim) : 0;
+  const int bottom = at.y + TILE_H, top = bottom - height;
+  const int old_top = bottom - (redrawn ? 0 : (int) (shown & 0xFFFF));
+  if (top > old_top) fill_tile_rows(d, at, old_top, top, bg);
+  else fill_tile_rows(d, at, top, old_top, bar);
+  shown = (uint32_t) bar << 16 | height;
   const uint16_t dimmed = mix(theme_color(THEME_MUTED), bg, 40);  // unavailable
-  const uint16_t icon = now < 0 ? dimmed : on ? slot.color_on : slot.color_off;
   const uint16_t label = now < 0 ? dimmed : theme_color(THEME_TEXT);
-  const uint16_t info = offline && now < 0 ? dimmed : on ? mix(theme_color(THEME_ACCENT), theme_color(THEME_TEXT), 50) : theme_color(THEME_MUTED);
-  snprintf(name, sizeof(name), "g%d%c", n, slot.centered ? 'j' : 'i');
-  text_on(d, name, slot.icon, icon, bg, redrawn);
-  snprintf(name, sizeof(name), "g%d%c", n, slot.centered ? 'm' : 'n');
-  text_on(d, name, slot.label, label, bg, redrawn);
-  snprintf(name, sizeof(name), "g%d%c", n, slot.centered ? 'k' : 's');
+  const uint16_t info = offline && now < 0 ? dimmed
+                        : on ? mix(theme_color(THEME_ACCENT), theme_color(THEME_TEXT), height > 0 ? 85 : 50)
+                             : theme_color(THEME_MUTED);
   const std::string own = dims ? std::to_string(dimming.value) + "%" : offline && slot.relay > 0 && !slot.info.empty() ? is_dutch() ? on ? "Aan" : "Uit" : on ? "On" : "Off"
                                                                          : slot.info;
-  text_on(d, name, own, info, bg, redrawn);
+  const auto put = [&](char part, const std::string &value, uint16_t color) {
+    snprintf(name, sizeof(name), "g%d%c", n, part);
+    if (redrawn) sent().text.erase(name);
+    tile_text(d, name, value, color, bg, bar, top);
+  };
+  snprintf(name, sizeof(name), "g%d%c", n, slot.centered ? 'j' : 'i');
+  const WallText *place = page_text(PAGE_GRID, name);
+  const bool reached = height > 0 && place != nullptr && top < place->y + place->h;  // the accent is hard to see on the bar
+  put(slot.centered ? 'j' : 'i', slot.icon, now < 0 ? dimmed : reached ? label : on ? slot.color_on : slot.color_off);
+  put(slot.centered ? 'm' : 'n', slot.label, label);
+  put(slot.centered ? 'k' : 's', own, info);
   // Tells the display what to do with a finger moving up or down on this tile
   snprintf(name, sizeof(name), "dt%d", n);
   const int zone = slot.dim < 0 ? 0 : DIM_ZONE + 2 * (n - 1);
@@ -1715,7 +1792,16 @@ inline void dim_step(Nextion *d, int tile, bool more) {
   m.ms = esphome::millis();
   if (more) m.value = std::min(100, m.value + STEP);
   else if (m.value > 0) m.value = std::max(1, m.value - STEP);
-  draw_slot(d, m.page, m.n);
+  m.stale = true;
+}
+
+// Every 10 ms: shows the chosen brightness once the display has taken what was drawn before. A fast finger so skips
+// steps, and the bar does not lag behind it.
+inline void dim_draw(Nextion *d) {
+  auto &m = state().dimming;
+  if (!m.stale || !outbox().waiting.empty()) return;
+  m.stale = false;
+  if (m.slot != nullptr) draw_slot(d, m.page, m.n);
 }
 
 // Every 250 ms. True: Home Assistant has to hear the new brightness.

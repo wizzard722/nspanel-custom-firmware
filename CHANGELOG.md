@@ -5,9 +5,16 @@ Versions follow [Semantic Versioning](https://semver.org): the major number chan
 
 ## 0.13.14
 
-Not released yet. Not tested on a real panel. Holds 0.13.12 below (not 0.13.13, a build of another branch), and:
+Not released yet. Not tested on a real panel. Holds 0.13.13 below, and:
 
 - The Bluetooth icon on home is as small as the Wi-Fi icon beside it.
+
+## 0.13.13
+
+Not released yet. Not tested on a real panel. Holds 0.13.12 below, and:
+
+- The tile of a light that dims shows its brightness as a soft yellow bar from the bottom edge, also while a finger slides
+  on it (ADR 0051). Not when the light is off or Home Assistant is away.
 
 ## 0.13.12
 
