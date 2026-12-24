@@ -309,8 +309,9 @@ struct Wakeup {
   uint8_t days{0x1F};          // bit 0 = Monday
   bool once{false}, enabled{true};
 
-  // Sets the time; goes on past midnight.
-  void add(int minutes) { minute = ((minute + minutes) % 1440 + 1440) % 1440; }
+  // Turns the hours or the minutes, each a wheel of its own as on the timer page.
+  void turn_hour(int steps) { minute = ((minute / 60 + steps) % 24 + 24) % 24 * 60 + minute % 60; }
+  void turn_minute(int steps) { minute = minute / 60 * 60 + ((minute % 60 + steps) % 60 + 60) % 60; }
   // Without any day it rings once: "never" is what switching it off is for.
   void toggle_day(uint8_t day) {
     days = once ? 1 << day : days ^ (1 << day);
@@ -1475,8 +1476,14 @@ inline void draw_wakeup(Nextion *d) {
   apply_theme(d, PAGE_WAKEUP);
   text(d, "t_wtitle", !w.note.empty() ? w.note : !c.id.empty() ? c.name : nl ? "Nieuwe wekker" : "New alarm clock");
   font_color(d, "t_wtitle", theme_color(w.note.empty() ? THEME_MUTED : THEME_ACCENT));
-  text(d, "t_wh", c.time().substr(0, 2));
-  text(d, "t_wm", c.time().substr(3));
+  for (int step = -1; step <= 1; step++) {
+    Wakeup beside = c;
+    beside.turn_hour(step);
+    beside.turn_minute(step);
+    const std::string suffix = step < 0 ? "0" : step > 0 ? "2" : "";
+    text(d, ("t_wh" + suffix).c_str(), beside.time().substr(0, 2));
+    text(d, ("t_wm" + suffix).c_str(), beside.time().substr(3));
+  }
   draw_choice(d, "b_won", c.enabled ? (nl ? "Aan" : "On") : (nl ? "Uit" : "Off"), c.enabled);
   draw_choice(d, "b_wonce", nl ? "Eenmalig" : "Once", c.once);
   static const char *const DAYS[2][7] = {{"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"}, {"ma", "di", "wo", "do", "vr", "za", "zo"}};

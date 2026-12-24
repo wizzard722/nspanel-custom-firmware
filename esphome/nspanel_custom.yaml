@@ -1686,7 +1686,8 @@ script:
           if (!id(disp1).is_sleeping() && s.display_page == nspanel_custom::PAGE_WAKEUP) {  // as on the timer page
             id(idle_home).execute();
             if (s.idle_s > 0) id(idle_clock).execute();
-            s.wakeups.edit.add(!right ? 60 : long_press ? 10 : 1);
+            if (right) s.wakeups.edit.turn_minute(long_press ? 10 : 1);
+            else s.wakeups.edit.turn_hour(1);
             nspanel_custom::draw_wakeup(id(disp1));
             return;
           }
@@ -2016,6 +2017,14 @@ display:
               id(timer_changed).execute();
               return;
             }
+            if (page_id == nc::PAGE_WAKEUP && component_id >= nc::WHEEL_HOUR && component_id <= nc::WHEEL_MINUTE + 1) {
+              if (id(touch_component) == 0) return;
+              const int step = (component_id - nc::WHEEL_HOUR) % 2 ? -1 : 1;
+              if (component_id >= nc::WHEEL_MINUTE) s.wakeups.edit.turn_minute(step);
+              else s.wakeups.edit.turn_hour(step);
+              nc::draw_wakeup(id(disp1));
+              return;
+            }
             // Released. The top bar and swipes work the same on every page that has them (firmware ADR 0041).
             const uint8_t touched = id(touch_component);
             id(touch_component) = 0;
@@ -2028,10 +2037,12 @@ display:
                 id(silence_timer).execute();
                 if (component_id != nc::TOP_CLOSE) return;
               }
+              if (page_id == nc::PAGE_WAKEUP) return;  // only Cancel or Save leaves an alarm clock
               if (page_id == nc::PAGE_ALARM) s.alarm.code.clear();  // never kept on the panel
               if (component_id == nc::TOP_CLOSE) nc::go_page(id(disp1), nc::PAGE_HOME);
               else if (page_id == nc::PAGE_DETAILS) nc::go_page(id(disp1), s.details.back_page);
               else if (page_id == nc::PAGE_GRAPH) nc::go_page(id(disp1), s.graph.back_page);
+              else if (page_id == nc::PAGE_WAKEUP_OPT) nc::go_page(id(disp1), nc::PAGE_WAKEUP);
               else if (nc::opened_shown()) nc::go_page(id(disp1), s.opened_from);
               else if (component_id == nc::TOP_HOME) { if (page_id != nc::PAGE_HOME) nc::go_page(id(disp1), nc::PAGE_HOME); }
               else if (nc::ring_go(id(disp1), component_id == nc::SWIPE_LEFT || component_id == nc::TOP_NEXT ? 1 : -1))
@@ -2120,7 +2131,6 @@ display:
             } else if (page_id == nc::PAGE_WAKEUP) {
               auto &w = s.wakeups;
               auto &c = w.edit;
-              const int minutes = long_press ? 10 : 1;
               w.note.clear();
               if (component_id == nc::WAKEUP_CANCEL) { nc::go_page(id(disp1), nc::PAGE_WAKEUPS); return; }
               const bool part = component_id == nc::WAKEUP_LIGHT || component_id == nc::WAKEUP_MUSIC || component_id == nc::WAKEUP_COVERS;
@@ -2135,11 +2145,7 @@ display:
                   return;
                 }
               }
-              if (component_id == nc::WAKEUP_HOUR_UP) c.add(60);
-              else if (component_id == nc::WAKEUP_HOUR_DOWN) c.add(-60);
-              else if (component_id == nc::WAKEUP_MINUTE_UP) c.add(minutes);
-              else if (component_id == nc::WAKEUP_MINUTE_DOWN) c.add(-minutes);
-              else if (component_id == nc::WAKEUP_ENABLED) c.enabled = !c.enabled;
+              if (component_id == nc::WAKEUP_ENABLED) c.enabled = !c.enabled;
               else if (component_id == nc::WAKEUP_ONCE) c.toggle_once();
               else if (component_id >= nc::WAKEUP_DAY0 && component_id <= nc::WAKEUP_DAY6) c.toggle_day(component_id - nc::WAKEUP_DAY0);
               nc::draw_wakeup(id(disp1));

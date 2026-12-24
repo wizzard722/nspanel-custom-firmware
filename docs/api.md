@@ -24,7 +24,7 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 | `timer` (11) | Kitchen timer: hours, minutes and seconds left as wheels that turn with the finger, start/pause and reset. While it is open the left hardware button adds an hour and the right one a minute. Runs on the panel, the buzzer rings at zero; in the page ring when enabled |
 | `stopwatch` (17) | Stopwatch: time and state, start/stop and reset, also with the right and left hardware button; runs on the panel; in the page ring when enabled |
 | `wakeups` (18) | The room's alarm clocks (ADR 0045): **3 a page**, at most 9, each with time, name, a line of text and on/off, and a button for a new one; in the page ring when enabled |
-| `wakeup` (19) | One alarm clock: time (arrows, or the hardware buttons as on the timer page), on, once, days, buttons for light, music and curtains, cancel and save |
+| `wakeup` (19) | One alarm clock: time (wheels and hardware buttons, as on the timer page), on, once, days, buttons for light, music and curtains, cancel and save |
 | `wakeup_opt` (20) | The light, music or curtains of that clock: up to **6 rows** (label and value) from the integration, and back |
 | `alarm` (12) | Alarm: title, state (in its colour), a keypad for the code (hidden when no code is needed) and up to **4 mode buttons**; in the page ring while defined |
 | `countdown` (13) | A full-screen countdown (e.g. the exit delay): title, seconds, a line of text, *Use panel* (hides it; the countdown runs on in the status line on home) and *Disarm* (opens the alarm page) |

@@ -219,7 +219,7 @@ class Page:
             send = [f"  printh 65 {page_id:02x} {cid:02x} 00 ff ff ff"]
         self.events += [
             f"on {name}.down:", "  sys0=tch0", "  sys1=tch1", "  tx=tch0", f"  moved={0 if swipe else 2}",
-            *([f"  wheel={wheel}"] if self.name == "timer" else []), "  tm_touch.en=1", *down,
+            *([f"  wheel={wheel}"] if self.name in WHEEL_PAGES else []), "  tm_touch.en=1", *down,
             f"on {name}.up:", "  tm_touch.en=0",
             *(["  if(moved==0)", "  {", *["  " + line for line in send], "  }else if(moved==1)", "  {",
                f"    printh 65 {page_id:02x} 00 00 ff ff ff", "  }"] if swipe else send),
@@ -242,7 +242,7 @@ class Page:
             "      prints swipe,1", "      printh 00 ff ff ff", "    }",
             f"    if(moved==0&&dy>{SWIPE_PX})", "    {", "      moved=1", "    }",
         ]
-        if self.name == "timer":  # its wheels
+        if self.name in WHEEL_PAGES:
             self.events += [
                 "    if(moved==1&&wheel>0)", "    {",
                 "      dx=sys1-tch1", f"      while(dx>={WHEEL_PX})", "      {", f"        dx=dx-{WHEEL_PX}",
@@ -273,6 +273,7 @@ class Page:
 SWIPE_LEFT, SWIPE_RIGHT = 250, 251
 TOP_CLOSE, TOP_BG, TOP_HOME, TOP_PREV, TOP_NEXT = 245, 246, 247, 248, 249
 SWIPE_PX = 20
+WHEEL_PAGES = ("timer", "wakeup")
 WHEEL_PX = 12  # one hour, minute or second
 WHEEL_HOUR, WHEEL_MINUTE, WHEEL_SECOND = 212, 214, 216  # finger up; the next ID is finger down
 MODE_ZONE, MODE_ZONES = 200, 12
@@ -599,12 +600,17 @@ def build() -> tuple[list[Page], list[str]]:
     # ---- page 19: one alarm clock: time, days, on, once, and the way to its light, music and curtains ----
     wedit = Page("wakeup")
     wedit.add(**text("t_wtitle", 12, 6, 425, 20, "Inter16", MUTED, maxl=60))
-    for name, x, w, txt in (("t_wh", 12, 125, "00"), ("t_wc", 137, 20, ":"), ("t_wm", 157, 125, "00")):
-        wedit.add(**text(name, x, 72, w, 56, "Inter60", FG, 1, txt, 4))
-    for name, x, y, icon in (("HOUR_UP", 12, 32, ICON_UP), ("HOUR_DOWN", 12, 128, ICON_DOWN),
-                             ("MINUTE_UP", 157, 32, ICON_UP), ("MINUTE_DOWN", 157, 128, ICON_DOWN)):
-        comp = f"b_w{name[0].lower()}{name.split('_')[1].lower()}"
-        touch.append((f"WAKEUP_{name}", wedit.add(**button(comp, x, y, 125, 40, "Icons32", icon))))
+    # The wheels of the timer page, lower
+    wheels = (("t_wh", 12, WHEEL_HOUR), ("t_wm", 157, WHEEL_MINUTE))
+    for name, x, _ in wheels:
+        wedit.add(**text(f"{name}0", x, 34, 125, 32, "Inter26", MUTED, 1, "", 4))
+        wedit.add(**text(name, x, 68, 125, 64, "Inter60", FG, 1, "00", 4))
+        wedit.add(**text(f"{name}2", x, 134, 125, 32, "Inter26", MUTED, 1, "", 4))
+    wedit.add(**text("t_wc", 137, 68, 20, 64, "Inter60", FG, 1, ":", 4))
+    for name, x, wheel in wheels:
+        wedit.hotspot(f"m{name[1:]}0", x, 28, 125, 40, touch_id=wheel + 1, wheel=wheel)
+        wedit.hotspot(f"m{name[1:]}", x, 68, 125, 64, wheel=wheel)
+        wedit.hotspot(f"m{name[1:]}2", x, 132, 125, 40, touch_id=wheel, wheel=wheel)
     touch.append(("WAKEUP_ENABLED", wedit.add(**drawn(button("b_won", 302, 32, 135, 64, "Inter20", "", 12)))))
     touch.append(("WAKEUP_ONCE", wedit.add(**drawn(button("b_wonce", 302, 104, 135, 64, "Inter20", "", 16)))))
     for n in range(7):  # Monday first

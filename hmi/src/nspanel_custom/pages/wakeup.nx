@@ -4,8 +4,164 @@ on wakeup.load:
   // Before the page is painted: the theme's background, also under what the firmware draws
   wakeup.bco=bgc
   t_wtitle.bco=bgc
+  t_wh0.bco=bgc
   t_wh.bco=bgc
-  t_wc.bco=bgc
+  t_wh2.bco=bgc
+  t_wm0.bco=bgc
   t_wm.bco=bgc
+  t_wm2.bco=bgc
+  t_wc.bco=bgc
 on wakeup.loadend:
   sendme
+on m_wh0.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  wheel=212
+  tm_touch.en=1
+  printh 65 13 d5 01 ff ff ff
+on m_wh0.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 13 d5 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 13 00 00 ff ff ff
+  }
+on m_wh.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  wheel=212
+  tm_touch.en=1
+  printh 65 13 0a 01 ff ff ff
+on m_wh.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 13 0a 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 13 00 00 ff ff ff
+  }
+on m_wh2.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  wheel=212
+  tm_touch.en=1
+  printh 65 13 d4 01 ff ff ff
+on m_wh2.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 13 d4 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 13 00 00 ff ff ff
+  }
+on m_wm0.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  wheel=214
+  tm_touch.en=1
+  printh 65 13 d7 01 ff ff ff
+on m_wm0.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 13 d7 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 13 00 00 ff ff ff
+  }
+on m_wm.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  wheel=214
+  tm_touch.en=1
+  printh 65 13 0d 01 ff ff ff
+on m_wm.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 13 0d 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 13 00 00 ff ff ff
+  }
+on m_wm2.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  wheel=214
+  tm_touch.en=1
+  printh 65 13 d6 01 ff ff ff
+on m_wm2.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 13 d6 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 13 00 00 ff ff ff
+  }
+on tm_touch.timer:
+  if(tch0>0)
+  {
+    tx=tch0
+    dy=tch1-sys1
+    if(dy<0)
+    {
+      dy=0-dy
+    }
+    dx=tx-sys0
+    swipe=251
+    if(dx<0)
+    {
+      dx=0-dx
+      swipe=250
+    }
+    if(moved<2&&dx>20&&dx>dy)
+    {
+      moved=3
+      printh 65 13
+      prints swipe,1
+      printh 00 ff ff ff
+    }
+    if(moved==0&&dy>20)
+    {
+      moved=1
+    }
+    if(moved==1&&wheel>0)
+    {
+      dx=sys1-tch1
+      while(dx>=12)
+      {
+        dx=dx-12
+        sys1=sys1-12
+        printh 65 13
+        prints wheel,1
+        printh 00 ff ff ff
+      }
+      dx=tch1-sys1
+      swipe=wheel+1
+      while(dx>=12)
+      {
+        dx=dx-12
+        sys1=sys1+12
+        printh 65 13
+        prints swipe,1
+        printh 00 ff ff ff
+      }
+    }
+  }

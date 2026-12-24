@@ -135,6 +135,8 @@ class TouchTest(unittest.TestCase):
         self.assertEqual(steps((360, 190), (360, 190)), [216])
         self.assertEqual([m[1] for m in self.touch("timer", (70, 190), (170, 185)) if not m[2]], [251])  # sideways
         self.assertEqual(steps((450, 190), (450, 100)), [])  # beside the wheels
+        clock = [m[1] for m in self.touch("wakeup", (70, 160), (70, 100)) if not m[2]]
+        self.assertEqual(clock[:5], [212] * 5)
 
     def test_zones(self):
         self.assertEqual(self.touch("media", (247, 275), (247, 275))[-1], (16, 220, 0))

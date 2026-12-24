@@ -21,8 +21,8 @@ same clocks in RoomControl.
 
 - Three pages, called *wakeups* because `alarm` is the alarm panel and `clock` the screensaver: the list (3 clocks a
   page, at most 9, in the page ring), one clock (time, days, once, on), and its options.
-- The panel knows time, days, once and on. The time is set as on the timer page, with the arrows or the hardware
-  buttons. Light, music and curtains are 6 rows of text from the integration; a tap on a row is an event, and the
+- The panel knows time, days, once and on. The time is set as on the timer page, with the wheels or the
+  hardware buttons. Light, music and curtains are 6 rows of text from the integration; a tap on a row is an event, and the
   integration answers with the new rows. So a new option needs no new firmware.
 - Nothing changes until *Save*: the panel keeps its part of the changes and the integration the options. *Cancel* and
   leaving the page drop both. The switch in the list works at once.

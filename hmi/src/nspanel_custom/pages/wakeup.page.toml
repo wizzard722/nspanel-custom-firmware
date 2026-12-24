@@ -24,12 +24,27 @@ txt = ""
 txt_maxl = 60
 
 [[component]]
+name = "t_wh0"
+type = "text"
+x = 12
+y = 34
+w = 125
+h = 32
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
 name = "t_wh"
 type = "text"
 x = 12
-y = 72
+y = 68
 w = 125
-h = 56
+h = 64
 sta = 1
 font = "Inter60"
 bco = "#080c10"
@@ -39,12 +54,72 @@ txt = "00"
 txt_maxl = 4
 
 [[component]]
+name = "t_wh2"
+type = "text"
+x = 12
+y = 134
+w = 125
+h = 32
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "t_wm0"
+type = "text"
+x = 157
+y = 34
+w = 125
+h = 32
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "t_wm"
+type = "text"
+x = 157
+y = 68
+w = 125
+h = 64
+sta = 1
+font = "Inter60"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = "00"
+txt_maxl = 4
+
+[[component]]
+name = "t_wm2"
+type = "text"
+x = 157
+y = 134
+w = 125
+h = 32
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
 name = "t_wc"
 type = "text"
 x = 137
-y = 72
+y = 68
 w = 20
-h = 56
+h = 64
 sta = 1
 font = "Inter60"
 bco = "#080c10"
@@ -54,91 +129,52 @@ txt = ":"
 txt_maxl = 4
 
 [[component]]
-name = "t_wm"
-type = "text"
-x = 157
-y = 72
-w = 125
-h = 56
-sta = 1
-font = "Inter60"
-bco = "#080c10"
-pco = "#e8ecf2"
-xcen = 1
-txt = "00"
-txt_maxl = 4
-
-[[component]]
-name = "b_whup"
-type = "button"
-sendkey = 3
+name = "m_wh0"
+type = "hotspot"
 x = 12
-y = 32
+y = 28
 w = 125
 h = 40
-sta = 1
-style = 0
-font = "Icons32"
-bco = "#181c28"
-bco2 = "#2e2615"
-pco = "#e8ecf2"
-pco2 = "#e8ecf2"
-txt = ""
-txt_maxl = 8
 
 [[component]]
-name = "b_whdown"
-type = "button"
-sendkey = 3
+name = "m_wh"
+type = "hotspot"
 x = 12
-y = 128
+y = 68
 w = 125
-h = 40
-sta = 1
-style = 0
-font = "Icons32"
-bco = "#181c28"
-bco2 = "#2e2615"
-pco = "#e8ecf2"
-pco2 = "#e8ecf2"
-txt = ""
-txt_maxl = 8
+h = 64
 
 [[component]]
-name = "b_wmup"
-type = "button"
-sendkey = 3
-x = 157
-y = 32
+name = "m_wh2"
+type = "hotspot"
+x = 12
+y = 132
 w = 125
 h = 40
-sta = 1
-style = 0
-font = "Icons32"
-bco = "#181c28"
-bco2 = "#2e2615"
-pco = "#e8ecf2"
-pco2 = "#e8ecf2"
-txt = ""
-txt_maxl = 8
 
 [[component]]
-name = "b_wmdown"
-type = "button"
-sendkey = 3
+name = "m_wm0"
+type = "hotspot"
 x = 157
-y = 128
+y = 28
 w = 125
 h = 40
-sta = 1
-style = 0
-font = "Icons32"
-bco = "#181c28"
-bco2 = "#2e2615"
-pco = "#e8ecf2"
-pco2 = "#e8ecf2"
-txt = ""
-txt_maxl = 8
+
+[[component]]
+name = "m_wm"
+type = "hotspot"
+x = 157
+y = 68
+w = 125
+h = 64
+
+[[component]]
+name = "m_wm2"
+type = "hotspot"
+x = 157
+y = 132
+w = 125
+h = 40
 
 [[component]]
 name = "b_won"
@@ -391,3 +427,9 @@ pco = "#e8ecf2"
 pco2 = "#e8ecf2"
 txt = ""
 txt_maxl = 20
+
+[[component]]
+name = "tm_touch"
+type = "timer"
+tim = 50
+en = 0

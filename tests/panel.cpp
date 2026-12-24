@@ -350,9 +350,12 @@ int main() {
   // The alarm clocks: 3 on a page, one being changed, and its music
   auto &w = s.wakeups;
   Wakeup clock;
-  clock.add(-421);
-  assert(clock.time() == "23:59");
-  clock.add(2);
+  clock.turn_hour(-8);
+  assert(clock.time() == "23:00");
+  clock.turn_minute(-1);
+  assert(clock.time() == "23:59");  // a wheel of its own: the hours stay
+  clock.turn_hour(1);
+  clock.turn_minute(2);
   assert(clock.time() == "00:01" && clock.set_time("06:15") && !clock.set_time("24:00") && !clock.set_time("") && clock.time() == "06:15");
   clock.set_days("06x9");
   assert(clock.day_list() == "06");

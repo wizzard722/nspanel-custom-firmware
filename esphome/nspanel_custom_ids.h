@@ -95,24 +95,20 @@ static const uint8_t WAKEUP_ON2 = 24;
 static const uint8_t WAKEUP_ROW3 = 25;
 static const uint8_t WAKEUP_ON3 = 26;
 static const uint8_t WAKEUP_NEW = 27;
-static const uint8_t WAKEUP_HOUR_UP = 5;
-static const uint8_t WAKEUP_HOUR_DOWN = 6;
-static const uint8_t WAKEUP_MINUTE_UP = 7;
-static const uint8_t WAKEUP_MINUTE_DOWN = 8;
-static const uint8_t WAKEUP_ENABLED = 9;
-static const uint8_t WAKEUP_ONCE = 10;
-static const uint8_t WAKEUP_DAY0 = 11;
-static const uint8_t WAKEUP_DAY1 = 12;
-static const uint8_t WAKEUP_DAY2 = 13;
-static const uint8_t WAKEUP_DAY3 = 14;
-static const uint8_t WAKEUP_DAY4 = 15;
-static const uint8_t WAKEUP_DAY5 = 16;
-static const uint8_t WAKEUP_DAY6 = 17;
-static const uint8_t WAKEUP_LIGHT = 18;
-static const uint8_t WAKEUP_MUSIC = 19;
-static const uint8_t WAKEUP_COVERS = 20;
-static const uint8_t WAKEUP_CANCEL = 21;
-static const uint8_t WAKEUP_SAVE = 22;
+static const uint8_t WAKEUP_ENABLED = 15;
+static const uint8_t WAKEUP_ONCE = 16;
+static const uint8_t WAKEUP_DAY0 = 17;
+static const uint8_t WAKEUP_DAY1 = 18;
+static const uint8_t WAKEUP_DAY2 = 19;
+static const uint8_t WAKEUP_DAY3 = 20;
+static const uint8_t WAKEUP_DAY4 = 21;
+static const uint8_t WAKEUP_DAY5 = 22;
+static const uint8_t WAKEUP_DAY6 = 23;
+static const uint8_t WAKEUP_LIGHT = 24;
+static const uint8_t WAKEUP_MUSIC = 25;
+static const uint8_t WAKEUP_COVERS = 26;
+static const uint8_t WAKEUP_CANCEL = 27;
+static const uint8_t WAKEUP_SAVE = 28;
 static const uint8_t WAKEUP_OPTION1 = 20;
 static const uint8_t WAKEUP_OPTION2 = 21;
 static const uint8_t WAKEUP_OPTION3 = 22;
@@ -581,13 +577,13 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {18, "b_w3", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
     {18, "b_wnew", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
     {19, "t_wtitle", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {19, "t_wh0", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {19, "t_wh", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00"},
-    {19, "t_wc", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ":"},
+    {19, "t_wh2", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {19, "t_wm0", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {19, "t_wm", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00"},
-    {19, "b_whup", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue142"},
-    {19, "b_whdown", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue13f"},
-    {19, "b_wmup", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue142"},
-    {19, "b_wmdown", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue13f"},
+    {19, "t_wm2", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {19, "t_wc", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ":"},
     {19, "b_won", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
     {19, "b_wonce", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
     {19, "b_wd0", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
