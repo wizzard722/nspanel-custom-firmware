@@ -89,13 +89,13 @@ static const uint8_t CHIPS = 7, CHIP_PLACES = 8;
 static const uint8_t TOP_HOME = 247, TOP_PREV = 248, TOP_NEXT = 249, TOP_CLOSE = 245;
 static const uint8_t NOTIFY_OK = 4;
 static const uint8_t NOTIFY_ACTION = 3;
-static const uint8_t HOME_WEATHER = 36;
-static const uint8_t HOME_QR = 42;
+static const uint8_t HOME_WEATHER = 37;
+static const uint8_t HOME_QR = 43;
 static const uint8_t CLOCK_TOUCH = 1;
 static const uint8_t DETAILS_BACK = 18;
 static const uint8_t GRAPH_WAVE = 3;
 static const uint8_t GRAPH_BACK = 14;
-static const uint8_t HOME_CLOCK = 35;
+static const uint8_t HOME_CLOCK = 36;
 static const uint8_t TIMER_START = 28;
 static const uint8_t TIMER_RESET = 29;
 static const uint8_t STOPWATCH_START = 11;
@@ -177,11 +177,11 @@ inline uint8_t entity_row_for(uint8_t component_id) {
 }
 
 inline uint8_t home_tile_for(uint8_t component_id) {
-  if (component_id == 37) return 1;
-  if (component_id == 38) return 2;
-  if (component_id == 39) return 3;
-  if (component_id == 40) return 4;
-  if (component_id == 41) return 5;
+  if (component_id == 38) return 1;
+  if (component_id == 39) return 2;
+  if (component_id == 40) return 3;
+  if (component_id == 41) return 4;
+  if (component_id == 42) return 5;
   return 0;
 }
 
@@ -222,6 +222,7 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {0, "c6", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
     {0, "c7", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
     {0, "c8", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "i_bt", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
     {0, "t_time", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00:00"},
     {0, "t_date", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {0, "i_weather", THEME_BG, THEME_NONE, 0, 2146, 62756, 2146, 62756, ""},
@@ -695,6 +696,7 @@ static const WallText WALL_TEXTS[] = {
     {0, "c6", 224, 0, 32, 32, 9, 1},
     {0, "c7", 192, 0, 32, 32, 9, 1},
     {0, "c8", 160, 0, 32, 32, 9, 1},
+    {0, "i_bt", 384, 0, 32, 32, 8, 1},
     {0, "t_time", 18, 28, 290, 110, 7, 0},
     {0, "t_date", 14, 132, 230, 24, 1, 0},
     {0, "i_weather", 388, 48, 48, 48, 10, 1},

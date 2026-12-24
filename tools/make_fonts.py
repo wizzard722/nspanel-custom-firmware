@@ -32,7 +32,8 @@ FONTS = {  # line height in pixels -> (weight, optical size, characters)
 
 # Icon fonts: line height -> glyph name -> code point in our icon table (U+E000 + position, see gen_pages.py)
 ICONS = {
-    16: {"wifi": gen_pages.ICON_WIFI, "wifi-off": gen_pages.ICON_WIFI_OFF, "volume-high": gen_pages.ICON_VOLUME},
+    16: {"wifi": gen_pages.ICON_WIFI, "wifi-off": gen_pages.ICON_WIFI_OFF, "volume-high": gen_pages.ICON_VOLUME,
+         "bluetooth": gen_pages.ICON_BLUETOOTH},
     64: {"music": gen_pages.ICON_MUSIC},
 }
 

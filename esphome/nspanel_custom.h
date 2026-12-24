@@ -1547,11 +1547,19 @@ inline void draw_qr_button(Nextion *d) {
 // The status icons, from the right without gaps.
 inline void draw_chips(Nextion *d) {
   if (state().display_page != PAGE_HOME) return;
+  // Painted over, not emptied: the display paints a changed text later, and then over the dots
+  const auto hide = [d](const char *name, int place) {
+    auto &old = sent().text[name];
+    if (old.empty()) return;
+    wipe(d, 384 - (place - 1) * 32, 0, 32, 32);
+    old.clear();
+  };
   char name[16];
   int n = 1;
+  hide(state().bluetooth ? "c1" : "i_bt", 1);  // they share the first place
   if (state().bluetooth) {
-    font_color(d, "c1", theme_color(THEME_MUTED));  // as the Wi-Fi beside it
-    text(d, "c1", ICON_BLUETOOTH);
+    font_color(d, "i_bt", theme_color(THEME_MUTED));  // as the Wi-Fi beside it
+    text(d, "i_bt", ICON_BLUETOOTH);
     n = 2;
   }
   for (const auto &c : state().chips) {
@@ -1562,11 +1570,7 @@ inline void draw_chips(Nextion *d) {
   }
   for (; n <= CHIP_PLACES; n++) {
     snprintf(name, sizeof(name), "c%d", n);
-    auto &old = sent().text[name];
-    if (old.empty()) continue;
-    // Painted over, not emptied: the display paints a changed text later, and then over the dots
-    wipe(d, 384 - (n - 1) * 32, 0, 32, 32);
-    old.clear();
+    hide(name, n);
   }
   if (changed_value("chips", chips_used())) sent().value.erase("dots.box");  // they may have stood over the dots
   draw_dots(d);

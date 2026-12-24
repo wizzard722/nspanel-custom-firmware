@@ -168,6 +168,21 @@ txt = ""
 txt_maxl = 4
 
 [[component]]
+name = "i_bt"
+type = "text"
+x = 384
+y = 0
+w = 32
+h = 32
+sta = 1
+font = "Icons16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
 name = "t_time"
 type = "text"
 x = 18

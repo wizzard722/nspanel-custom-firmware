@@ -3,6 +3,12 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.14
+
+Not released yet. Not tested on a real panel. Holds 0.13.12 below (not 0.13.13, a build of another branch), and:
+
+- The Bluetooth icon on home is as small as the Wi-Fi icon beside it.
+
 ## 0.13.12
 
 Not released yet. Not tested on a real panel. Holds 0.13.11 below, and:
