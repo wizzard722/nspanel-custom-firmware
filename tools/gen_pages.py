@@ -159,7 +159,9 @@ class Page:
             APPLIED.add(key)
         x, y, w, h = (attrs.get(k) for k in ("x", "y", "w", "h"))
         if isinstance(x, int) and isinstance(w, int):
-            assert x >= 0 and x + w <= USABLE_W, f"{key} reaches past x={USABLE_W}"
+            # A swipe may also start on the frame, so the area of the whole page (m_bg) is as wide as the display
+            limit = SCREEN_W if attrs["name"] == "m_bg" else USABLE_W
+            assert x >= 0 and x + w <= limit, f"{key} reaches past x={limit}"
         if isinstance(y, int) and isinstance(h, int):
             assert y >= 0 and y + h <= SCREEN_H, f"{key} reaches past y={SCREEN_H}"
         if isinstance(w, int) and isinstance(h, int):
@@ -195,6 +197,8 @@ class Page:
         SWIPE_LEFT or SWIPE_RIGHT as the component. `zones` is (first ID, number, width): the area then reports the
         ID of the zone that is touched, for the mode buttons and the volume bar. `touch_id` is reported instead of the
         component's own ID. Without `swipe` the finger may slide over it: the volume bar.
+
+        On release this display only knows where the touch began (tch2), so a timer follows the finger (swipe_timer).
         """
         page_id = PAGE_IDS[self.name]
         cid = self.add(name=name, type="hotspot", x=x, y=y, w=w, h=h)
@@ -204,26 +208,36 @@ class Page:
             first, count, width = zones
             clamp = [f"  if(sys2<{first})", "  {", f"    sys2={first}", "  }",
                      f"  if(sys2>{first + count - 1})", "  {", f"    sys2={first + count - 1}", "  }"]
-            send = [f"  sys2=tch2-{c['x']}", f"  sys2=sys2/{width}", f"  sys2=sys2+{first}", *clamp,
-                    f"  printh 65 {page_id:02x}", "  prints sys2,1", "  printh 00 ff ff ff"]
-            down = [f"  sys2=tch0-{c['x']}", *send[1:-1], "  printh 01 ff ff ff"]
+            zone = [f"  sys2=tx-{c['x']}", f"  sys2=sys2/{width}", f"  sys2=sys2+{first}", *clamp,
+                    f"  printh 65 {page_id:02x}", "  prints sys2,1"]
+            down, send = [*zone, "  printh 01 ff ff ff"], [*zone, "  printh 00 ff ff ff"]
         else:
             down = [f"  printh 65 {page_id:02x} {cid:02x} 01 ff ff ff"]
             send = [f"  printh 65 {page_id:02x} {cid:02x} 00 ff ff ff"]
-        if not swipe:
-            self.events += [f"on {name}.down:", *down, f"on {name}.up:", *send]
-            return cid
         self.events += [
-            f"on {name}.down:", "  sys0=tch0", *down,
-            f"on {name}.up:", "  sys1=tch2-sys0",
-            f"  if(sys1>{SWIPE_PX})", "  {",
-            f"    printh 65 {page_id:02x} {SWIPE_RIGHT:02x} 00 ff ff ff", "  }else",
-            "  {",
-            f"    sys1=sys0-tch2", f"    if(sys1>{SWIPE_PX})", "    {",
-            f"      printh 65 {page_id:02x} {SWIPE_LEFT:02x} 00 ff ff ff", "    }else", "    {",
-            *["    " + line for line in send], "    }", "  }",
+            f"on {name}.down:", "  sys0=tch0", "  sys1=tch1", "  tx=tch0", f"  moved={0 if swipe else 2}",
+            "  tm_touch.en=1", *down,
+            f"on {name}.up:", "  tm_touch.en=0",
+            *(["  if(moved==0)", "  {", *["  " + line for line in send], "  }else if(moved==1)", "  {",
+               f"    printh 65 {page_id:02x} 00 00 ff ff ff", "  }"] if swipe else send),
         ]
         return cid
+
+    def swipe_timer(self) -> None:
+        """Follows the finger while a hotspot is touched: a swipe is reported as soon as it is long enough.
+
+        `moved` is 0 for a tap, 1 when the finger moved up or down, 2 on an area where it may slide, 3 after a swipe. `tx` is where the finger is.
+        """
+        page_id = PAGE_IDS[self.name]
+        self.add(name="tm_touch", type="timer", tim=50, en=0)
+        self.events += [
+            "on tm_touch.timer:", "  if(tch0>0)", "  {", "    tx=tch0", "    dy=tch1-sys1", "    if(dy<0)", "    {",
+            "      dy=0-dy", "    }", "    dx=tx-sys0", f"    swipe={SWIPE_RIGHT}", "    if(dx<0)", "    {",
+            "      dx=0-dx", f"      swipe={SWIPE_LEFT}", "    }",
+            f"    if(moved<2&&dx>{SWIPE_PX}&&dx>dy)", "    {", "      moved=3", f"      printh 65 {page_id:02x}",
+            "      prints swipe,1", "      printh 00 ff ff ff", "    }",
+            f"    if(moved==0&&dy>{SWIPE_PX})", "    {", "      moved=1", "    }", "  }",
+        ]
 
     def nx(self) -> str:
         return "\n".join([
@@ -242,7 +256,7 @@ class Page:
 # areas that every page with swiping has (the whole page, and in the top bar: home, previous and next).
 SWIPE_LEFT, SWIPE_RIGHT = 250, 251
 TOP_CLOSE, TOP_BG, TOP_HOME, TOP_PREV, TOP_NEXT = 245, 246, 247, 248, 249
-SWIPE_PX = 30
+SWIPE_PX = 20
 MODE_ZONE, MODE_ZONES = 200, 12
 VOLUME_ZONE, VOLUME_ZONES = 220, 21
 PAGE_IDS = {name: n for n, name in enumerate((
@@ -296,7 +310,7 @@ def swipe_areas(page: Page, bar: bool = True) -> None:
     Call it after the texts and before what can be tapped: the display gives a touch only to the last component at
     that place, also when that is a text that does nothing with it.
     """
-    page.hotspot("m_bg", 0, 0, USABLE_W, SCREEN_H, touch_id=TOP_BG)
+    page.hotspot("m_bg", 0, 0, SCREEN_W, SCREEN_H, touch_id=TOP_BG)
     if bar:
         page.hotspot("m_home", 0, 0, 150, 32, touch_id=TOP_HOME)
         page.hotspot("m_prev", 150, 0, 75, 32, touch_id=TOP_PREV)
@@ -603,6 +617,9 @@ def build() -> tuple[list[Page], list[str]]:
     media.hotspot("m_mvol", 243, 250, 168, 50, (VOLUME_ZONE, VOLUME_ZONES, 168 // VOLUME_ZONES), swipe=False)
 
     pages = [home, grid, notify, boot, ents, weather, clock, det, qr, util, graph, tmr, alarm, cd, th, diag, media]
+    for page in pages:
+        if any(c["type"] == "hotspot" for c in page.components):
+            page.swipe_timer()
     assert [p.name for p in pages] == list(PAGE_IDS)
     defs += [
         "#pragma once",

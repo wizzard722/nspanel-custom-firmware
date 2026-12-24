@@ -33,210 +33,205 @@ on home.loadend:
   sendme
 on m_bg.down:
   sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
   printh 65 00 f6 01 ff ff ff
 on m_bg.up:
-  sys1=tch2-sys0
-  if(sys1>30)
+  tm_touch.en=0
+  if(moved==0)
   {
-    printh 65 00 fb 00 ff ff ff
-  }else
+    printh 65 00 f6 00 ff ff ff
+  }else if(moved==1)
   {
-    sys1=sys0-tch2
-    if(sys1>30)
-    {
-      printh 65 00 fa 00 ff ff ff
-    }else
-    {
-      printh 65 00 f6 00 ff ff ff
-    }
+    printh 65 00 00 00 ff ff ff
   }
 on m_home.down:
   sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
   printh 65 00 f7 01 ff ff ff
 on m_home.up:
-  sys1=tch2-sys0
-  if(sys1>30)
+  tm_touch.en=0
+  if(moved==0)
   {
-    printh 65 00 fb 00 ff ff ff
-  }else
+    printh 65 00 f7 00 ff ff ff
+  }else if(moved==1)
   {
-    sys1=sys0-tch2
-    if(sys1>30)
-    {
-      printh 65 00 fa 00 ff ff ff
-    }else
-    {
-      printh 65 00 f7 00 ff ff ff
-    }
+    printh 65 00 00 00 ff ff ff
   }
 on m_prev.down:
   sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
   printh 65 00 f8 01 ff ff ff
 on m_prev.up:
-  sys1=tch2-sys0
-  if(sys1>30)
+  tm_touch.en=0
+  if(moved==0)
   {
-    printh 65 00 fb 00 ff ff ff
-  }else
+    printh 65 00 f8 00 ff ff ff
+  }else if(moved==1)
   {
-    sys1=sys0-tch2
-    if(sys1>30)
-    {
-      printh 65 00 fa 00 ff ff ff
-    }else
-    {
-      printh 65 00 f8 00 ff ff ff
-    }
+    printh 65 00 00 00 ff ff ff
   }
 on m_next.down:
   sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
   printh 65 00 f9 01 ff ff ff
 on m_next.up:
-  sys1=tch2-sys0
-  if(sys1>30)
+  tm_touch.en=0
+  if(moved==0)
   {
-    printh 65 00 fb 00 ff ff ff
-  }else
+    printh 65 00 f9 00 ff ff ff
+  }else if(moved==1)
   {
-    sys1=sys0-tch2
-    if(sys1>30)
-    {
-      printh 65 00 fa 00 ff ff ff
-    }else
-    {
-      printh 65 00 f9 00 ff ff ff
-    }
+    printh 65 00 00 00 ff ff ff
   }
 on m_clock.down:
   sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
   printh 65 00 1f 01 ff ff ff
 on m_clock.up:
-  sys1=tch2-sys0
-  if(sys1>30)
+  tm_touch.en=0
+  if(moved==0)
   {
-    printh 65 00 fb 00 ff ff ff
-  }else
+    printh 65 00 1f 00 ff ff ff
+  }else if(moved==1)
   {
-    sys1=sys0-tch2
-    if(sys1>30)
-    {
-      printh 65 00 fa 00 ff ff ff
-    }else
-    {
-      printh 65 00 1f 00 ff ff ff
-    }
+    printh 65 00 00 00 ff ff ff
   }
 on m_weather.down:
   sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
   printh 65 00 20 01 ff ff ff
 on m_weather.up:
-  sys1=tch2-sys0
-  if(sys1>30)
+  tm_touch.en=0
+  if(moved==0)
   {
-    printh 65 00 fb 00 ff ff ff
-  }else
+    printh 65 00 20 00 ff ff ff
+  }else if(moved==1)
   {
-    sys1=sys0-tch2
-    if(sys1>30)
-    {
-      printh 65 00 fa 00 ff ff ff
-    }else
-    {
-      printh 65 00 20 00 ff ff ff
-    }
+    printh 65 00 00 00 ff ff ff
   }
 on m_v1.down:
   sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
   printh 65 00 21 01 ff ff ff
 on m_v1.up:
-  sys1=tch2-sys0
-  if(sys1>30)
+  tm_touch.en=0
+  if(moved==0)
   {
-    printh 65 00 fb 00 ff ff ff
-  }else
+    printh 65 00 21 00 ff ff ff
+  }else if(moved==1)
   {
-    sys1=sys0-tch2
-    if(sys1>30)
-    {
-      printh 65 00 fa 00 ff ff ff
-    }else
-    {
-      printh 65 00 21 00 ff ff ff
-    }
+    printh 65 00 00 00 ff ff ff
   }
 on m_v2.down:
   sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
   printh 65 00 22 01 ff ff ff
 on m_v2.up:
-  sys1=tch2-sys0
-  if(sys1>30)
+  tm_touch.en=0
+  if(moved==0)
   {
-    printh 65 00 fb 00 ff ff ff
-  }else
+    printh 65 00 22 00 ff ff ff
+  }else if(moved==1)
   {
-    sys1=sys0-tch2
-    if(sys1>30)
-    {
-      printh 65 00 fa 00 ff ff ff
-    }else
-    {
-      printh 65 00 22 00 ff ff ff
-    }
+    printh 65 00 00 00 ff ff ff
   }
 on m_v3.down:
   sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
   printh 65 00 23 01 ff ff ff
 on m_v3.up:
-  sys1=tch2-sys0
-  if(sys1>30)
+  tm_touch.en=0
+  if(moved==0)
   {
-    printh 65 00 fb 00 ff ff ff
-  }else
+    printh 65 00 23 00 ff ff ff
+  }else if(moved==1)
   {
-    sys1=sys0-tch2
-    if(sys1>30)
-    {
-      printh 65 00 fa 00 ff ff ff
-    }else
-    {
-      printh 65 00 23 00 ff ff ff
-    }
+    printh 65 00 00 00 ff ff ff
   }
 on m_v4.down:
   sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
   printh 65 00 24 01 ff ff ff
 on m_v4.up:
-  sys1=tch2-sys0
-  if(sys1>30)
+  tm_touch.en=0
+  if(moved==0)
   {
-    printh 65 00 fb 00 ff ff ff
-  }else
+    printh 65 00 24 00 ff ff ff
+  }else if(moved==1)
   {
-    sys1=sys0-tch2
-    if(sys1>30)
-    {
-      printh 65 00 fa 00 ff ff ff
-    }else
-    {
-      printh 65 00 24 00 ff ff ff
-    }
+    printh 65 00 00 00 ff ff ff
   }
 on m_v5.down:
   sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
   printh 65 00 25 01 ff ff ff
 on m_v5.up:
-  sys1=tch2-sys0
-  if(sys1>30)
+  tm_touch.en=0
+  if(moved==0)
   {
-    printh 65 00 fb 00 ff ff ff
-  }else
+    printh 65 00 25 00 ff ff ff
+  }else if(moved==1)
   {
-    sys1=sys0-tch2
-    if(sys1>30)
+    printh 65 00 00 00 ff ff ff
+  }
+on tm_touch.timer:
+  if(tch0>0)
+  {
+    tx=tch0
+    dy=tch1-sys1
+    if(dy<0)
     {
-      printh 65 00 fa 00 ff ff ff
-    }else
+      dy=0-dy
+    }
+    dx=tx-sys0
+    swipe=251
+    if(dx<0)
     {
-      printh 65 00 25 00 ff ff ff
+      dx=0-dx
+      swipe=250
+    }
+    if(moved<2&&dx>20&&dx>dy)
+    {
+      moved=3
+      printh 65 00
+      prints swipe,1
+      printh 00 ff ff ff
+    }
+    if(moved==0&&dy>20)
+    {
+      moved=1
     }
   }

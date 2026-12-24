@@ -83,6 +83,7 @@ class TouchTest(unittest.TestCase):
         app.line.read(1000)
         app.press_at(*start)
         app.move(*end)
+        app.wait(0.06)  # the real display does not know where the finger was lifted: a timer follows it
         app.release()
         messages = app.line.read(1000).split(b"\xff\xff\xff")
         return [(m[1], m[2], m[3]) for m in messages if m[:1] == b"\x65" and len(m) == 4]
@@ -93,6 +94,12 @@ class TouchTest(unittest.TestCase):
         self.assertEqual(release[2], 0)
         self.assertEqual(self.touch("grid", (300, 80), (200, 90))[-1], (1, 250, 0))
         self.assertEqual(self.touch("home", (200, 200), (300, 190))[-1], (0, 251, 0))
+
+    def test_other_movements(self):
+        for start, end in (((240, 10), (240, 200)), ((60, 80), (110, 180))):  # down from the dots, and slantwise
+            self.assertEqual(self.touch("grid", start, end)[-1], (1, 0, 0), "neither a tap nor a swipe")
+        # One message for one swipe, however long the finger stays, and also for a swipe from the frame
+        self.assertEqual([m[1] for m in self.touch("home", (470, 200), (40, 200)) if not m[2]], [250])
 
     def test_swipe_starts_anywhere(self):
         # Not on what can be tapped on these pages: the volume bar and the buttons
@@ -109,6 +116,7 @@ class TouchTest(unittest.TestCase):
                         continue
                     app.press_at(x, y)
                     app.move(x + 100 if x < 225 else x - 100, y)
+                    app.wait(0.06)
                     app.release()
                     swipe = 251 if x < 225 else 250
                     self.assertIn(bytes((0x65, app_page(page), swipe, 0)), app.line.read(1000), f"{page} {x},{y}")
