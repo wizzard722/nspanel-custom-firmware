@@ -9,6 +9,15 @@ sta = 1
 bco = "#080c10"
 
 [[component]]
+name = "p_wall"
+type = "picture"
+x = 0
+y = 0
+w = 480
+h = 320
+pic = "canal-houses"
+
+[[component]]
 name = "t_top"
 type = "text"
 x = 12

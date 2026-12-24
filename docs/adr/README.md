@@ -52,3 +52,4 @@ set the status to *Proposed* until it is accepted.
 | [0045](0045-alarm-clocks-on-the-panel.md) | Alarm clocks set on the panel | Accepted |
 | [0046](0046-swipe-down-and-up.md) | Swipe down for the thermostat, up for the settings | Accepted |
 | [0047](0047-keep-working-without-home-assistant.md) | Keep working without Home Assistant | Accepted |
+| [0048](0048-background-pictures.md) | Background pictures, chosen as a theme | Accepted |

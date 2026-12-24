@@ -77,6 +77,13 @@
   "h": 320,
   "usable_w": 450
  },
+ "backgrounds": [
+  "canal-houses",
+  "polder",
+  "horizon",
+  "dunes",
+  "contours"
+ ],
  "fonts": [
   "Inter16",
   "Inter19",
@@ -103,6 +110,7 @@
  "pages": [
   {
    "name": "home",
+   "background": true,
    "components": [
     {
      "name": "t_top",
@@ -626,6 +634,7 @@
   },
   {
    "name": "grid",
+   "background": true,
    "components": [
     {
      "name": "t_top",
@@ -1331,6 +1340,7 @@
   },
   {
    "name": "notify",
+   "background": false,
    "components": [
     {
      "name": "t_ntitle",
@@ -1392,6 +1402,7 @@
   },
   {
    "name": "boot",
+   "background": false,
    "components": [
     {
      "name": "t_btitle",
@@ -2027,6 +2038,7 @@
   },
   {
    "name": "entities",
+   "background": false,
    "components": [
     {
      "name": "t_top",
@@ -2592,6 +2604,7 @@
   },
   {
    "name": "weather",
+   "background": false,
    "components": [
     {
      "name": "t_top",
@@ -3059,6 +3072,7 @@
   },
   {
    "name": "clock",
+   "background": false,
    "components": [
     {
      "name": "t_kbg",
@@ -3120,6 +3134,7 @@
   },
   {
    "name": "details",
+   "background": false,
    "components": [
     {
      "name": "t_dtitle",
@@ -3377,6 +3392,7 @@
   },
   {
    "name": "qrcode",
+   "background": false,
    "components": [
     {
      "name": "t_top",
@@ -3522,6 +3538,7 @@
   },
   {
    "name": "utilities",
+   "background": false,
    "components": [
     {
      "name": "t_top",
@@ -4199,6 +4216,7 @@
   },
   {
    "name": "graph",
+   "background": false,
    "components": [
     {
      "name": "i_gicon",
@@ -4400,6 +4418,7 @@
   },
   {
    "name": "timer",
+   "background": false,
    "components": [
     {
      "name": "t_top",
@@ -4825,6 +4844,7 @@
   },
   {
    "name": "alarm",
+   "background": false,
    "components": [
     {
      "name": "t_top",
@@ -5194,6 +5214,7 @@
   },
   {
    "name": "countdown",
+   "background": false,
    "components": [
     {
      "name": "t_ctitle",
@@ -5269,6 +5290,7 @@
   },
   {
    "name": "thermostat",
+   "background": false,
    "components": [
     {
      "name": "t_top",
@@ -5582,6 +5604,7 @@
   },
   {
    "name": "diag",
+   "background": false,
    "components": [
     {
      "name": "t_xtitle",
@@ -6007,6 +6030,7 @@
   },
   {
    "name": "media",
+   "background": false,
    "components": [
     {
      "name": "t_top",
@@ -6334,6 +6358,7 @@
   },
   {
    "name": "stopwatch",
+   "background": false,
    "components": [
     {
      "name": "t_top",
@@ -6507,6 +6532,7 @@
   },
   {
    "name": "wakeups",
+   "background": false,
    "components": [
     {
      "name": "t_top",
@@ -6890,6 +6916,7 @@
   },
   {
    "name": "wakeup",
+   "background": false,
    "components": [
     {
      "name": "t_wtitle",
@@ -7287,6 +7314,7 @@
   },
   {
    "name": "wakeup_opt",
+   "background": false,
    "components": [
     {
      "name": "t_otitle",
@@ -7656,6 +7684,7 @@
   },
   {
    "name": "settings",
+   "background": false,
    "components": [
     {
      "name": "t_top",

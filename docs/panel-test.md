@@ -58,6 +58,9 @@ saw) so it can be fixed.
 | 3.4 | Tap the weather icon. | Weather page with 5 days. |
 | 3.5 | Set "Clock screensaver after" to 20 s. | After 20 s without touch: the clock page; a touch goes home. |
 | 3.6 | Change the theme on the NSPanels page (e.g. Linen). | Colours change at once, no restart. |
+| 3.6b | Choose each theme with a background picture, then a plain one. | The picture is behind home and the button pages; all texts stay readable and none has a block of one colour around it. With the plain theme it is gone. |
+| 3.6c | With a picture: switch lights, let a minute pass, use a long room name. | Only what changed is drawn, no remains of the old text; the long name ends before the page dots, on one line. |
+| 3.6d | Set `log_level: DEBUG` and swipe between home and the button pages, with a picture and with a plain theme. | Lines such as "Page home drawn in 150 ms, background polder"; note both times. |
 | 3.7 | Set housing colour White. | The live preview shows a white panel. |
 | 3.8 | Turn on the utilities page with a grid and a solar group. | 8 tiles at most; values follow; the arrow turns with the power direction. |
 | 3.9 | Tap a home value that has a graph. | Graph page: the 24-hour line fills the chart at once (no stray points), with now/highest/lowest/mean. Back returns home. |

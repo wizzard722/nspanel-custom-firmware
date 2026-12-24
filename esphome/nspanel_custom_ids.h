@@ -51,6 +51,7 @@ static const uint8_t WAKEUP_ROWS = 3;
 static const uint8_t WAKEUP_OPTIONS = 6;
 static const char *const ICON_PLAY = "\ue409";
 static const char *const ICON_PAUSE = "\ue3e3";
+static const char *const ICON_CLOSE = "\ue155";
 static const char *const ICON_MINUS = "\ue373";
 static const char *const ICON_PLUS = "\ue414";
 static const char *const ICON_WIFI = "\ue5a8";
@@ -81,12 +82,12 @@ static const uint8_t CHIPS = 7;
 static const uint8_t TOP_HOME = 247, TOP_PREV = 248, TOP_NEXT = 249, TOP_CLOSE = 245;
 static const uint8_t NOTIFY_OK = 4;
 static const uint8_t NOTIFY_ACTION = 3;
-static const uint8_t HOME_WEATHER = 32;
+static const uint8_t HOME_WEATHER = 33;
 static const uint8_t CLOCK_TOUCH = 1;
 static const uint8_t DETAILS_BACK = 18;
 static const uint8_t GRAPH_WAVE = 3;
 static const uint8_t GRAPH_BACK = 14;
-static const uint8_t HOME_CLOCK = 31;
+static const uint8_t HOME_CLOCK = 32;
 static const uint8_t TIMER_START = 28;
 static const uint8_t TIMER_RESET = 29;
 static const uint8_t STOPWATCH_START = 10;
@@ -146,12 +147,12 @@ static const uint8_t MEDIA_NEXT = 21;
 
 // Tile (1-based) of the grid page for a touched component ID, 0 if it is none.
 inline uint8_t tile_for(uint8_t component_id) {
-  if (component_id == 44) return 1;
-  if (component_id == 45) return 2;
-  if (component_id == 46) return 3;
-  if (component_id == 47) return 4;
-  if (component_id == 48) return 5;
-  if (component_id == 49) return 6;
+  if (component_id == 45) return 1;
+  if (component_id == 46) return 2;
+  if (component_id == 47) return 3;
+  if (component_id == 48) return 4;
+  if (component_id == 49) return 5;
+  if (component_id == 50) return 6;
   return 0;
 }
 
@@ -168,11 +169,11 @@ inline uint8_t entity_row_for(uint8_t component_id) {
 }
 
 inline uint8_t home_tile_for(uint8_t component_id) {
-  if (component_id == 33) return 1;
-  if (component_id == 34) return 2;
-  if (component_id == 35) return 3;
-  if (component_id == 36) return 4;
-  if (component_id == 37) return 5;
+  if (component_id == 34) return 1;
+  if (component_id == 35) return 2;
+  if (component_id == 36) return 3;
+  if (component_id == 37) return 4;
+  if (component_id == 38) return 5;
   return 0;
 }
 
@@ -659,5 +660,84 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
 };
 
 static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph", "timer", "alarm", "countdown", "thermostat", "diag", "media", "stopwatch", "wakeups", "wakeup", "wakeup_opt", "settings"};
+
+// Background pictures, in the order of their picture IDs; also the names of their themes.
+static const char *const BACKGROUNDS[] = {"canal-houses", "polder", "horizon", "dunes", "contours"};
+inline bool has_wallpaper(uint8_t page) { return page == 0 || page == 1; }
+
+// The texts on those pages, from the back to the front.
+struct WallText {
+  uint8_t page;
+  const char *name;
+  uint16_t x, y, w, h;
+  uint8_t font, xcen;
+};
+static const WallText WALL_TEXTS[] = {
+    {0, "t_top", 12, 6, 160, 20, 0, 0},
+    {0, "i_wifi", 420, 6, 24, 20, 8, 1},
+    {0, "c1", 384, 0, 32, 32, 9, 1},
+    {0, "c2", 352, 0, 32, 32, 9, 1},
+    {0, "c3", 320, 0, 32, 32, 9, 1},
+    {0, "c4", 288, 0, 32, 32, 9, 1},
+    {0, "c5", 256, 0, 32, 32, 9, 1},
+    {0, "c6", 224, 0, 32, 32, 9, 1},
+    {0, "c7", 192, 0, 32, 32, 9, 1},
+    {0, "t_time", 18, 28, 290, 110, 7, 0},
+    {0, "t_date", 14, 132, 230, 24, 1, 0},
+    {0, "i_weather", 388, 48, 48, 48, 10, 1},
+    {0, "t_temp_out", 306, 104, 130, 44, 5, 2},
+    {0, "t_status", 176, 150, 260, 18, 0, 2},
+    {0, "v1l", 24, 252, 120, 18, 0, 0},
+    {0, "v1t", 24, 271, 120, 28, 4, 0},
+    {0, "v2l", 166, 252, 120, 18, 0, 0},
+    {0, "v2t", 166, 271, 120, 28, 4, 0},
+    {0, "v3l", 308, 252, 120, 18, 0, 0},
+    {0, "v3t", 308, 271, 120, 28, 4, 0},
+    {0, "v4l", 24, 185, 120, 18, 0, 0},
+    {0, "v4t", 24, 204, 120, 28, 4, 0},
+    {0, "v5l", 166, 185, 120, 18, 0, 0},
+    {0, "v5t", 166, 204, 120, 28, 4, 0},
+    {0, "t_hwl", 14, 314, 205, 4, 0, 0},
+    {0, "t_hwr", 227, 314, 205, 4, 0, 0},
+    {1, "t_top", 12, 6, 160, 20, 0, 0},
+    {1, "i_wifi", 384, 6, 24, 20, 8, 1},
+    {1, "i_close", 412, 0, 32, 32, 9, 1},
+    {1, "g1i", 22, 43, 34, 34, 9, 0},
+    {1, "g1n", 24, 115, 114, 22, 2, 0},
+    {1, "g1s", 24, 137, 114, 18, 0, 0},
+    {1, "g1j", 24, 67, 114, 34, 9, 1},
+    {1, "g1m", 24, 107, 114, 22, 2, 1},
+    {1, "g1k", 24, 129, 114, 18, 0, 1},
+    {1, "g2i", 169, 43, 34, 34, 9, 0},
+    {1, "g2n", 171, 115, 114, 22, 2, 0},
+    {1, "g2s", 171, 137, 114, 18, 0, 0},
+    {1, "g2j", 171, 67, 114, 34, 9, 1},
+    {1, "g2m", 171, 107, 114, 22, 2, 1},
+    {1, "g2k", 171, 129, 114, 18, 0, 1},
+    {1, "g3i", 316, 43, 34, 34, 9, 0},
+    {1, "g3n", 318, 115, 114, 22, 2, 0},
+    {1, "g3s", 318, 137, 114, 18, 0, 0},
+    {1, "g3j", 318, 67, 114, 34, 9, 1},
+    {1, "g3m", 318, 107, 114, 22, 2, 1},
+    {1, "g3k", 318, 129, 114, 18, 0, 1},
+    {1, "g4i", 22, 185, 34, 34, 9, 0},
+    {1, "g4n", 24, 257, 114, 22, 2, 0},
+    {1, "g4s", 24, 279, 114, 18, 0, 0},
+    {1, "g4j", 24, 209, 114, 34, 9, 1},
+    {1, "g4m", 24, 249, 114, 22, 2, 1},
+    {1, "g4k", 24, 271, 114, 18, 0, 1},
+    {1, "g5i", 169, 185, 34, 34, 9, 0},
+    {1, "g5n", 171, 257, 114, 22, 2, 0},
+    {1, "g5s", 171, 279, 114, 18, 0, 0},
+    {1, "g5j", 171, 209, 114, 34, 9, 1},
+    {1, "g5m", 171, 249, 114, 22, 2, 1},
+    {1, "g5k", 171, 271, 114, 18, 0, 1},
+    {1, "g6i", 316, 185, 34, 34, 9, 0},
+    {1, "g6n", 318, 257, 114, 22, 2, 0},
+    {1, "g6s", 318, 279, 114, 18, 0, 0},
+    {1, "g6j", 318, 209, 114, 34, 9, 1},
+    {1, "g6m", 318, 249, 114, 22, 2, 1},
+    {1, "g6k", 318, 271, 114, 18, 0, 1},
+};
 
 }  // namespace nspanel_custom

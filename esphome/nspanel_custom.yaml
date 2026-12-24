@@ -38,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.13.1"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.13.2"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -608,7 +608,7 @@ api:
             id(theme_name).publish_state(name);
             // Another background: open the page again, so that nothing of the old one stays
             const uint8_t page = nspanel_custom::state().display_page;
-            if (page == nspanel_custom::PAGE_BOOT || t.color[nspanel_custom::THEME_BG] == nspanel_custom::display_bg())
+            if (page == nspanel_custom::PAGE_BOOT || !nspanel_custom::background_changed())
               id(redraw).execute();
             else
               nspanel_custom::go_page(id(disp1), page);
@@ -2033,7 +2033,7 @@ display:
                 nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_WIFI);
             } else {
               // The display restarted on its own (or after a TFT upload): straight back to home
-              nspanel_custom::display_bg() = nspanel_custom::DEFAULT_THEME[nspanel_custom::THEME_BG];
+              nspanel_custom::display_restarted();
               nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
             }
         - script.execute: ask_config
@@ -2053,8 +2053,7 @@ display:
             auto &s = nspanel_custom::state();
             if (!nspanel_custom::page_opened(x)) return;
             // The theme changed while this page was on its way: open it again, in the right background
-            if (x != nspanel_custom::PAGE_BOOT &&
-                nspanel_custom::display_bg() != s.theme.color[nspanel_custom::THEME_BG]) {
+            if (x != nspanel_custom::PAGE_BOOT && nspanel_custom::background_changed()) {
               nspanel_custom::go_page(id(disp1), x);
               return;
             }
@@ -2462,6 +2461,10 @@ text_sensor:
           const std::string firmware = nspanel_custom::FIRMWARE_VERSION;
           if (x == firmware) nspanel_custom::boot_log(id(disp1), "nextion: TFT " + x);
           else nspanel_custom::boot_log(id(disp1), "nextion: TFT " + x + ", firmware " + firmware, 'W');
+          auto &s = nspanel_custom::state();
+          s.tft_current = x == firmware;  // only then background pictures
+          if (s.display_page != nspanel_custom::PAGE_BOOT && nspanel_custom::background_changed())
+            nspanel_custom::go_page(id(disp1), s.display_page);
 
 button:
   - platform: template

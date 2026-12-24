@@ -3,6 +3,7 @@ int sys0=0,sys1=0,sys2=0  // a touch: where it began (x, y), touched zone
 int tx=0,dx=0,dy=0,swipe=0,moved=0  // a touch: where the finger is, how far it moved, swipe or tap (gen_pages.py)
 int wheel=0  // touch message of a number that turns with the finger (the timer page)
 int bgc=2146  // background of a page as it opens; the firmware sets the theme's
+int wall=255  // background picture of the pages that show one; 255 for none
 dim=100
 recmod=0          // passive mode: ESPHome sends the commands
 baud=921600       // same speed as the uart in ESPHome

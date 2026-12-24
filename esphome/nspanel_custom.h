@@ -474,6 +474,7 @@ struct State {
   float own_temp{NAN};
   Settings settings;
   Theme theme;
+  bool tft_current{false};  // the TFT is of this firmware's version
   bool config_done{false};
   // Without Home Assistant (firmware ADR 0047)
   bool offline{true};             // no Home Assistant, or it has not sent the values again yet
@@ -674,6 +675,32 @@ inline uint16_t &display_bg() {
   return bg;
 }
 
+// The background picture of the display (`wall` in program.nx), -1 for none: as told, and as the theme's name asks for.
+inline int &display_wall() {
+  static int wall = -1;
+  return wall;
+}
+
+inline int theme_wall() {
+  if (!state().tft_current) return -1;  // an older TFT may lack the picture, and the texts would then be lost
+  for (size_t i = 0; i < sizeof(BACKGROUNDS) / sizeof(BACKGROUNDS[0]); i++)
+    if (state().theme.name == BACKGROUNDS[i]) return i;
+  return -1;
+}
+
+// The theme has another background than the display: the page must open again.
+inline bool background_changed() {
+  return display_bg() != state().theme.color[THEME_BG] || display_wall() != theme_wall();
+}
+
+// The text of the open page that stands on a background picture; nullptr when that page shows none.
+inline const WallText *wall_text(const char *name) {
+  if (display_wall() < 0 || !has_wallpaper(state().display_page)) return nullptr;
+  for (const auto &t : WALL_TEXTS)
+    if (t.page == state().display_page && strcmp(t.name, name) == 0) return &t;
+  return nullptr;
+}
+
 // ---- the commands that wait for the display ----
 // Drawing only adds commands here; pump() sends them from an interval, as many as the display has room for. So
 // drawing never blocks the main loop. The display keeps commands it has not carried out in a buffer of 1024 bytes and
@@ -753,6 +780,10 @@ inline void clear_cache(int page = -1) {
     sent().value[n + ".bco2"] = c.default_bco2;
     sent().value[n + ".pco2"] = c.default_pco2;
     sent().value[n + ".vis"] = 1;
+    if (display_wall() >= 0 && has_wallpaper(page)) {  // hidden: nothing stands there yet
+      sent().text.erase(n);
+      sent().value[n + ".bco"] = display_bg();
+    }
   }
   char key[24];
   snprintf(key, sizeof(key), "page%d.bco", page);
@@ -796,16 +827,49 @@ inline std::string shortened(const std::string &value, size_t max) {
   return value;
 }
 
+// Draws a text of a page with a background picture: on that picture, or on the colour of its tile.
+inline void draw_wall_text(Nextion *d, const WallText &t) {
+  const auto on_wall = [](const WallText &x) { return sent().value[std::string(x.name) + ".bco"] == display_bg(); };
+  const std::string name(t.name);
+  const bool wall = on_wall(t);
+  char command[96];
+  snprintf(command, sizeof(command), "xstr %u,%u,%u,%u,%u,%u,%u,%u,1,%d,\"", t.x, t.y, t.w, t.h, t.font,
+           (unsigned) sent().value[name + ".pco"], wall ? (unsigned) display_wall() : (unsigned) sent().value[name + ".bco"],
+           t.xcen, wall ? 0 : 1);
+  send(d, command + escaped(sent().text[name]) + "\"");
+  if (!wall) return;
+  // It also painted the picture over the edge of what stands in front of it
+  for (const WallText *o = &t + 1; o < std::end(WALL_TEXTS) && o->page == t.page; o++) {
+    if (o->x >= t.x + t.w || t.x >= o->x + o->w || o->y >= t.y + t.h || t.y >= o->y + o->h || !on_wall(*o)) continue;
+    const auto it = sent().text.find(o->name);
+    if (it != sent().text.end() && !it->second.empty()) return draw_wall_text(d, *o);
+  }
+}
+
+// Its colour changed; without a text there is nothing to draw.
+inline bool recolor_wall_text(Nextion *d, const char *name) {
+  const WallText *t = wall_text(name);
+  if (t == nullptr) return false;
+  const auto it = sent().text.find(name);
+  if (it != sent().text.end() && !it->second.empty()) draw_wall_text(d, *t);
+  return true;
+}
+
 inline void text(Nextion *d, const char *name, const std::string &value) {
   auto &m = sent().text;
   auto it = m.find(name);
   if (it != m.end() && it->second == value) return;
+  const bool nothing = it == m.end() && value.empty();
   m[name] = value;
+  if (const WallText *t = wall_text(name)) {
+    if (!nothing) draw_wall_text(d, *t);
+    return;
+  }
   send(d, std::string(name) + ".txt=\"" + escaped(value) + "\"");
 }
 
 inline void font_color(Nextion *d, const char *name, uint16_t c) {
-  if (!changed_value(std::string(name) + ".pco", c)) return;
+  if (!changed_value(std::string(name) + ".pco", c) || recolor_wall_text(d, name)) return;
   draw(d, "%s.pco=%u", name, c);
 }
 
@@ -815,7 +879,7 @@ inline void pressed_font_color(Nextion *d, const char *name, uint16_t c) {
 }
 
 inline void bg_color(Nextion *d, const char *name, uint16_t c) {
-  if (!changed_value(std::string(name) + ".bco", c)) return;
+  if (!changed_value(std::string(name) + ".bco", c) || recolor_wall_text(d, name)) return;
   draw(d, "%s.bco=%u", name, c);
 }
 
@@ -868,14 +932,26 @@ inline void go_page(Nextion *d, uint8_t page) {
   outbox().page_ms = esphome::millis();
   const uint16_t bg = state().theme.color[THEME_BG];
   if (display_bg() != bg && d->send_command_printf("bgc=%u", bg)) display_bg() = bg;
+  const int wall = theme_wall();
+  if (display_wall() != wall && d->send_command_printf("wall=%d", wall < 0 ? 255 : wall)) display_wall() = wall;
   d->goto_page(PAGE_NAMES[page]);
+}
+
+// The display is back at what program.nx sets.
+inline void display_restarted() {
+  display_bg() = DEFAULT_THEME[THEME_BG];
+  display_wall() = -1;
 }
 
 // The display reports a page. False: an older one, reported while the next was already on its way; it is gone by now.
 // The boot page always counts: the display restarted.
 inline bool page_opened(uint8_t page) {
   if (outbox().page_opening && page != outbox().page && page != PAGE_BOOT) return false;
-  if (page == PAGE_BOOT) display_bg() = DEFAULT_THEME[THEME_BG];
+  if (page == PAGE_BOOT) display_restarted();
+  if (outbox().page_opening)
+    ESP_LOGD("nspanel", "Page %s drawn in %u ms%s%s", PAGE_NAMES[page], (unsigned) (esphome::millis() - outbox().page_ms),
+             display_wall() >= 0 && has_wallpaper(page) ? ", background " : "",
+             display_wall() >= 0 && has_wallpaper(page) ? BACKGROUNDS[display_wall()] : "");
   clear_cache(page);  // the display redrew the page from its defaults
   state().display_page = page;
   if (page != PAGE_CLOCK && page != PAGE_NOTIFY && page != PAGE_COUNTDOWN && page != PAGE_BOOT) state().last_page = page;
@@ -926,13 +1002,19 @@ inline bool draw_box(Nextion *d, const char *key, int x, int y, int w, int h, in
   return true;
 }
 
+// Back to the page's background.
+inline void wipe(Nextion *d, int x, int y, int w, int h) {
+  if (display_wall() >= 0 && has_wallpaper(state().display_page)) draw(d, "picq %d,%d,%d,%d,%d", x, y, w, h, display_wall());
+  else draw(d, "fill %d,%d,%d,%d,%u", x, y, w, h, theme_color(THEME_BG));
+}
+
 // Takes a tile away; nothing to do when the page just opened.
 inline void hide_box(Nextion *d, const char *key, int x, int y, int w, int h) {
   const uint16_t bg = theme_color(THEME_BG);
   auto &m = sent().value;
   const std::string k = std::string(key) + ".box";
   const bool clean = m.find(k) == m.end() && bg == display_bg();
-  if (changed_value(k, (uint32_t) bg << 16 | bg) && !clean) draw(d, "fill %d,%d,%d,%d,%u", x, y, w, h, bg);
+  if (changed_value(k, (uint32_t) bg << 16 | bg) && !clean) wipe(d, x, y, w, h);
 }
 
 inline void text_on(Nextion *d, const char *name, const std::string &value, uint16_t color, uint16_t bg, bool redrawn) {
@@ -1269,9 +1351,11 @@ inline void draw_dots(Nextion *d) {
   const uint16_t bg = theme_color(THEME_BG), off = mix(bg, theme_color(THEME_MUTED), 40);
   const int left = CENTER - WIDTH / 2;
   const int room = s.display_page == PAGE_HOME ? 416 - 32 * chips_used() - left : WIDTH + 2;
-  if (room > 0) draw(d, "fill %d,%d,%d,%d,%u", left, 4, std::min(WIDTH + 2, room), 22, bg);
+  if (room > 0) wipe(d, left, 4, std::min(WIDTH + 2, room), 22);
   if (total > MAX_DOTS) {
-    draw(d, "xstr %d,%d,%d,%d,0,%u,%u,1,1,1,\"%d/%d\"", CENTER - 24, 6, 48, 18, theme_color(THEME_MUTED), bg, shown + 1, total);
+    const bool wall = display_wall() >= 0 && has_wallpaper(s.display_page);
+    draw(d, "xstr %d,%d,%d,%d,0,%u,%u,1,1,%d,\"%d/%d\"", CENTER - 24, 6, 48, 18, theme_color(THEME_MUTED),
+         wall ? (unsigned) display_wall() : (unsigned) bg, wall ? 0 : 1, shown + 1, total);
     return;
   }
   for (int i = 0; i < total; i++)
@@ -1281,8 +1365,8 @@ inline void draw_dots(Nextion *d) {
 inline void draw_wifi(Nextion *d) {
   auto &s = state();
   if (!has_top_bar(s.display_page)) return;
-  text(d, "i_wifi", s.offline ? ICON_WIFI_OFF : ICON_WIFI);
   font_color(d, "i_wifi", theme_color(s.offline ? THEME_ACCENT : THEME_MUTED));
+  text(d, "i_wifi", s.offline ? ICON_WIFI_OFF : ICON_WIFI);
 }
 
 inline void draw_top(Nextion *d, const std::string &page_title) {
@@ -1290,8 +1374,8 @@ inline void draw_top(Nextion *d, const std::string &page_title) {
   const auto &m = sent().text;
   const auto it = m.find("t_top");
   if (it == m.end() || it->second != title) sent().value.erase("dots.box");  // a long title reaches under them
-  text(d, "t_top", title);
   font_color(d, "t_top", theme_color(state().hint ? THEME_ACCENT : THEME_MUTED));
+  text(d, "t_top", title);
   draw_wifi(d);
   draw_dots(d);
 }
@@ -1339,15 +1423,15 @@ inline void draw_chips(Nextion *d) {
   for (const auto &c : state().chips) {
     if (c.icon.empty()) continue;
     snprintf(name, sizeof(name), "c%d", n++);
-    text(d, name, c.icon);
     font_color(d, name, value_color(c.color));
+    text(d, name, c.icon);
   }
   for (; n <= CHIPS; n++) {
     snprintf(name, sizeof(name), "c%d", n);
     auto &old = sent().text[name];
     if (old.empty()) continue;
     // Painted over, not emptied: the display paints a changed text later, and then over the dots
-    draw(d, "fill %d,0,32,32,%u", 384 - (n - 1) * 32, theme_color(THEME_BG));
+    wipe(d, 384 - (n - 1) * 32, 0, 32, 32);
     old.clear();
   }
   if (changed_value("chips", chips_used())) sent().value.erase("dots.box");  // they may have stood over the dots
@@ -1362,8 +1446,15 @@ inline void draw_bars(Nextion *d) {
   bool on[2];
   // Without Home Assistant: the relay when the button switches it, unless the bar is hidden; else nothing is known
   for (int i = 0; i < 2; i++) on[i] = s.offline ? s.bar[i] >= 0 && local[i] && s.relay[i] : s.bar[i] > 0;
-  bg_color(d, "t_hwl", theme_color(on[0] ? THEME_ACCENT : THEME_BG));
-  bg_color(d, "t_hwr", theme_color(on[1] ? THEME_ACCENT : THEME_BG));
+  for (int i = 0; i < 2; i++) {
+    const char *name = i == 0 ? "t_hwl" : "t_hwr";
+    const uint16_t color = theme_color(on[i] ? THEME_ACCENT : THEME_BG);
+    const WallText *t = wall_text(name);
+    if (t == nullptr) bg_color(d, name, color);
+    else if (!changed_value(std::string(name) + ".bco", color)) continue;
+    else if (on[i]) draw(d, "fill %u,%u,%u,%u,%u", t->x, t->y, t->w, t->h, color);
+    else wipe(d, t->x, t->y, t->w, t->h);
+  }
 }
 
 inline std::string mmss(uint32_t seconds) {
@@ -1396,14 +1487,16 @@ inline void draw_status(Nextion *d) {
 inline void draw_home(Nextion *d, esphome::ESPTime now) {
   auto &s = state();
   apply_theme(d, PAGE_HOME);
+  if (!now.is_valid()) text(d, "t_time", "00:00");  // as compiled into the display
   draw_clock(d, now);
-  text(d, "t_temp_out", s.temp_out);
-  text(d, "t_status", status_text());
-  text(d, "i_weather", s.weather_icon);
+  // Colours first: on a background picture every change draws the text
   font_color(d, "i_weather", value_color(theme_color(THEME_ACCENT)));
   font_color(d, "t_temp_out", value_color(theme_color(THEME_TEXT)));
   font_color(d, "t_date", secondary_color());
   font_color(d, "t_status", secondary_color());
+  text(d, "t_temp_out", s.temp_out);
+  text(d, "t_status", status_text());
+  text(d, "i_weather", s.weather_icon);
   draw_home_tiles(d);
   draw_top(d, s.room);
   draw_chips(d);
@@ -1429,6 +1522,7 @@ inline void draw_grid(Nextion *d) {
   auto &s = state();
   if (s.grid_shown > s.grid_count) s.grid_shown = 1;
   apply_theme(d, PAGE_GRID);
+  text(d, "i_close", ICON_CLOSE);  // hidden with a background picture
   static const Slot EMPTY;
   for (int n = 1; n <= TILES; n++) {
     const auto *slot = slot_at(s.grid_shown, s.grid_part * TILES + n);

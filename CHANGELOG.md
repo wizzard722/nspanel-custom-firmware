@@ -3,6 +3,15 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.2
+
+Not released yet. Ran on a simulated display, not on a real panel. Holds 0.13.1 below, and:
+
+- Five background pictures behind home and the button pages (ADR 0048): canal houses in the evening, polder at sunset,
+  horizon, dunes (light, for the white panel) and contour lines. Each is a theme with its own colours. A plain background
+  stays the default. Needs an integration that offers these themes.
+- The log at level DEBUG says how long the display took to draw a page.
+
 ## 0.13.1
 
 Not released yet. Ran on a simulated display, not on a real panel. Holds 0.12.2 to 0.12.5 and 0.13.0 below, and:

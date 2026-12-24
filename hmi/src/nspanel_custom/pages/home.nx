@@ -29,6 +29,39 @@ on home.load:
   v5t.bco=bgc
   t_hwl.bco=bgc
   t_hwr.bco=bgc
+  if(wall<5)
+  {
+    p_wall.pic=wall
+    vis t_top,0
+    vis i_wifi,0
+    vis c1,0
+    vis c2,0
+    vis c3,0
+    vis c4,0
+    vis c5,0
+    vis c6,0
+    vis c7,0
+    vis t_time,0
+    vis t_date,0
+    vis i_weather,0
+    vis t_temp_out,0
+    vis t_status,0
+    vis v1l,0
+    vis v1t,0
+    vis v2l,0
+    vis v2t,0
+    vis v3l,0
+    vis v3t,0
+    vis v4l,0
+    vis v4t,0
+    vis v5l,0
+    vis v5t,0
+    vis t_hwl,0
+    vis t_hwr,0
+  }else
+  {
+    vis p_wall,0
+  }
 on home.loadend:
   sendme
 on m_bg.down:
@@ -101,12 +134,12 @@ on m_clock.down:
   tx=tch0
   moved=0
   tm_touch.en=1
-  printh 65 00 1f 01 ff ff ff
+  printh 65 00 20 01 ff ff ff
 on m_clock.up:
   tm_touch.en=0
   if(moved==0)
   {
-    printh 65 00 1f 00 ff ff ff
+    printh 65 00 20 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 00 00 00 ff ff ff
@@ -117,12 +150,12 @@ on m_weather.down:
   tx=tch0
   moved=0
   tm_touch.en=1
-  printh 65 00 20 01 ff ff ff
+  printh 65 00 21 01 ff ff ff
 on m_weather.up:
   tm_touch.en=0
   if(moved==0)
   {
-    printh 65 00 20 00 ff ff ff
+    printh 65 00 21 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 00 00 00 ff ff ff
@@ -133,12 +166,12 @@ on m_v1.down:
   tx=tch0
   moved=0
   tm_touch.en=1
-  printh 65 00 21 01 ff ff ff
+  printh 65 00 22 01 ff ff ff
 on m_v1.up:
   tm_touch.en=0
   if(moved==0)
   {
-    printh 65 00 21 00 ff ff ff
+    printh 65 00 22 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 00 00 00 ff ff ff
@@ -149,12 +182,12 @@ on m_v2.down:
   tx=tch0
   moved=0
   tm_touch.en=1
-  printh 65 00 22 01 ff ff ff
+  printh 65 00 23 01 ff ff ff
 on m_v2.up:
   tm_touch.en=0
   if(moved==0)
   {
-    printh 65 00 22 00 ff ff ff
+    printh 65 00 23 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 00 00 00 ff ff ff
@@ -165,12 +198,12 @@ on m_v3.down:
   tx=tch0
   moved=0
   tm_touch.en=1
-  printh 65 00 23 01 ff ff ff
+  printh 65 00 24 01 ff ff ff
 on m_v3.up:
   tm_touch.en=0
   if(moved==0)
   {
-    printh 65 00 23 00 ff ff ff
+    printh 65 00 24 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 00 00 00 ff ff ff
@@ -181,12 +214,12 @@ on m_v4.down:
   tx=tch0
   moved=0
   tm_touch.en=1
-  printh 65 00 24 01 ff ff ff
+  printh 65 00 25 01 ff ff ff
 on m_v4.up:
   tm_touch.en=0
   if(moved==0)
   {
-    printh 65 00 24 00 ff ff ff
+    printh 65 00 25 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 00 00 00 ff ff ff
@@ -197,12 +230,12 @@ on m_v5.down:
   tx=tch0
   moved=0
   tm_touch.en=1
-  printh 65 00 25 01 ff ff ff
+  printh 65 00 26 01 ff ff ff
 on m_v5.up:
   tm_touch.en=0
   if(moved==0)
   {
-    printh 65 00 25 00 ff ff ff
+    printh 65 00 26 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 00 00 00 ff ff ff

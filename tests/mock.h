@@ -13,6 +13,7 @@
 #define ESP_LOGE(...)
 #define ESP_LOGW(...)
 #define ESP_LOGI(...)
+#define ESP_LOGD(...)
 #define ESP_OK 0
 #define HTTP_METHOD_HEAD 0
 typedef int esp_err_t;

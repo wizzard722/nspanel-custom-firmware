@@ -28,7 +28,13 @@ pages = [
     "wakeup_opt",
     "settings",
 ]
-pictures = []
+pictures = [
+    "canal-houses",
+    "polder",
+    "horizon",
+    "dunes",
+    "contours",
+]
 fonts = [
     "Inter16",
     "Inter19",

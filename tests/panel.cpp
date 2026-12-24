@@ -70,6 +70,79 @@ static void light_theme() {
   open(state().display_page);  // as the action `theme`
 }
 
+static void named_theme(const char *name, const uint16_t (&c)[7]) {
+  state().theme.name = name;
+  std::copy(c, c + 7, state().theme.color);
+  if (background_changed()) open(state().display_page);  // as the action `theme`
+  else draw_page();
+}
+
+// The background pictures (ADR 0048): a change drawn over the picture must equal a page drawn anew.
+static void test_backgrounds() {
+  auto &s = state();
+  const State old_state = s;
+  const uint16_t dark[7] = {rgb(16, 25, 54), rgb(27, 37, 71), rgb(51, 64, 110), rgb(242, 244, 251), rgb(163, 174, 208),
+                            rgb(255, 178, 62), rgb(58, 49, 70)};
+  const uint16_t light[7] = {rgb(242, 239, 231), rgb(251, 248, 241), rgb(201, 180, 140), rgb(42, 42, 36), rgb(95, 97, 87),
+                             rgb(163, 78, 23), rgb(246, 223, 192)};
+  for (auto &c : s.chips) c.icon.clear();
+  s.grid_shown = 1;
+  s.grid_part = 0;
+  s.display_page = PAGE_HOME;
+  s.tft_current = false;
+  named_theme("polder", dark);
+  assert(display_wall() == -1);  // a TFT without the pictures
+  s.tft_current = true;
+  assert(background_changed());
+  for (const char *background : BACKGROUNDS) {
+    const std::string name(background);
+    if (name == "dunes") named_theme(background, light);
+    else named_theme(background, dark);
+    assert(name == BACKGROUNDS[display_wall()] && !background_changed());
+    picture((name + "_home").c_str());
+    open(PAGE_HOME);
+    picture((name + "_lights").c_str());
+    open(PAGE_GRID);
+  }
+  // Everything that can change on home
+  picture("wall_home");
+  s.chips[0].icon = s.chips[1].icon = ICON_WIFI;
+  s.bar[0] = s.bar[1] = 1;
+  open(PAGE_HOME);
+  s.chips[1].icon.clear();
+  s.bar[0] = 0;
+  s.values[1].value.clear();
+  s.values[0].value = "61%";
+  s.temp_out = "";
+  s.room = "A room with a very long name";
+  s.status = "Rain";
+  auto later = now;
+  later.minute = 49;
+  draw_home(d, later);
+  s.weather_icon = ICON_PLAY;
+  draw_home(d, now);
+  picture("wall_home_fresh");
+  open(PAGE_HOME);
+  // ... and on the button pages: a state, a tile that goes, one that becomes centred
+  picture("wall_lights");
+  open(PAGE_GRID);
+  s.grid[0][0].state = 0;
+  s.grid[0][1] = Slot();
+  s.grid[0][2].centered = true;
+  draw_page();
+  picture("wall_lights_fresh");
+  open(PAGE_GRID);
+  // Back to a plain background while the page is open
+  picture("wall_none");
+  named_theme("graphite", DEFAULT_THEME);
+  assert(display_wall() == -1);
+  picture("wall_none_fresh");
+  open(PAGE_GRID);
+  picture("wall_end");
+  s = old_state;
+  open(PAGE_HOME);
+}
+
 // A display that is slower than the UART: its buffer must never overflow, and lost answers must not stop the drawing.
 static void test_pump() {
   static size_t received = 0;
@@ -519,6 +592,8 @@ int main() {
   open(PAGE_THERMOSTAT);
   picture("media_light");
   open(PAGE_MEDIA);
+
+  test_backgrounds();
 
   // Asleep: nothing is sent, and the page is drawn again when ESPHome knows that the display is awake
   picture("asleep");

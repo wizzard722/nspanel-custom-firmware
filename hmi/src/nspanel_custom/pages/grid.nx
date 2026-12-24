@@ -42,6 +42,52 @@ on grid.load:
   g6j.bco=bgc
   g6m.bco=bgc
   g6k.bco=bgc
+  if(wall<5)
+  {
+    p_wall.pic=wall
+    vis t_top,0
+    vis i_wifi,0
+    vis i_close,0
+    vis g1i,0
+    vis g1n,0
+    vis g1s,0
+    vis g1j,0
+    vis g1m,0
+    vis g1k,0
+    vis g2i,0
+    vis g2n,0
+    vis g2s,0
+    vis g2j,0
+    vis g2m,0
+    vis g2k,0
+    vis g3i,0
+    vis g3n,0
+    vis g3s,0
+    vis g3j,0
+    vis g3m,0
+    vis g3k,0
+    vis g4i,0
+    vis g4n,0
+    vis g4s,0
+    vis g4j,0
+    vis g4m,0
+    vis g4k,0
+    vis g5i,0
+    vis g5n,0
+    vis g5s,0
+    vis g5j,0
+    vis g5m,0
+    vis g5k,0
+    vis g6i,0
+    vis g6n,0
+    vis g6s,0
+    vis g6j,0
+    vis g6m,0
+    vis g6k,0
+  }else
+  {
+    vis p_wall,0
+  }
 on grid.loadend:
   sendme
 on m_bg.down:
@@ -114,12 +160,12 @@ on m_g1.down:
   tx=tch0
   moved=0
   tm_touch.en=1
-  printh 65 01 2c 01 ff ff ff
+  printh 65 01 2d 01 ff ff ff
 on m_g1.up:
   tm_touch.en=0
   if(moved==0)
   {
-    printh 65 01 2c 00 ff ff ff
+    printh 65 01 2d 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 01 00 00 ff ff ff
@@ -130,12 +176,12 @@ on m_g2.down:
   tx=tch0
   moved=0
   tm_touch.en=1
-  printh 65 01 2d 01 ff ff ff
+  printh 65 01 2e 01 ff ff ff
 on m_g2.up:
   tm_touch.en=0
   if(moved==0)
   {
-    printh 65 01 2d 00 ff ff ff
+    printh 65 01 2e 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 01 00 00 ff ff ff
@@ -146,12 +192,12 @@ on m_g3.down:
   tx=tch0
   moved=0
   tm_touch.en=1
-  printh 65 01 2e 01 ff ff ff
+  printh 65 01 2f 01 ff ff ff
 on m_g3.up:
   tm_touch.en=0
   if(moved==0)
   {
-    printh 65 01 2e 00 ff ff ff
+    printh 65 01 2f 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 01 00 00 ff ff ff
@@ -162,12 +208,12 @@ on m_g4.down:
   tx=tch0
   moved=0
   tm_touch.en=1
-  printh 65 01 2f 01 ff ff ff
+  printh 65 01 30 01 ff ff ff
 on m_g4.up:
   tm_touch.en=0
   if(moved==0)
   {
-    printh 65 01 2f 00 ff ff ff
+    printh 65 01 30 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 01 00 00 ff ff ff
@@ -178,12 +224,12 @@ on m_g5.down:
   tx=tch0
   moved=0
   tm_touch.en=1
-  printh 65 01 30 01 ff ff ff
+  printh 65 01 31 01 ff ff ff
 on m_g5.up:
   tm_touch.en=0
   if(moved==0)
   {
-    printh 65 01 30 00 ff ff ff
+    printh 65 01 31 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 01 00 00 ff ff ff
@@ -194,12 +240,12 @@ on m_g6.down:
   tx=tch0
   moved=0
   tm_touch.en=1
-  printh 65 01 31 01 ff ff ff
+  printh 65 01 32 01 ff ff ff
 on m_g6.up:
   tm_touch.en=0
   if(moved==0)
   {
-    printh 65 01 31 00 ff ff ff
+    printh 65 01 32 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 01 00 00 ff ff ff
