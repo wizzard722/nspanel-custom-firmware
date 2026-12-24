@@ -20,10 +20,71 @@ static const uint8_t PAGE_ALARM = 12;
 static const uint8_t PAGE_COUNTDOWN = 13;
 static const uint8_t PAGE_THERMOSTAT = 14;
 static const uint8_t PAGE_DIAG = 15;
+static const uint8_t PAGE_MEDIA = 16;
+static const uint8_t PAGE_STOPWATCH = 17;
+static const uint8_t PAGE_WAKEUPS = 18;
+static const uint8_t PAGE_WAKEUP = 19;
+static const uint8_t PAGE_WAKEUP_OPT = 20;
+static const uint8_t PAGE_SETTINGS = 21;
+static const uint8_t PAGE_COVER = 22;
+static const uint8_t PAGE_ALARM_CODE = 23;
+
+// Shapes the firmware draws under the components (x, y).
+struct Point { uint16_t x, y; };
+static const uint8_t HOME_TILES = 5;
+static const uint16_t HOME_TILE_W = 134, HOME_TILE_H = 59;
+static const Point HOME_TILE_AT[] = {{14, 246}, {156, 246}, {298, 246}, {14, 179}, {156, 179}};
+static const Point QR_AT = {298, 179};
+static const int QR_LABEL_W = 90;
+static const int ELLIPSIS_W = 16;  // in Inter20
+static const uint8_t INTER20_WIDTH[] = {4, 5, 9, 11, 11, 17, 11, 5, 6, 6, 9, 11, 5, 8, 5, 6, 11, 7, 10, 11, 11, 10, 11, 10, 11, 11, 5, 5, 11, 11, 11, 9, 17, 12, 11, 12, 12, 10, 10, 12, 12, 5, 10, 12, 9, 15, 13, 13, 11, 13, 11, 11, 11, 12, 12, 17, 12, 12, 11, 6, 6, 6, 8, 8, 6, 9, 10, 10, 10, 10, 6, 10, 10, 4, 4, 9, 4, 15, 10, 10, 10, 10, 7, 9, 6, 10, 10, 14, 9, 10, 9, 8, 6, 8, 11, 1, 11, 11, 11, 11, 11, 1, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 4, 5, 10, 10, 12, 9, 5, 9, 10, 15, 8, 10, 11, 1, 11, 7, 8, 11, 7, 8, 6, 10, 10, 5, 5, 5, 8, 10, 14, 14, 15, 9, 12, 12, 12, 12, 12, 12, 17, 12, 10, 10, 10, 10, 5, 5, 5, 5, 12, 13, 13, 13, 13, 13, 13, 11, 13, 12, 12, 12, 12, 12, 11, 11, 9, 9, 9, 9, 9, 9, 15, 10, 10, 10, 10, 10, 4, 4, 4, 4, 10, 10, 10, 10, 10, 10, 10, 11, 10, 10, 10, 10, 10, 10, 10, 10, 12, 9, 12, 9, 12, 9, 12, 10, 12, 10, 12, 10, 12, 10, 12, 12, 12, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 12, 10, 12, 10, 12, 10, 12, 10, 12, 10, 13, 10, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 14, 9, 10, 4, 12, 9, 9, 9, 4, 9, 4, 9, 6, 9, 7, 10, 4, 13, 10, 13, 10, 13, 10, 4, 13, 10, 13, 10, 13, 10, 13, 10, 17, 16, 11, 7, 11, 7, 11, 7, 11, 9, 11, 9, 11, 9, 11, 9, 11, 6, 11, 7, 11, 6, 12, 10, 12, 10, 12, 10, 12, 10, 12, 10, 12, 10, 17, 14, 12, 10, 12, 11, 9, 11, 9, 11, 9, 6};  // from U+0020
+static const uint8_t TILES = 6;
+static const uint16_t TILE_W = 138, TILE_H = 131;
+static const Point TILE_AT[] = {{12, 33}, {159, 33}, {306, 33}, {12, 175}, {159, 175}, {306, 175}};
+static const uint8_t CLIMATE_ROWS = 3;
+
+// Touches that are no component: swipes, and zones of the mode buttons and the volume bar.
+static const uint8_t SWIPE_LEFT = 250, SWIPE_RIGHT = 251;
+static const uint8_t WHEEL_HOUR = 212, WHEEL_MINUTE = 214, WHEEL_SECOND = 216;
+static const uint8_t DIM_ZONE = 200;
+static const uint8_t SWIPE_DOWN = 252, SWIPE_UP = 253;
+static const uint8_t SETTING_ZONE = 180, SETTING_CELLS = 8;
+static const uint8_t MODE_ZONE = 200, MODE_ZONES = 12;
+static const uint8_t VOLUME_ZONE = 220, VOLUME_ZONES = 21;
+static const uint8_t COVER_ZONE = 200, COVER_ZONES = 21;
+static const int COVER_X = 22, COVER_Y = 48, COVER_W = 200, COVER_H = 240;
+
 static const uint8_t ALARM_MODES = 4;
 static const uint8_t DIAG_ROWS = 14;
+static const uint8_t WAKEUP_ROWS = 3;
+static const uint8_t WAKEUP_OPTIONS = 6;
 static const char *const ICON_PLAY = "\ue409";
 static const char *const ICON_PAUSE = "\ue3e3";
+static const char *const ICON_CLOSE = "\ue155";
+static const char *const ICON_CHECK = "\ue12b";
+static const char *const ICON_BACKSPACE = "\ue06d";
+static const char *const ICON_SHIELD = "\ue498";
+static const char *const ICON_SHIELD_OFF = "\ue99d";
+static const char *const ICON_LOCK = "\ue33d";
+static const char *const ICON_HOME = "\ue2db";
+static const char *const ICON_NIGHT = "\ue593";
+static const char *const ICON_AIRPLANE = "\ue01c";
+static const char *const ICON_PREV = "\ue140";
+static const char *const ICON_MINUS = "\ue373";
+static const char *const ICON_PLUS = "\ue414";
+static const char *const ICON_WIFI = "\ue5a8";
+static const char *const ICON_WIFI_OFF = "\ue5a9";
+static const char *const ICON_MUSIC = "\ue759";
+static const char *const ICON_VOLUME = "\ue57d";
+static const char *const ICON_QRCODE = "\ue431";
+static const char *const ICON_BLUETOOTH = "\ue0ae";
+static const char *const ICON_UP = "\ue05c";
+static const char *const ICON_DOWN = "\ue044";
+static const char *const ICON_APART = "\ue84d";
+static const char *const ICON_TOGETHER = "\ue84b";
+static const char *const ICON_STOP = "\ue4da";
+static const char *const ICON_SKIP_PREV = "\ue4ad";
+static const char *const ICON_SKIP_NEXT = "\ue4ac";
 static const uint8_t UTILITY_GROUPS = 8;
 static const uint16_t GRAPH_POINTS = 288;
 static const uint8_t GRAPH_H = 200;
@@ -39,119 +100,116 @@ static const uint8_t BOOT_CARDS = 9;
 static const uint8_t HOME_SLOTS = 7;
 static const uint8_t GRID_SLOTS = 8;
 static const uint8_t HOME_VALUES = 4;
-static const uint8_t CHIPS = 7;
+static const uint8_t CHIPS = 7, CHIP_PLACES = 8;
 
 // Component IDs that report touches.
-static const uint8_t HOME_MORE = 37;
-static const uint8_t GRID_HOME = 19;
-static const uint8_t GRID_PREV = 20;
-static const uint8_t GRID_NEXT = 21;
+// The top bar: the same on every page that has it.
+static const uint8_t TOP_HOME = 247, TOP_PREV = 248, TOP_NEXT = 249, TOP_CLOSE = 245;
 static const uint8_t NOTIFY_OK = 4;
 static const uint8_t NOTIFY_ACTION = 3;
-static const uint8_t HOME_WEATHER = 11;
-static const uint8_t ENT_HOME = 27;
-static const uint8_t ENT_PREV = 28;
-static const uint8_t ENT_NEXT = 29;
-static const uint8_t WEATHER_HOME = 27;
+static const uint8_t HOME_WEATHER = 37;
+static const uint8_t HOME_BUTTON_LEFT = 43, HOME_BUTTON_RIGHT = 44;
 static const uint8_t CLOCK_TOUCH = 1;
-static const uint8_t DETAILS_BACK = 17;
-static const uint8_t QR_HOME = 4;
-static const uint8_t QR_PREV = 5;
-static const uint8_t QR_NEXT = 6;
-static const uint8_t UTIL_HOME = 42;
-static const uint8_t UTIL_PREV = 43;
-static const uint8_t UTIL_NEXT = 44;
+static const uint8_t DETAILS_BACK = 21;
 static const uint8_t GRAPH_WAVE = 3;
-static const uint8_t GRAPH_BACK = 13;
-static const uint8_t HOME_CLOCK = 9;
-static const uint8_t TIMER_MINUS1 = 4;
-static const uint8_t TIMER_PLUS1 = 5;
-static const uint8_t TIMER_PLUS5 = 6;
-static const uint8_t TIMER_PLUS10 = 7;
-static const uint8_t TIMER_START = 8;
-static const uint8_t TIMER_RESET = 9;
-static const uint8_t TIMER_HOME = 10;
-static const uint8_t TIMER_PREV = 11;
-static const uint8_t TIMER_NEXT = 12;
-static const uint8_t ALARM_KEY_1 = 4;
-static const uint8_t ALARM_KEY_2 = 5;
-static const uint8_t ALARM_KEY_3 = 6;
-static const uint8_t ALARM_KEY_4 = 7;
-static const uint8_t ALARM_KEY_5 = 8;
-static const uint8_t ALARM_KEY_6 = 9;
-static const uint8_t ALARM_KEY_7 = 10;
-static const uint8_t ALARM_KEY_8 = 11;
-static const uint8_t ALARM_KEY_9 = 12;
-static const uint8_t ALARM_KEY_DEL = 13;
-static const uint8_t ALARM_KEY_0 = 14;
-static const uint8_t ALARM_KEY_OK = 15;
-static const uint8_t ALARM_MODE1 = 16;
-static const uint8_t ALARM_MODE2 = 17;
-static const uint8_t ALARM_MODE3 = 18;
-static const uint8_t ALARM_MODE4 = 19;
-static const uint8_t ALARM_HOME = 20;
+static const uint8_t GRAPH_BACK = 14;
+static const uint8_t HOME_CLOCK = 36;
+static const uint8_t TIMER_START = 28;
+static const uint8_t TIMER_RESET = 29;
+static const uint8_t STOPWATCH_START = 11;
+static const uint8_t STOPWATCH_RESET = 12;
+static const uint8_t WAKEUP_ROW1 = 20;
+static const uint8_t WAKEUP_ON1 = 21;
+static const uint8_t WAKEUP_ROW2 = 22;
+static const uint8_t WAKEUP_ON2 = 23;
+static const uint8_t WAKEUP_ROW3 = 24;
+static const uint8_t WAKEUP_ON3 = 25;
+static const uint8_t WAKEUP_NEW = 26;
+static const uint8_t WAKEUP_ENABLED = 15;
+static const uint8_t WAKEUP_ONCE = 16;
+static const uint8_t WAKEUP_DAY0 = 17;
+static const uint8_t WAKEUP_DAY1 = 18;
+static const uint8_t WAKEUP_DAY2 = 19;
+static const uint8_t WAKEUP_DAY3 = 20;
+static const uint8_t WAKEUP_DAY4 = 21;
+static const uint8_t WAKEUP_DAY5 = 22;
+static const uint8_t WAKEUP_DAY6 = 23;
+static const uint8_t WAKEUP_LIGHT = 24;
+static const uint8_t WAKEUP_MUSIC = 25;
+static const uint8_t WAKEUP_COVERS = 26;
+static const uint8_t WAKEUP_CANCEL = 27;
+static const uint8_t WAKEUP_SAVE = 28;
+static const uint8_t WAKEUP_OPTION1 = 20;
+static const uint8_t WAKEUP_OPTION2 = 21;
+static const uint8_t WAKEUP_OPTION3 = 22;
+static const uint8_t WAKEUP_OPTION4 = 23;
+static const uint8_t WAKEUP_OPTION5 = 24;
+static const uint8_t WAKEUP_OPTION6 = 25;
+static const uint8_t WAKEUP_BACK = 26;
+static const uint8_t ALARM_KEY_1 = 24;
+static const uint8_t ALARM_KEY_2 = 25;
+static const uint8_t ALARM_KEY_3 = 26;
+static const uint8_t ALARM_KEY_4 = 27;
+static const uint8_t ALARM_KEY_5 = 28;
+static const uint8_t ALARM_KEY_6 = 29;
+static const uint8_t ALARM_KEY_7 = 30;
+static const uint8_t ALARM_KEY_8 = 31;
+static const uint8_t ALARM_KEY_9 = 32;
+static const uint8_t ALARM_KEY_DEL = 33;
+static const uint8_t ALARM_KEY_0 = 34;
+static const uint8_t ALARM_KEY_OK = 35;
+static const uint8_t ALARM_CODE_BACK = 36;
 static const uint8_t COUNTDOWN_USE = 4;
 static const uint8_t COUNTDOWN_ALARM = 5;
-static const uint8_t THERMO_DOWN = 5;
-static const uint8_t THERMO_UP = 6;
-static const uint8_t THERMO_HEAT = 8;
-static const uint8_t THERMO_OFF = 9;
-static const uint8_t THERMO_HOME = 10;
-static const uint8_t THERMO_PREV = 11;
-static const uint8_t THERMO_NEXT = 12;
+static const uint8_t CLIMATE_DOWN = 19;
+static const uint8_t CLIMATE_UP = 20;
 static const uint8_t DIAG_HOME = 30;
+static const uint8_t MEDIA_PREV = 19;
+static const uint8_t MEDIA_PLAY = 20;
+static const uint8_t MEDIA_NEXT = 21;
+static const uint8_t COVER_TOP = 16;
+static const uint8_t COVER_MIDDLE = 17;
+static const uint8_t COVER_BOTTOM = 18;
 
-// Slot number (1-based) for a touched component ID, 0 if it is not a slot.
-inline uint8_t home_slot_for(uint8_t component_id) {
-  if (component_id == 23 || component_id == 24) return 1;
-  if (component_id == 25 || component_id == 26) return 2;
-  if (component_id == 27 || component_id == 28) return 3;
-  if (component_id == 29 || component_id == 30) return 4;
-  if (component_id == 31 || component_id == 32) return 5;
-  if (component_id == 33 || component_id == 34) return 6;
-  if (component_id == 35 || component_id == 36) return 7;
-  return 0;
-}
-
-inline uint8_t grid_slot_for(uint8_t component_id) {
-  if (component_id == 3 || component_id == 4) return 1;
-  if (component_id == 5 || component_id == 6) return 2;
-  if (component_id == 7 || component_id == 8) return 3;
-  if (component_id == 9 || component_id == 10) return 4;
-  if (component_id == 11 || component_id == 12) return 5;
-  if (component_id == 13 || component_id == 14) return 6;
-  if (component_id == 15 || component_id == 16) return 7;
-  if (component_id == 17 || component_id == 18) return 8;
+// Tile (1-based) of the grid page for a touched component ID, 0 if it is none.
+inline uint8_t tile_for(uint8_t component_id) {
+  if (component_id == 45) return 1;
+  if (component_id == 46) return 2;
+  if (component_id == 47) return 3;
+  if (component_id == 48) return 4;
+  if (component_id == 49) return 5;
+  if (component_id == 50) return 6;
   return 0;
 }
 
 inline uint8_t entity_row_for(uint8_t component_id) {
-  if (component_id == 3 || component_id == 5) return 1;
-  if (component_id == 6 || component_id == 8) return 2;
-  if (component_id == 9 || component_id == 11) return 3;
-  if (component_id == 12 || component_id == 14) return 4;
-  if (component_id == 15 || component_id == 17) return 5;
-  if (component_id == 18 || component_id == 20) return 6;
-  if (component_id == 21 || component_id == 23) return 7;
-  if (component_id == 24 || component_id == 26) return 8;
+  if (component_id == 32) return 1;
+  if (component_id == 33) return 2;
+  if (component_id == 34) return 3;
+  if (component_id == 35) return 4;
+  if (component_id == 36) return 5;
+  if (component_id == 37) return 6;
+  if (component_id == 38) return 7;
+  if (component_id == 39) return 8;
   return 0;
 }
 
-inline uint8_t home_value_for(uint8_t component_id) {
-  if (component_id == 15 || component_id == 16) return 1;
-  if (component_id == 17 || component_id == 18) return 2;
-  if (component_id == 19 || component_id == 20) return 3;
-  if (component_id == 21 || component_id == 22) return 4;
+inline uint8_t home_tile_for(uint8_t component_id) {
+  if (component_id == 38) return 1;
+  if (component_id == 39) return 2;
+  if (component_id == 40) return 3;
+  if (component_id == 41) return 4;
+  if (component_id == 42) return 5;
   return 0;
 }
 
 inline uint8_t detail_button_for(uint8_t component_id) {
-  if (component_id == 5 || component_id == 6) return 1;
-  if (component_id == 7 || component_id == 8) return 2;
-  if (component_id == 9 || component_id == 10) return 3;
-  if (component_id == 11 || component_id == 12) return 4;
-  if (component_id == 13 || component_id == 14) return 5;
-  if (component_id == 15 || component_id == 16) return 6;
+  if (component_id == 6 || component_id == 7) return 1;
+  if (component_id == 8 || component_id == 9) return 2;
+  if (component_id == 10 || component_id == 11) return 3;
+  if (component_id == 12 || component_id == 13) return 4;
+  if (component_id == 14 || component_id == 15) return 5;
+  if (component_id == 16 || component_id == 17) return 6;
   return 0;
 }
 
@@ -169,338 +227,567 @@ struct ThemedComponent {
 };
 
 // The colours compiled into the display, in ThemeRole order (accent: amber).
-static const uint16_t DEFAULT_THEME[7] = {2245, 6603, 4391, 65535, 40345, 62724, 10928};
+static const uint16_t DEFAULT_THEME[7] = {2146, 6373, 8518, 61310, 36053, 62756, 10530};
 
 static const ThemedComponent THEMED_COMPONENTS[] = {
-    {0, "t_room", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {0, "c1", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {0, "c2", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {0, "c3", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {0, "c4", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {0, "c5", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {0, "c6", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {0, "c7", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {0, "t_time", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "00:00"},
-    {0, "t_date", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {0, "i_weather", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
-    {0, "t_temp_out", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
-    {0, "t_temp_in", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {0, "t_status", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {0, "v1i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {0, "v1t", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {0, "v2i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {0, "v2t", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {0, "v3i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {0, "v3t", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {0, "v4i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {0, "v4t", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {0, "hs1i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
-    {0, "hs1l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {0, "hs2i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
-    {0, "hs2l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {0, "hs3i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
-    {0, "hs3l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {0, "hs4i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
-    {0, "hs4l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {0, "hs5i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
-    {0, "hs5l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {0, "hs6i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
-    {0, "hs6l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {0, "hs7i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
-    {0, "hs7l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {0, "b_more", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue56f"},
-    {0, "t_hwl", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
-    {0, "t_hwr", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
-    {1, "t_title", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
-    {1, "t_index", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {1, "gs1i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
-    {1, "gs1l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {1, "gs2i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
-    {1, "gs2l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {1, "gs3i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
-    {1, "gs3l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {1, "gs4i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
-    {1, "gs4l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {1, "gs5i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
-    {1, "gs5l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {1, "gs6i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
-    {1, "gs6l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {1, "gs7i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
-    {1, "gs7l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {1, "gs8i", THEME_TILE, THEME_NONE, 1, 6603, 65535, 10928, 65535, ""},
-    {1, "gs8l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {1, "b_home", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue2db"},
-    {1, "b_prev", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue140"},
-    {1, "b_next", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue141"},
-    {2, "t_ntitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
-    {2, "t_ntext", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {2, "b_naction", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
-    {2, "b_ok", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "OK"},
-    {3, "t_btitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "Starting up"},
-    {3, "t_bpct", THEME_BG, THEME_NONE, 0, 2245, 62724, 2245, 62724, "0%"},
-    {3, "t_bsub", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "NSPanel"},
-    {3, "t_bstep1", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
-    {3, "t_bstep2", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
-    {3, "t_bstep3", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
-    {3, "t_bstep4", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
-    {3, "t_bstep5", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
-    {3, "t_bstep6", THEME_NAV, THEME_TEXT, 0, 4391, 65535, 4391, 65535, ""},
-    {3, "t_bfacts_b", THEME_ACCENT, THEME_TEXT, 0, 62724, 65535, 62724, 65535, ""},
-    {3, "t_bfacts", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
-    {3, "t_blogbox_b", THEME_ACCENT, THEME_TEXT, 0, 62724, 65535, 62724, 65535, ""},
-    {3, "t_blogbox", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
-    {3, "t_bk1", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "Firmware"},
-    {3, "t_bv1", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
-    {3, "t_bk2", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "Start"},
-    {3, "t_bv2", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
-    {3, "t_bk3", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "ESPHome"},
-    {3, "t_bv3", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
-    {3, "t_bk4", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "IP"},
-    {3, "t_bv4", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
-    {3, "t_bk5", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "Wi-Fi"},
-    {3, "t_bv5", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
-    {3, "t_bk6", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "MAC"},
-    {3, "t_bv6", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
-    {3, "t_bk7", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "Free heap"},
-    {3, "t_bv7", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
-    {3, "t_bk8", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "PSRAM"},
-    {3, "t_bv8", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
-    {3, "t_bk9", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "Uptime"},
-    {3, "t_bv9", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "-"},
-    {3, "t_bl1", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {3, "t_bl2", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {3, "t_bl3", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {3, "t_bl4", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {3, "t_bl5", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {3, "t_bl6", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {3, "t_bl7", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {3, "t_bl8", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {3, "t_bl9", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {3, "t_bl10", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {3, "t_bl11", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {3, "t_bl12", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {3, "t_bl13", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {3, "t_bl14", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {4, "t_etitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
-    {4, "t_eindex", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {4, "e1i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {4, "e1n", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {4, "e1v", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {4, "e2i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {4, "e2n", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {4, "e2v", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {4, "e3i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {4, "e3n", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {4, "e3v", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {4, "e4i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {4, "e4n", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {4, "e4v", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {4, "e5i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {4, "e5n", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {4, "e5v", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {4, "e6i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {4, "e6n", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {4, "e6v", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {4, "e7i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {4, "e7n", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {4, "e7v", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {4, "e8i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {4, "e8n", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {4, "e8v", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {4, "b_ehome", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue2db"},
-    {4, "b_eprev", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue140"},
-    {4, "b_enext", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue141"},
-    {5, "t_wtitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "Weather"},
-    {5, "w1d", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {5, "w1i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {5, "w1h", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {5, "w1l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {5, "w1p", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {5, "w2d", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {5, "w2i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {5, "w2h", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {5, "w2l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {5, "w2p", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {5, "w3d", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {5, "w3i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {5, "w3h", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {5, "w3l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {5, "w3p", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {5, "w4d", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {5, "w4i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {5, "w4h", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {5, "w4l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {5, "w4p", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {5, "w5d", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {5, "w5i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {5, "w5h", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {5, "w5l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {5, "w5p", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {5, "b_whome", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue2db"},
-    {6, "t_kbg", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {6, "t_ktime", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "00:00"},
-    {6, "t_kdate", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {6, "t_ktemp", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {7, "t_dtitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
-    {7, "i_dicon", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
-    {7, "t_dstate", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
-    {7, "t_dinfo", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {7, "d1i", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
-    {7, "d1l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {7, "d2i", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
-    {7, "d2l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {7, "d3i", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
-    {7, "d3l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {7, "d4i", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
-    {7, "d4l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {7, "d5i", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
-    {7, "d5l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {7, "d6i", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
-    {7, "d6l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {7, "b_dback", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue140"},
-    {8, "t_qtitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
-    {8, "t_qtext", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {8, "b_qhome", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue2db"},
-    {8, "b_qprev", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue140"},
-    {8, "b_qnext", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue141"},
-    {9, "t_utitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
-    {9, "u1i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {9, "u1f", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u1l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u1a", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {9, "u1b", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u2i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {9, "u2f", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u2l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u2a", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {9, "u2b", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u3i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {9, "u3f", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u3l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u3a", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {9, "u3b", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u4i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {9, "u4f", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u4l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u4a", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {9, "u4b", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u5i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {9, "u5f", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u5l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u5a", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {9, "u5b", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u6i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {9, "u6f", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u6l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u6a", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {9, "u6b", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u7i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {9, "u7f", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u7l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u7a", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {9, "u7b", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u8i", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {9, "u8f", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u8l", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "u8a", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {9, "u8b", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {9, "b_uhome", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue2db"},
-    {9, "b_uprev", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue140"},
-    {9, "b_unext", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue141"},
-    {10, "i_gicon", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
-    {10, "t_gtitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
-    {10, "g_wave", THEME_TILE, THEME_NONE, 0, 6603, 65535, 6603, 65535, ""},
-    {10, "t_gfrom", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "-24 h"},
-    {10, "t_gto", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, "now"},
-    {10, "t_gnow", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {10, "t_gmaxl", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, "Highest"},
-    {10, "t_gmax", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {10, "t_gminl", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, "Lowest"},
-    {10, "t_gmin", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {10, "t_gavgl", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, "Mean"},
-    {10, "t_gavg", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {10, "b_gback", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue140"},
-    {11, "t_ttitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "Timer"},
-    {11, "t_tleft", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "00:00"},
-    {11, "t_tstate", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {11, "b_t1", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "-1 min"},
-    {11, "b_t2", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "+1 min"},
-    {11, "b_t3", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "+5 min"},
-    {11, "b_t4", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "+10 min"},
-    {11, "b_tstart", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "\ue409"},
-    {11, "b_treset", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "\ue708"},
-    {11, "b_thome", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue2db"},
-    {11, "b_tprev", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue140"},
-    {11, "b_tnext", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue141"},
-    {12, "t_atitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
-    {12, "t_apin", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {12, "t_astate", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {12, "b_k1", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "1"},
-    {12, "b_k2", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "2"},
-    {12, "b_k3", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "3"},
-    {12, "b_k4", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "4"},
-    {12, "b_k5", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "5"},
-    {12, "b_k6", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "6"},
-    {12, "b_k7", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "7"},
-    {12, "b_k8", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "8"},
-    {12, "b_k9", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "9"},
-    {12, "b_kdel", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "\ue06d"},
-    {12, "b_k0", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "0"},
-    {12, "b_kok", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "\ue12b"},
-    {12, "b_am1", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
-    {12, "b_am2", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
-    {12, "b_am3", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
-    {12, "b_am4", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, ""},
-    {12, "b_ahome", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue2db"},
-    {13, "t_ctitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, ""},
-    {13, "t_cnum", THEME_BG, THEME_NONE, 0, 2245, 62724, 2245, 62724, ""},
-    {13, "t_csub", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {13, "b_cuse", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "Use panel"},
-    {13, "b_calarm", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "Disarm"},
-    {14, "t_htitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "Thermostat"},
-    {14, "t_hcur", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {14, "t_hcurl", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, "Room"},
-    {14, "t_hset", THEME_TILE, THEME_NONE, 0, 6603, 62724, 6603, 62724, ""},
-    {14, "b_hdown", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "\ue373"},
-    {14, "b_hup", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "\ue414"},
-    {14, "t_hstate", THEME_BG, THEME_MUTED, 0, 2245, 40345, 2245, 40345, ""},
-    {14, "b_hm1", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "Heat"},
-    {14, "b_hm2", THEME_TILE, THEME_TEXT, 1, 6603, 65535, 10928, 65535, "Off"},
-    {14, "b_hhome", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue2db"},
-    {14, "b_hprev", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue140"},
-    {14, "b_hnext", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue141"},
-    {15, "t_xtitle", THEME_BG, THEME_TEXT, 0, 2245, 65535, 2245, 65535, "Diagnostics"},
-    {15, "t_xk1", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {15, "t_xv1", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {15, "t_xk2", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {15, "t_xv2", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {15, "t_xk3", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {15, "t_xv3", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {15, "t_xk4", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {15, "t_xv4", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {15, "t_xk5", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {15, "t_xv5", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {15, "t_xk6", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {15, "t_xv6", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {15, "t_xk7", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {15, "t_xv7", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {15, "t_xk8", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {15, "t_xv8", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {15, "t_xk9", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {15, "t_xv9", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {15, "t_xk10", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {15, "t_xv10", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {15, "t_xk11", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {15, "t_xv11", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {15, "t_xk12", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {15, "t_xv12", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {15, "t_xk13", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {15, "t_xv13", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {15, "t_xk14", THEME_TILE, THEME_MUTED, 0, 6603, 40345, 6603, 40345, ""},
-    {15, "t_xv14", THEME_TILE, THEME_TEXT, 0, 6603, 65535, 6603, 65535, ""},
-    {15, "b_xhome", THEME_NAV, THEME_TEXT, 1, 4391, 65535, 10928, 65535, "\ue2db"},
+    {0, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "c1", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "c2", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "c3", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "c4", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "c5", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "c6", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "c7", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "c8", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "i_bt", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "t_time", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00:00"},
+    {0, "t_date", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "i_weather", THEME_BG, THEME_NONE, 0, 2146, 62756, 2146, 62756, ""},
+    {0, "t_temp_out", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {0, "t_status", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "v1l", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "v1t", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {0, "v2l", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "v2t", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {0, "v3l", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "v3t", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {0, "v4l", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "v4t", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {0, "v5l", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "v5t", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {0, "qr_icon", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {0, "qr_label", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {0, "t_hwl", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {0, "t_hwr", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {1, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {1, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {1, "g1i", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g1n", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g1s", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {1, "g1j", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g1m", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g1k", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {1, "g2i", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g2n", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g2s", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {1, "g2j", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g2m", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g2k", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {1, "g3i", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g3n", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g3s", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {1, "g3j", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g3m", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g3k", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {1, "g4i", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g4n", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g4s", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {1, "g4j", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g4m", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g4k", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {1, "g5i", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g5n", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g5s", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {1, "g5j", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g5m", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g5k", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {1, "g6i", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g6n", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g6s", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {1, "g6j", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g6m", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {1, "g6k", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {2, "t_ntitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {2, "t_ntext", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {2, "b_naction", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
+    {2, "b_ok", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "OK"},
+    {3, "t_btitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "Starting up"},
+    {3, "t_bpct", THEME_BG, THEME_NONE, 0, 2146, 62756, 2146, 62756, "0%"},
+    {3, "t_bsub", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, "NSPanel"},
+    {3, "t_bstep1", THEME_NAV, THEME_TEXT, 0, 8518, 61310, 8518, 61310, ""},
+    {3, "t_bstep2", THEME_NAV, THEME_TEXT, 0, 8518, 61310, 8518, 61310, ""},
+    {3, "t_bstep3", THEME_NAV, THEME_TEXT, 0, 8518, 61310, 8518, 61310, ""},
+    {3, "t_bstep4", THEME_NAV, THEME_TEXT, 0, 8518, 61310, 8518, 61310, ""},
+    {3, "t_bstep5", THEME_NAV, THEME_TEXT, 0, 8518, 61310, 8518, 61310, ""},
+    {3, "t_bstep6", THEME_NAV, THEME_TEXT, 0, 8518, 61310, 8518, 61310, ""},
+    {3, "t_bfacts_b", THEME_ACCENT, THEME_TEXT, 0, 62756, 61310, 62756, 61310, ""},
+    {3, "t_bfacts", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {3, "t_blogbox_b", THEME_ACCENT, THEME_TEXT, 0, 62756, 61310, 62756, 61310, ""},
+    {3, "t_blogbox", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {3, "t_bk1", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, "Firmware"},
+    {3, "t_bv1", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "-"},
+    {3, "t_bk2", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, "Start"},
+    {3, "t_bv2", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "-"},
+    {3, "t_bk3", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, "ESPHome"},
+    {3, "t_bv3", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "-"},
+    {3, "t_bk4", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, "IP"},
+    {3, "t_bv4", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "-"},
+    {3, "t_bk5", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, "Wi-Fi"},
+    {3, "t_bv5", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "-"},
+    {3, "t_bk6", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, "MAC"},
+    {3, "t_bv6", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "-"},
+    {3, "t_bk7", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, "Free heap"},
+    {3, "t_bv7", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "-"},
+    {3, "t_bk8", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, "PSRAM"},
+    {3, "t_bv8", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "-"},
+    {3, "t_bk9", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, "Uptime"},
+    {3, "t_bv9", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "-"},
+    {3, "t_bl1", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {3, "t_bl2", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {3, "t_bl3", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {3, "t_bl4", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {3, "t_bl5", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {3, "t_bl6", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {3, "t_bl7", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {3, "t_bl8", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {3, "t_bl9", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {3, "t_bl10", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {3, "t_bl11", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {3, "t_bl12", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {3, "t_bl13", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {3, "t_bl14", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {4, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {4, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {4, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {4, "e1i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {4, "e1n", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {4, "e1v", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {4, "e2i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {4, "e2n", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {4, "e2v", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {4, "e3i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {4, "e3n", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {4, "e3v", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {4, "e4i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {4, "e4n", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {4, "e4v", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {4, "e5i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {4, "e5n", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {4, "e5v", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {4, "e6i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {4, "e6n", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {4, "e6v", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {4, "e7i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {4, "e7n", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {4, "e7v", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {4, "e8i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {4, "e8n", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {4, "e8v", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {5, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {5, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {5, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {5, "w1d", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {5, "w1i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {5, "w1h", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {5, "w1l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {5, "w1p", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {5, "w2d", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {5, "w2i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {5, "w2h", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {5, "w2l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {5, "w2p", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {5, "w3d", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {5, "w3i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {5, "w3h", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {5, "w3l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {5, "w3p", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {5, "w4d", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {5, "w4i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {5, "w4h", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {5, "w4l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {5, "w4p", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {5, "w5d", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {5, "w5i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {5, "w5h", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {5, "w5l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {5, "w5p", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {7, "t_dtitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {7, "i_dicon", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {7, "t_dstate", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {7, "t_dinfo", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {7, "d1i", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
+    {7, "d1l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {7, "d2i", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
+    {7, "d2l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {7, "d3i", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
+    {7, "d3l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {7, "d4i", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
+    {7, "d4l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {7, "d5i", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
+    {7, "d5l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {7, "d6i", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
+    {7, "d6l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {7, "t_dsl", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {7, "t_dsv", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {7, "b_dback", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue140"},
+    {8, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {8, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {8, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {8, "t_qtext", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {9, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {9, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {9, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {9, "u1i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {9, "u1f", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u1l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u1a", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {9, "u1b", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u2i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {9, "u2f", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u2l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u2a", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {9, "u2b", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u3i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {9, "u3f", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u3l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u3a", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {9, "u3b", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u4i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {9, "u4f", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u4l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u4a", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {9, "u4b", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u5i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {9, "u5f", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u5l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u5a", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {9, "u5b", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u6i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {9, "u6f", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u6l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u6a", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {9, "u6b", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u7i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {9, "u7f", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u7l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u7a", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {9, "u7b", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u8i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {9, "u8f", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u8l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {9, "u8a", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {9, "u8b", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {10, "i_gicon", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {10, "t_gtitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {10, "g_wave", THEME_TILE, THEME_NONE, 0, 6373, 61310, 6373, 61310, ""},
+    {10, "t_gfrom", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, "-24 h"},
+    {10, "t_gto", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, "now"},
+    {10, "t_gnow", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {10, "t_gmaxl", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, "Highest"},
+    {10, "t_gmax", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {10, "t_gminl", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, "Lowest"},
+    {10, "t_gmin", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {10, "t_gavgl", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, "Mean"},
+    {10, "t_gavg", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {10, "b_gback", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue140"},
+    {11, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {11, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {11, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {11, "t_th0", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {11, "t_th", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00"},
+    {11, "t_th2", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {11, "t_tm0", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {11, "t_tm", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00"},
+    {11, "t_tm2", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {11, "t_ts0", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {11, "t_ts", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00"},
+    {11, "t_ts2", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {11, "t_tc1", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ":"},
+    {11, "t_tc2", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ":"},
+    {11, "b_tstart", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue409"},
+    {11, "b_treset", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue708"},
+    {12, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {12, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {12, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {12, "i_astate", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {12, "t_astate", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {12, "t_ainfo", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {13, "t_ctitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {13, "t_cnum", THEME_BG, THEME_NONE, 0, 2146, 62756, 2146, 62756, ""},
+    {13, "t_csub", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {13, "b_cuse", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "Use panel"},
+    {13, "b_calarm", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "Disarm"},
+    {14, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {14, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {14, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {14, "t_hlabel", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {14, "t_hset", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {14, "t_hnow", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {14, "t_hminus", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {14, "t_hplus", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {14, "t_hr1l", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {14, "t_hr1v", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {14, "t_hr2l", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {14, "t_hr2v", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {14, "t_hr3l", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {14, "t_hr3v", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {15, "t_xtitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "Diagnostics"},
+    {15, "t_xk1", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {15, "t_xv1", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {15, "t_xk2", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {15, "t_xv2", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {15, "t_xk3", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {15, "t_xv3", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {15, "t_xk4", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {15, "t_xv4", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {15, "t_xk5", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {15, "t_xv5", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {15, "t_xk6", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {15, "t_xv6", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {15, "t_xk7", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {15, "t_xv7", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {15, "t_xk8", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {15, "t_xv8", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {15, "t_xk9", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {15, "t_xv9", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {15, "t_xk10", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {15, "t_xv10", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {15, "t_xk11", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {15, "t_xv11", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {15, "t_xk12", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {15, "t_xv12", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {15, "t_xk13", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {15, "t_xv13", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {15, "t_xk14", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {15, "t_xv14", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {15, "b_xhome", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue2db"},
+    {16, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {16, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {16, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {16, "i_mart", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "\ue759"},
+    {16, "t_msource", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {16, "t_mtitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {16, "t_martist", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {16, "t_mpos", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {16, "t_mlen", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {16, "i_mprev", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "\ue4ad"},
+    {16, "i_mplay", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "\ue409"},
+    {16, "i_mnext", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "\ue4ac"},
+    {16, "i_mvol", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, "\ue57d"},
+    {16, "t_mvol", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {17, "t_stime", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00:00"},
+    {17, "t_shund", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "t_sstate", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "b_sstart", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue409"},
+    {17, "b_sreset", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue708"},
+    {18, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {18, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {18, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {18, "w1b", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {18, "w1t", THEME_NONE, THEME_NONE, 0, 6373, 61310, 6373, 61310, ""},
+    {18, "w1n", THEME_NONE, THEME_NONE, 0, 6373, 61310, 6373, 61310, ""},
+    {18, "w1d", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {18, "w2b", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {18, "w2t", THEME_NONE, THEME_NONE, 0, 6373, 61310, 6373, 61310, ""},
+    {18, "w2n", THEME_NONE, THEME_NONE, 0, 6373, 61310, 6373, 61310, ""},
+    {18, "w2d", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {18, "w3b", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {18, "w3t", THEME_NONE, THEME_NONE, 0, 6373, 61310, 6373, 61310, ""},
+    {18, "w3n", THEME_NONE, THEME_NONE, 0, 6373, 61310, 6373, 61310, ""},
+    {18, "w3d", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {18, "b_w1", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
+    {18, "b_w2", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
+    {18, "b_w3", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
+    {18, "b_wnew", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
+    {19, "t_wtitle", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {19, "t_wh0", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {19, "t_wh", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00"},
+    {19, "t_wh2", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {19, "t_wm0", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {19, "t_wm", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00"},
+    {19, "t_wm2", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {19, "t_wc", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ":"},
+    {19, "b_won", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
+    {19, "b_wonce", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
+    {19, "b_wd0", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
+    {19, "b_wd1", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
+    {19, "b_wd2", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
+    {19, "b_wd3", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
+    {19, "b_wd4", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
+    {19, "b_wd5", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
+    {19, "b_wd6", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
+    {19, "b_wo0", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
+    {19, "b_wo1", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
+    {19, "b_wo2", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
+    {19, "b_wcancel", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
+    {19, "b_wsave", THEME_NONE, THEME_NONE, 1, 6373, 61310, 10530, 61310, ""},
+    {20, "t_otitle", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {20, "o1b", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {20, "o1l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {20, "o1v", THEME_NONE, THEME_NONE, 0, 6373, 61310, 6373, 61310, ""},
+    {20, "o2b", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {20, "o2l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {20, "o2v", THEME_NONE, THEME_NONE, 0, 6373, 61310, 6373, 61310, ""},
+    {20, "o3b", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {20, "o3l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {20, "o3v", THEME_NONE, THEME_NONE, 0, 6373, 61310, 6373, 61310, ""},
+    {20, "o4b", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {20, "o4l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {20, "o4v", THEME_NONE, THEME_NONE, 0, 6373, 61310, 6373, 61310, ""},
+    {20, "o5b", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {20, "o5l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {20, "o5v", THEME_NONE, THEME_NONE, 0, 6373, 61310, 6373, 61310, ""},
+    {20, "o6b", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
+    {20, "o6l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {20, "o6v", THEME_NONE, THEME_NONE, 0, 6373, 61310, 6373, 61310, ""},
+    {20, "b_oback", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue140"},
+    {21, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {21, "t_nl0", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "t_nm0", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {21, "t_nv0", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {21, "t_np0", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {21, "t_nl1", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "t_nm1", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {21, "t_nv1", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {21, "t_np1", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {21, "t_nl2", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "t_nm2", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {21, "t_nv2", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {21, "t_np2", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {21, "t_nl3", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "t_nm3", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {21, "t_nv3", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {21, "t_np3", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {21, "t_nl4", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "t_nm4", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {21, "t_nv4", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {21, "t_np4", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {21, "t_nl5", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "t_nm5", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {21, "t_nv5", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {21, "t_np5", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {21, "t_nl6", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "t_nm6", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {21, "t_nv6", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {21, "t_np6", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {21, "t_nl7", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "t_nm7", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {21, "t_nv7", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {21, "t_np7", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {22, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {22, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {22, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {22, "t_cpos", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {22, "t_cstate", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {22, "i_c0", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {22, "t_c0", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {22, "i_c1", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {22, "t_c1", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {22, "i_c2", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {22, "t_c2", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {23, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {23, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {23, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {23, "i_cmode", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {23, "t_cmode", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {23, "t_cinfo", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {23, "i_cback", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "\ue140"},
+    {23, "t_k1", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "1"},
+    {23, "t_k2", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "2"},
+    {23, "t_k3", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "3"},
+    {23, "t_k4", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "4"},
+    {23, "t_k5", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "5"},
+    {23, "t_k6", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "6"},
+    {23, "t_k7", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "7"},
+    {23, "t_k8", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "8"},
+    {23, "t_k9", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "9"},
+    {23, "t_kdel", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "\ue06d"},
+    {23, "t_k0", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "0"},
+    {23, "t_kok", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "\ue12b"},
 };
 
-static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph", "timer", "alarm", "countdown", "thermostat", "diag"};
+static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph", "timer", "alarm", "countdown", "thermostat", "diag", "media", "stopwatch", "wakeups", "wakeup", "wakeup_opt", "settings", "cover", "alarm_code"};
+
+// Background pictures, in the order of their picture IDs; also the names of their themes.
+static const char *const BACKGROUNDS[] = {"canal-houses", "polder", "horizon", "dunes", "contours"};
+// The colours that suit them, for the screensaver: text, muted.
+static const uint16_t BACKGROUND_COLORS[][2] = {{63423, 42362}, {65469, 54809}, {63389, 44276}, {10564, 23306}, {61310, 38197}};
+inline bool has_wallpaper(uint8_t page) { return page == 0 || page == 1; }
+
+// The texts on those pages, from the back to the front.
+struct WallText {
+  uint8_t page;
+  const char *name;
+  uint16_t x, y, w, h;
+  uint8_t font, xcen;
+};
+static const WallText WALL_TEXTS[] = {
+    {0, "t_top", 12, 6, 148, 20, 0, 0},
+    {0, "i_wifi", 420, 6, 24, 20, 8, 1},
+    {0, "c1", 384, 0, 32, 32, 9, 1},
+    {0, "c2", 352, 0, 32, 32, 9, 1},
+    {0, "c3", 320, 0, 32, 32, 9, 1},
+    {0, "c4", 288, 0, 32, 32, 9, 1},
+    {0, "c5", 256, 0, 32, 32, 9, 1},
+    {0, "c6", 224, 0, 32, 32, 9, 1},
+    {0, "c7", 192, 0, 32, 32, 9, 1},
+    {0, "c8", 160, 0, 32, 32, 9, 1},
+    {0, "i_bt", 384, 0, 32, 32, 8, 1},
+    {0, "t_time", 18, 28, 290, 110, 7, 0},
+    {0, "t_date", 14, 132, 230, 24, 1, 0},
+    {0, "i_weather", 388, 48, 48, 48, 10, 1},
+    {0, "t_temp_out", 306, 104, 130, 44, 5, 2},
+    {0, "t_status", 176, 150, 260, 18, 0, 2},
+    {0, "v1l", 24, 252, 120, 18, 0, 0},
+    {0, "v1t", 24, 271, 120, 28, 4, 0},
+    {0, "v2l", 166, 252, 120, 18, 0, 0},
+    {0, "v2t", 166, 271, 120, 28, 4, 0},
+    {0, "v3l", 308, 252, 120, 18, 0, 0},
+    {0, "v3t", 308, 271, 120, 28, 4, 0},
+    {0, "v4l", 24, 185, 120, 18, 0, 0},
+    {0, "v4t", 24, 204, 120, 28, 4, 0},
+    {0, "v5l", 166, 185, 120, 18, 0, 0},
+    {0, "v5t", 166, 204, 120, 28, 4, 0},
+    {0, "qr_icon", 302, 192, 34, 34, 9, 1},
+    {0, "qr_label", 338, 197, 90, 24, 2, 0},
+    {0, "t_hwl", 14, 314, 205, 4, 0, 0},
+    {0, "t_hwr", 227, 314, 205, 4, 0, 0},
+    {1, "t_top", 12, 6, 160, 20, 0, 0},
+    {1, "i_wifi", 384, 6, 24, 20, 8, 1},
+    {1, "i_close", 412, 0, 32, 32, 9, 1},
+    {1, "g1i", 22, 43, 34, 34, 9, 0},
+    {1, "g1n", 24, 115, 114, 22, 2, 0},
+    {1, "g1s", 24, 137, 114, 18, 0, 0},
+    {1, "g1j", 24, 67, 114, 34, 9, 1},
+    {1, "g1m", 24, 107, 114, 22, 2, 1},
+    {1, "g1k", 24, 129, 114, 18, 0, 1},
+    {1, "g2i", 169, 43, 34, 34, 9, 0},
+    {1, "g2n", 171, 115, 114, 22, 2, 0},
+    {1, "g2s", 171, 137, 114, 18, 0, 0},
+    {1, "g2j", 171, 67, 114, 34, 9, 1},
+    {1, "g2m", 171, 107, 114, 22, 2, 1},
+    {1, "g2k", 171, 129, 114, 18, 0, 1},
+    {1, "g3i", 316, 43, 34, 34, 9, 0},
+    {1, "g3n", 318, 115, 114, 22, 2, 0},
+    {1, "g3s", 318, 137, 114, 18, 0, 0},
+    {1, "g3j", 318, 67, 114, 34, 9, 1},
+    {1, "g3m", 318, 107, 114, 22, 2, 1},
+    {1, "g3k", 318, 129, 114, 18, 0, 1},
+    {1, "g4i", 22, 185, 34, 34, 9, 0},
+    {1, "g4n", 24, 257, 114, 22, 2, 0},
+    {1, "g4s", 24, 279, 114, 18, 0, 0},
+    {1, "g4j", 24, 209, 114, 34, 9, 1},
+    {1, "g4m", 24, 249, 114, 22, 2, 1},
+    {1, "g4k", 24, 271, 114, 18, 0, 1},
+    {1, "g5i", 169, 185, 34, 34, 9, 0},
+    {1, "g5n", 171, 257, 114, 22, 2, 0},
+    {1, "g5s", 171, 279, 114, 18, 0, 0},
+    {1, "g5j", 171, 209, 114, 34, 9, 1},
+    {1, "g5m", 171, 249, 114, 22, 2, 1},
+    {1, "g5k", 171, 271, 114, 18, 0, 1},
+    {1, "g6i", 316, 185, 34, 34, 9, 0},
+    {1, "g6n", 318, 257, 114, 22, 2, 0},
+    {1, "g6s", 318, 279, 114, 18, 0, 0},
+    {1, "g6j", 318, 209, 114, 34, 9, 1},
+    {1, "g6m", 318, 249, 114, 22, 2, 1},
+    {1, "g6k", 318, 271, 114, 18, 0, 1},
+};
 
 }  // namespace nspanel_custom

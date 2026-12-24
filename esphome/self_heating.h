@@ -1,5 +1,5 @@
 #pragma once
-// How much the panel warms its own temperature sensor (docs/adr/0041). No ESPHome code, so tests/ can run it.
+// How much the panel warms its own temperature sensor (docs/adr/0057). No ESPHome code, so tests/ can run it.
 
 #include <cmath>
 #include <cstdint>

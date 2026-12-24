@@ -17,7 +17,8 @@ hang on its own.
   up to 3 times, and skips this during a TFT upload. Nothing else waits for the display.
 - **No reboot when Home Assistant is away** (`api.reboot_timeout: 0s`): relays and hardware buttons keep working,
   and the panel reconnects by itself. On every reconnect without a configuration the panel asks for it at once.
-- **Wi-Fi:** no power saving, reboot only after 15 minutes without Wi-Fi, and a fallback hotspot with captive portal
+- **Wi-Fi:** no power saving, reboot only after 15 minutes without Wi-Fi (since [ADR 0047](0047-keep-working-without-home-assistant.md):
+  the radio restarts, the panel only after 24 hours), and a fallback hotspot with captive portal
   after 2 minutes to fix the settings.
 - **Wi-Fi settings from the secrets file, or asked for on the panel.** The device YAML normally takes them from
   `!secret wifi_ssid` / `wifi_password`. Without them, or when the network stays unreachable for 2 minutes, the panel

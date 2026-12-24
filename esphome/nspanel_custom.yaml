@@ -42,7 +42,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.11.0"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.13.23"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -52,6 +52,7 @@ esphome:
       then:
         - switch.turn_on: screen_power
         - lambda: |-
+            nspanel_custom::load_kept_config();
             char line[64];
             snprintf(line, sizeof(line), "app: Firmware %s, ESPHome %s", nspanel_custom::FIRMWARE_VERSION, ESPHOME_VERSION);
             nspanel_custom::boot_log(nullptr, line);
@@ -101,6 +102,7 @@ esp32:
     advanced:
       minimum_chip_revision: "3.0"
       flash_chip: generic
+      assertion_level: SILENT  # a failed check still restarts the panel, but its text does not take up flash
       sram1_as_iram: ${sram1_as_iram}
     sdkconfig_options:
       # The NSPanel's PSRAM sits on non-standard pins (as in NSPanel Easy)
@@ -140,8 +142,6 @@ api:
             - lambda: |-
                 auto &s = nspanel_custom::state();
                 if (!s.boot_done) nspanel_custom::boot_log(id(disp1), "api: Home Assistant client disconnected", 'W');
-                s.offline = true;
-                nspanel_custom::draw_status(id(disp1));
   on_client_connected:
     then:
       - lambda: |-
@@ -150,17 +150,9 @@ api:
             nspanel_custom::boot_log(id(disp1), "api: Home Assistant client connected");
             nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_API);
           }
-          s.offline = false;
-          nspanel_custom::draw_status(id(disp1));
-      # Home Assistant (re)connected: if the panel has no configuration yet, ask for it right away
-      - if:
-          condition:
-            lambda: return !nspanel_custom::state().config_done;
-          then:
-            - script.execute:
-                id: ev_simple
-                type: config_request
-      # The start-up log is over before a log viewer can connect, so report the versions to each one that does
+          if (client_info.rfind("Home Assistant", 0) == 0) nspanel_custom::ha_connected();
+      - script.execute: ask_config_on_connect
+      # The start-up log is over before a log viewer can connect, so report versions and configuration to each one
       - delay: 1s
       - wait_until:
           condition:
@@ -174,6 +166,10 @@ api:
           else
             ESP_LOGW("nspanel", "Versions: firmware %s, TFT %s (not the same), ESPHome %s", nspanel_custom::FIRMWARE_VERSION,
                      tft.c_str(), ESPHOME_VERSION);
+          if (nspanel_custom::state().config_done)
+            ESP_LOGI("nspanel", "NSPanel Control: configuration %s loaded", id(config_version).state.c_str());
+          else
+            ESP_LOGI("nspanel", "NSPanel Control: no configuration received yet");
   actions:
     - action: slot
       variables:
@@ -193,8 +189,47 @@ api:
             s->state = state < 0 ? -1 : (state > 0 ? 1 : 0);
             s->color_on = color_on;
             s->color_off = color_off;
-            if (nspanel_custom::slot_visible(page, slot))
-              nspanel_custom::draw_slot(id(disp1), page == 0 ? "hs" : "gs", slot, *s);
+            nspanel_custom::draw_slot(id(disp1), page, slot);
+
+    - action: slot_relay  # the relay of the panel that a slot switches (1 or 2, 0 = none): works without Home Assistant
+      variables:
+        page: int
+        slot: int
+        relay: int
+      then:
+        - lambda: |-
+            auto *s = nspanel_custom::slot_at(page, slot);
+            if (s == nullptr) return;
+            s->relay = relay == 1 || relay == 2 ? relay : 0;
+            nspanel_custom::draw_slot(id(disp1), page, slot);
+
+    - action: slot_dim  # a finger moving up or down on the tile dims the light (ADR 0050)
+      variables:
+        page: int
+        slot: int
+        brightness: int  # 0-100, 0 = off; -1: this slot does not dim
+      then:
+        - lambda: |-
+            auto *s = nspanel_custom::slot_at(page, slot);
+            if (s == nullptr) return;
+            s->dim = std::max(-1, std::min(100, (int) brightness));
+            nspanel_custom::draw_slot(id(disp1), page, slot);
+
+    - action: slot_cover  # the curtain or screen of a slot, shown in its tile; a finger moving up or down moves it (ADR 0052)
+      variables:
+        page: int
+        slot: int
+        position: int  # 0-100, 100 = open; -1: no curtain or screen, or its position is not known
+        style: string  # screen, curtain or awning
+        slide: bool    # it can be moved to a position
+      then:
+        - lambda: |-
+            auto *s = nspanel_custom::slot_at(page, slot);
+            if (s == nullptr) return;
+            s->cover = std::max(-1, std::min(100, (int) position));
+            s->style = nspanel_custom::cover_style(std::string(style));
+            s->slide = slide;
+            nspanel_custom::draw_slot(id(disp1), page, slot);
 
     - action: slot_state
       variables:
@@ -206,8 +241,21 @@ api:
             auto *s = nspanel_custom::slot_at(page, slot);
             if (s == nullptr) return;
             s->state = state < 0 ? -1 : (state > 0 ? 1 : 0);
-            if (nspanel_custom::slot_visible(page, slot))
-              nspanel_custom::draw_slot(id(disp1), page == 0 ? "hs" : "gs", slot, *s);
+            nspanel_custom::draw_slot(id(disp1), page, slot);
+
+    - action: slot_info  # second line of a slot (e.g. "On · 80%"), and whether icon and name stand in the middle
+      variables:
+        page: int
+        slot: int
+        info: string
+        centered: bool
+      then:
+        - lambda: |-
+            auto *s = nspanel_custom::slot_at(page, slot);
+            if (s == nullptr) return;
+            s->info = info;
+            s->centered = centered;
+            nspanel_custom::draw_slot(id(disp1), page, slot);
 
     - action: grid_page
       variables:
@@ -217,7 +265,7 @@ api:
         - lambda: |-
             if (page < 1 || page > nspanel_custom::MAX_GRID_PAGES) return;
             nspanel_custom::state().grid_title[page - 1] = title;
-            if (nspanel_custom::slot_visible(page, 1)) nspanel_custom::text(id(disp1), "t_title", title);
+            if (nspanel_custom::state().grid_shown == page) nspanel_custom::draw_grid_title(id(disp1));
 
     - action: grid_pages
       variables:
@@ -226,11 +274,10 @@ api:
         - lambda: |-
             auto &s = nspanel_custom::state();
             s.grid_count = std::max<int>(0, std::min<int>(count, (int) nspanel_custom::MAX_GRID_PAGES));
-            if (s.display_page == nspanel_custom::PAGE_HOME) {
-              nspanel_custom::draw_more(id(disp1));
-            } else if (s.display_page == nspanel_custom::PAGE_GRID) {
-              if (s.grid_count == 0) id(disp1).goto_page("home"); else nspanel_custom::draw_grid(id(disp1));
+            if (s.display_page == nspanel_custom::PAGE_GRID && s.grid_shown > s.grid_count) {
+              if (s.grid_count == 0) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME); else nspanel_custom::draw_grid(id(disp1));
             }
+            nspanel_custom::draw_dots(id(disp1));
 
     - action: home_text
       variables:
@@ -241,13 +288,14 @@ api:
             auto &s = nspanel_custom::state();
             const bool shown = s.display_page == nspanel_custom::PAGE_HOME;
             if (field == "temp_out") { s.temp_out = value; if (shown) nspanel_custom::text(id(disp1), "t_temp_out", value); }
-            else if (field == "temp_in") { s.temp_in = value; nspanel_custom::draw_temp_in(id(disp1)); }
+            else if (field == "temp_in") { s.temp_in = value; nspanel_custom::draw_home_tiles(id(disp1)); }
             else if (field == "status") { s.status = value; nspanel_custom::draw_status(id(disp1)); }
             else if (field == "weather_icon") { s.weather_icon = value; if (shown) nspanel_custom::text(id(disp1), "i_weather", value); }
-            else if (field == "room") { s.room = value; if (shown) nspanel_custom::text(id(disp1), "t_room", value); }
+            else if (field == "room") { s.room = value; if (shown) nspanel_custom::draw_top(id(disp1), value); }
             else ESP_LOGW("nspanel", "home_text: unknown field %s", field.c_str());
+            if (s.display_page == nspanel_custom::PAGE_CLOCK) nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
 
-    - action: home_value  # one of the 4 values on home: an icon, its colour and a formatted value
+    - action: home_value  # one of the 4 values on home: a formatted value (the icon is not shown since 0.12.0)
       variables:
         index: int
         icon: string
@@ -256,11 +304,21 @@ api:
       then:
         - lambda: |-
             if (index < 1 || index > nspanel_custom::HOME_VALUES) return;
+            nspanel_custom::state().values[index - 1].value = value;
+            nspanel_custom::draw_home_tiles(id(disp1));
+
+    - action: home_value_label  # the name above a value on home, and the value's colour (-1 = text colour)
+      variables:
+        index: int
+        label: string
+        color: int
+      then:
+        - lambda: |-
+            if (index < 1 || index > nspanel_custom::HOME_VALUES) return;
             auto &v = nspanel_custom::state().values[index - 1];
-            v.icon = icon;
-            v.value = value;
-            v.color = (uint16_t) std::max<int>(0, std::min<int>(color, 65535));
-            nspanel_custom::draw_value(id(disp1), index);
+            v.label = label;
+            v.color = std::max<int>(-1, std::min<int>(color, 65535));
+            nspanel_custom::draw_home_tiles(id(disp1));
 
     - action: chip  # one of the 7 status icons in the top bar; an empty icon hides it
       variables:
@@ -273,7 +331,7 @@ api:
             auto &c = nspanel_custom::state().chips[index - 1];
             c.icon = icon;
             c.color = (uint16_t) std::max<int>(0, std::min<int>(color, 65535));
-            nspanel_custom::draw_chip(id(disp1), index);
+            nspanel_custom::draw_chips(id(disp1));
 
     - action: hw_bar  # the bar of a hardware button: -1 hidden, 0 off, 1 on
       variables:
@@ -298,7 +356,7 @@ api:
             if (page < 1 || page > nspanel_custom::MAX_GRID_PAGES) return;
             s.ent_title[page - 1] = title;
             if (s.display_page == nspanel_custom::PAGE_ENTITIES && s.ent_shown == page)
-              nspanel_custom::text(id(disp1), "t_etitle", title);
+              nspanel_custom::draw_top(id(disp1), title);
 
     - action: entity_pages  # how many entity pages are used (0-4)
       variables:
@@ -306,7 +364,7 @@ api:
       then:
         - lambda: |-
             nspanel_custom::state().ent_count = std::max<int>(0, std::min<int>(count, (int) nspanel_custom::MAX_GRID_PAGES));
-            nspanel_custom::draw_more(id(disp1));
+            nspanel_custom::draw_dots(id(disp1));
 
     - action: entity_row  # one row of an entity page: icon in its colour, name and formatted value
       variables:
@@ -345,14 +403,18 @@ api:
             w.low = low;
             w.extra = extra;
             nspanel_custom::draw_weather_day(id(disp1), day);
+            nspanel_custom::draw_dots(id(disp1));
 
-    - action: screensaver  # the clock page after idle_s seconds without a touch (0 = off)
+    - action: screensaver  # after idle_s seconds without a touch (0 = off); sets "Timeout screensaver"
       variables:
         idle_s: int
       then:
         - lambda: |-
-            nspanel_custom::state().idle_s = std::max<int>(0, idle_s);
-            if (idle_s > 0) id(idle_clock).execute(); else id(idle_clock).stop();
+            const int seconds = std::max<int>(0, std::min<int>(idle_s, 86400));
+            if (!nspanel_custom::ha_saver_changed(seconds)) return;
+            auto call = id(timeout_screensaver).make_call();
+            call.set_value(seconds);
+            call.perform();
 
     - action: details_show  # open the details page of an entity; key comes back in detail taps
       variables:
@@ -373,9 +435,10 @@ api:
             dt.state = state;
             dt.info = info;
             for (auto &b : dt.buttons) b = nspanel_custom::DetailButton{};
+            dt.slider = -1;
             if (s.display_page != nspanel_custom::PAGE_DETAILS) {
               dt.back_page = s.display_page;
-              id(disp1).goto_page("details");
+              nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_DETAILS);
             } else {
               nspanel_custom::draw_details(id(disp1));
             }
@@ -411,6 +474,19 @@ api:
             dt.buttons[index - 1] = {std::string(icon), std::string(label), active};
             nspanel_custom::draw_detail_button(id(disp1), index);
 
+    - action: details_slider  # a percentage to set on the details page, such as the speed of a fan
+      variables:
+        key: string
+        label: string
+        value: int  # 0-100; -1 = no slider
+      then:
+        - lambda: |-
+            auto &dt = nspanel_custom::state().details;
+            if (dt.key != std::string(key)) return;
+            dt.slider_label = label;
+            dt.slider = std::max<int>(-1, std::min<int>(value, 100));
+            nspanel_custom::draw_detail_slider(id(disp1));
+
     - action: qrcode  # the QR code page; an empty value takes it out of the page ring
       variables:
         title: string
@@ -423,7 +499,24 @@ api:
             s.qr_value = std::string(value).substr(0, nspanel_custom::QR_MAX);
             s.qr_text = message;
             nspanel_custom::draw_qrcode(id(disp1));
-            nspanel_custom::draw_more(id(disp1));
+            nspanel_custom::draw_home_buttons(id(disp1));
+            nspanel_custom::draw_dots(id(disp1));
+
+    - action: qrcode_button  # a button on home that opens the QR code page (ADR 0049)
+      variables:
+        enabled: bool
+        icon: string
+        color: int
+        label: string
+      then:
+        - lambda: |-
+            auto &s = nspanel_custom::state();
+            s.qr_button = enabled;
+            s.qr_icon = icon;
+            s.qr_color = color;
+            s.qr_label = label;
+            nspanel_custom::draw_home_buttons(id(disp1));
+            nspanel_custom::draw_dots(id(disp1));  // with the button, the page is not in the ring
 
     - action: utilities  # the utilities page; enabled puts it in the page ring
       variables:
@@ -435,8 +528,8 @@ api:
             s.utilities_on = enabled;
             s.utilities_title = title;
             nspanel_custom::draw_utilities(id(disp1));
-            nspanel_custom::draw_more(id(disp1));
-            if (!enabled && s.display_page == nspanel_custom::PAGE_UTILITIES) id(disp1).goto_page("home");
+            nspanel_custom::draw_dots(id(disp1));
+            if (!enabled && s.display_page == nspanel_custom::PAGE_UTILITIES) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
 
     - action: utility  # one of the 8 groups of the utilities page; all texts empty hides it
       variables:
@@ -482,11 +575,18 @@ api:
             g.mean = mean;
             g.points = nspanel_custom::parse_points(points);
             if (s.display_page != nspanel_custom::PAGE_GRAPH) {
+              g.key.clear();  // `graph_key` follows
               g.back_page = s.display_page;
-              id(disp1).goto_page("graph");
+              nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_GRAPH);
             } else {
               nspanel_custom::draw_graph(id(disp1));
             }
+
+    - action: graph_key  # after `graph`: its entity. Its own action, so an older integration keeps working
+      variables:
+        key: string
+      then:
+        - lambda: nspanel_custom::state().graph.key = key;
 
     - action: graph_now  # the value now, while the graph page is open
       variables:
@@ -517,16 +617,16 @@ api:
             st.temp_decimals = std::max<int>(0, std::min<int>(temp_decimals, 3));
             if (!temp_unit.empty()) st.temp_unit = temp_unit;
             st.unit_space = unit_space;
-            nspanel_custom::draw_temp_in(id(disp1));
-            st.home_after_s = std::max<int>(0, home_after_s);
+            nspanel_custom::draw_home_tiles(id(disp1));
+            nspanel_custom::set_from_ha(id(timeout_page), nspanel_custom::HA_HOME_AFTER_S, std::max<int>(0, home_after_s));
             if (!time_format.empty()) st.time_format = time_format;
             if (!date_format.empty()) st.date_format = date_format;
             st.language = language == "en" ? "en" : "nl";
             st.relay1_local = relay1_local;
             st.relay2_local = relay2_local;
-            id(disp1).set_touch_sleep_timeout(std::max<int>(0, sleep_s));
-            st.brightness = std::max<int>(1, std::min<int>(brightness, 100));
-            nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
+            nspanel_custom::set_from_ha(id(timeout_sleep), nspanel_custom::HA_SLEEP_S, std::max<int>(0, sleep_s));
+            nspanel_custom::set_from_ha(id(display_brightness), nspanel_custom::HA_BRIGHTNESS,
+                                        std::max<int>(1, std::min<int>(brightness, 100)));
             nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
 
     - action: night  # night brightness between from_min and to_min (minutes after midnight; equal = off)
@@ -540,6 +640,14 @@ api:
             st.night_brightness = std::max<int>(1, std::min<int>(brightness, 100));
             st.night_from = std::max<int>(0, std::min<int>(from_min, 1439));
             st.night_to = std::max<int>(0, std::min<int>(to_min, 1439));
+            nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
+
+    - action: night_now  # dimmed whatever the time (on), or only without a touch again (off)
+      variables:
+        enabled: bool
+      then:
+        - lambda: |-
+            nspanel_custom::state().settings.night_now = enabled;
             nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
 
     - action: cleaning  # cleaning mode: touch off for this many seconds, with a countdown on the clock page
@@ -574,7 +682,12 @@ api:
             const int c[7] = {background, tile, nav, text_color, muted, accent, tile_pressed};
             for (int i = 0; i < 7; i++) t.color[i] = (uint16_t) std::max<int>(0, std::min<int>(c[i], 65535));
             id(theme_name).publish_state(name);
-        - script.execute: redraw
+            // Another background: open the page again, so that nothing of the old one stays
+            const uint8_t page = nspanel_custom::state().display_page;
+            if (page == nspanel_custom::PAGE_BOOT || !nspanel_custom::background_changed())
+              id(redraw).execute();
+            else
+              nspanel_custom::go_page(id(disp1), page);
 
     - action: config_done
       variables:
@@ -582,13 +695,15 @@ api:
       then:
         - lambda: |-
             nspanel_custom::state().config_done = true;
+            nspanel_custom::state().refreshing = false;
             id(config_version).publish_state(version);
         - script.stop: ask_config
         - lambda: |-
-            nspanel_custom::boot_log(id(disp1), "api: Configuration received");
+            nspanel_custom::boot_log(id(disp1), "api: NSPanel Control config " + std::string(version) + " loaded");
             nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_CONFIG);
         - script.execute: boot_finish
         - script.execute: redraw
+        - script.execute: keep_config
 
     - action: notify  # a message; messages queue by priority (firmware ADR 0036)
       variables:
@@ -623,15 +738,28 @@ api:
       then:
         - lambda: |-
             nspanel_custom::Message m;
+            m.id = nspanel_custom::EASY_MESSAGE;  // as on NSPanel Easy, a new one replaces the one before
             m.title = label;
             m.text = message;
             m.level = "info";
             nspanel_custom::add_message(m);
         - script.execute: notify_show
 
-    - action: notification_clear
+    - action: notification_clear  # only the message of notification_show; those of notify stay
       then:
-        - script.execute: notify_clear_all
+        - lambda: |-
+            auto &m = nspanel_custom::state().messages;
+            const auto it = std::find_if(m.begin(), m.end(), [](const nspanel_custom::Message &x) {
+              return x.id == nspanel_custom::EASY_MESSAGE;
+            });
+            if (it == m.end()) return;
+            if (it == m.begin()) {
+              id(notify_close).execute("cleared");
+              return;
+            }
+            m.erase(it);
+            id(ev_notify_closed).execute("cleared", nspanel_custom::EASY_MESSAGE);
+            nspanel_custom::draw_notify(id(disp1));
 
     - action: notify_clear  # closes all messages (each reported as cleared)
       then:
@@ -643,7 +771,88 @@ api:
       then:
         - lambda: |-
             nspanel_custom::state().timer.on = enabled;
-            nspanel_custom::draw_more(id(disp1));
+            nspanel_custom::draw_dots(id(disp1));
+
+    - action: stopwatch_page  # the stopwatch page; enabled puts it in the page ring
+      variables:
+        enabled: bool
+      then:
+        - lambda: |-
+            nspanel_custom::state().stopwatch.on = enabled;
+            nspanel_custom::draw_dots(id(disp1));
+
+    - action: wakeups  # the room's alarm clocks (ADR 0045): the page, how many there are, and what can be set
+      variables:
+        enabled: bool
+        count: int
+        options: int
+      then:
+        - lambda: |-
+            namespace nc = nspanel_custom;
+            auto &s = nc::state();
+            s.wakeups.on = enabled;
+            s.wakeups.has = options;
+            s.wakeups.list.resize(std::max<int>(0, std::min<int>(count, nc::MAX_WAKEUPS)));
+            if (!enabled && s.display_page >= nc::PAGE_WAKEUPS && s.display_page <= nc::PAGE_WAKEUP_OPT) {
+              nc::go_page(id(disp1), nc::PAGE_HOME);
+            } else {
+              nc::draw_wakeups(id(disp1));
+              nc::draw_wakeup(id(disp1));
+              nc::draw_dots(id(disp1));
+            }
+
+    - action: wakeup  # one alarm clock; days: "01234" is Monday to Friday
+      variables:
+        index: int
+        clock_id: string
+        clock_time: string  # HH:MM; ESPHome refuses the name "time"
+        days: string
+        once: bool
+        enabled: bool
+        name: string
+        info: string
+      then:
+        - lambda: |-
+            namespace nc = nspanel_custom;
+            auto &list = nc::state().wakeups.list;
+            if (index < 1 || index > (int) list.size()) return;
+            auto &c = list[index - 1];
+            c.id = clock_id;
+            c.set_time(clock_time);
+            c.set_days(days);
+            c.once = once || c.days == 0;
+            c.enabled = enabled;
+            c.name = name;
+            c.info = info;
+            nc::draw_wakeups(id(disp1));
+
+    - action: wakeup_options  # opens or refreshes the light, music or curtains of the alarm clock being changed
+      variables:
+        title: string
+        label1: string
+        value1: string
+        label2: string
+        value2: string
+        label3: string
+        value3: string
+        label4: string
+        value4: string
+        label5: string
+        value5: string
+        label6: string
+        value6: string
+        active: int
+      then:
+        - lambda: |-
+            namespace nc = nspanel_custom;
+            auto &s = nc::state();
+            if (s.display_page != nc::PAGE_WAKEUP && s.display_page != nc::PAGE_WAKEUP_OPT) return;  // left meanwhile
+            s.wakeups.option_title = title;
+            const std::string labels[] = {label1, label2, label3, label4, label5, label6};
+            const std::string values[] = {value1, value2, value3, value4, value5, value6};
+            for (int n = 0; n < nc::WAKEUP_OPTIONS; n++) s.wakeups.options[n] = {labels[n], values[n], (active >> n & 1) != 0};
+            if (s.display_page == nc::PAGE_WAKEUP) nc::go_page(id(disp1), nc::PAGE_WAKEUP_OPT);
+            else nc::draw_wakeup_options(id(disp1));
 
     - action: timer_start  # start the kitchen timer (also from Home Assistant, e.g. by voice)
       variables:
@@ -656,7 +865,7 @@ api:
             t.done = false;
             nspanel_custom::draw_timer(id(disp1));
             nspanel_custom::draw_status(id(disp1));
-            id(ev_timer).execute("started", t.left_s);
+            id(ev_timer).execute("timer", "started", t.left_s);
 
     - action: timer_stop
       then:
@@ -666,7 +875,7 @@ api:
             t.left_s = 0;
             nspanel_custom::draw_timer(id(disp1));
             nspanel_custom::draw_status(id(disp1));
-            id(ev_timer).execute("reset", 0);
+            id(ev_timer).execute("timer", "reset", 0);
 
     - action: alarm  # the alarm page: title, state, its colour, whether a code is needed and up to 4 modes
       variables:
@@ -685,6 +894,7 @@ api:
       then:
         - lambda: |-
             auto &a = nspanel_custom::state().alarm;
+            const bool done = a.sent && a.state != std::string(state);
             a.title = title;
             a.state = state;
             a.color = (uint16_t) std::max<int>(0, std::min<int>(color, 65535));
@@ -693,16 +903,53 @@ api:
             a.modes[1] = {std::string(mode2), std::string(key2)};
             a.modes[2] = {std::string(mode3), std::string(key3)};
             a.modes[3] = {std::string(mode4), std::string(key4)};
+            if (done && nspanel_custom::state().display_page == nspanel_custom::PAGE_ALARM_CODE)
+              nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_ALARM);
             nspanel_custom::draw_alarm(id(disp1));
-            nspanel_custom::draw_more(id(disp1));
+            nspanel_custom::draw_home_buttons(id(disp1));
+            nspanel_custom::draw_dots(id(disp1));
+
+    - action: alarm_info  # more for the alarm page (ADR 0053): after every `alarm`, and with `error` when a code is refused
+      variables:
+        icon: string
+        info: string
+        active: string
+        ok: string
+        error: string
+      then:
+        - lambda: |-
+            auto &a = nspanel_custom::state().alarm;
+            a.icon = icon;
+            a.info = info;
+            a.active = active;
+            a.ok = ok;
+            a.error = error;
+            nspanel_custom::draw_alarm(id(disp1));
+            nspanel_custom::draw_home_buttons(id(disp1));
+
+    - action: alarm_button  # a button on home that opens the alarm page, beside the one for the QR code (ADR 0056)
+      variables:
+        enabled: bool
+        icon: string
+        color: int
+        label: string
+      then:
+        - lambda: |-
+            auto &s = nspanel_custom::state();
+            s.alarm_button = enabled;
+            s.alarm_icon = icon;
+            s.alarm_color = color;
+            s.alarm_label = label;
+            nspanel_custom::draw_home_buttons(id(disp1));
+            nspanel_custom::draw_dots(id(disp1));  // with the button, the page is not in the ring
 
     - action: alarm_open  # opens the alarm page (e.g. from a slot, or when the alarm is triggered)
       then:
         - lambda: |-
             auto &s = nspanel_custom::state();
-            s.alarm.code.clear();
-            id(disp1).send_command("sleep=0");
-            if (s.display_page != nspanel_custom::PAGE_ALARM) id(disp1).goto_page("alarm");
+            nspanel_custom::wake(id(disp1));  // digits being typed on the open page stay
+            const uint8_t page = nspanel_custom::alarm_page();
+            if (s.display_page != page && s.display_page != nspanel_custom::PAGE_ALARM_CODE) nspanel_custom::go_page(id(disp1), page);
             else nspanel_custom::draw_alarm(id(disp1));
 
     - action: countdown  # a full-screen countdown that runs on the panel (e.g. the exit delay of the alarm)
@@ -714,14 +961,18 @@ api:
         - lambda: |-
             auto &s = nspanel_custom::state();
             auto &c = s.countdown;
+            // Sent again, e.g. after a reconnect: a countdown the user has hidden stays hidden
+            const bool again = c.left > 0 && c.hidden && c.title == std::string(title);
             c.title = title;
             c.message = message;
             c.left = std::max<int>(1, std::min<int>(seconds, 3600));
+            if (again) return;
             c.hidden = false;
-            id(disp1).send_command("sleep=0");
+            nspanel_custom::wake(id(disp1));
             if (s.display_page != nspanel_custom::PAGE_COUNTDOWN) {
-              c.back_page = s.display_page == nspanel_custom::PAGE_ALARM ? nspanel_custom::PAGE_HOME : s.display_page;
-              id(disp1).goto_page("countdown");
+              c.back_page = s.display_page == nspanel_custom::PAGE_ALARM || s.display_page == nspanel_custom::PAGE_ALARM_CODE
+                                ? nspanel_custom::PAGE_HOME : s.display_page;
+              nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_COUNTDOWN);
             } else {
               nspanel_custom::draw_countdown(id(disp1));
             }
@@ -744,15 +995,118 @@ api:
               call.set_mode(climate::CLIMATE_MODE_OFF);
               call.perform();
             }
-            nspanel_custom::draw_more(id(disp1));
+            nspanel_custom::draw_dots(id(disp1));
+
+    - action: climate  # the climate page of a climate entity; taps come back as `detail` events with this key
+      variables:
+        key: string       # empty: no thermostat to open by swiping down
+        title: string
+        target: float
+        low: float        # range of the target; low = high: no target
+        high: float
+        step: float
+        current: string   # formatted, e.g. "19.8°"
+        mode1: string
+        mode2: string
+        mode3: string
+        mode4: string
+        active: int       # the mode that is on, 1-4; 0 = none
+        label1: string
+        value1: string
+        label2: string
+        value2: string
+        label3: string
+        value3: string
+        show: bool        # opens the page (from a tile); without it, swiping down does
+      then:
+        - lambda: |-
+            namespace nc = nspanel_custom;
+            auto &s = nc::state();
+            auto *c = nc::source_for(s.climate, std::string(key), show);
+            // While the user is choosing, an older target from Home Assistant must not jump back
+            const bool choosing = id(climate_send).is_running() && c->key == std::string(key);
+            const float chosen = c->target;
+            c->key = key;
+            c->title = title;
+            c->target = choosing ? chosen : target;
+            c->low = low;
+            c->high = high;
+            c->step = step > 0 ? step : 0.5f;
+            c->current = current;
+            const std::string modes[] = {mode1, mode2, mode3, mode4};
+            for (int n = 0; n < nc::CLIMATE_MODES; n++) c->modes[n] = modes[n];
+            c->active = std::max<int>(0, std::min<int>(active, nc::CLIMATE_MODES));
+            const std::string rows[][2] = {{label1, value1}, {label2, value2}, {label3, value3}};
+            for (int n = 0; n < nc::CLIMATE_ROWS; n++)
+              for (int part = 0; part < 2; part++) c->rows[n][part] = rows[n][part];
+            nc::share_source(s.climate, c);
+            if (show) nc::open_source(id(disp1), nc::PAGE_THERMOSTAT);
+            else nc::source_changed(id(disp1), nc::PAGE_THERMOSTAT);
+
+    - action: media  # the media page of a media player; taps come back as `detail` events with this key
+      variables:
+        key: string       # empty takes the page out of the page ring
+        title: string
+        source: string    # small line above the track
+        track: string
+        artist: string
+        playing: bool
+        position: int     # seconds; the panel counts on while it plays
+        duration: int     # seconds; 0 = no progress bar
+        volume: int       # 0-100; -1 = no volume
+        show: bool
+      then:
+        - lambda: |-
+            namespace nc = nspanel_custom;
+            auto &s = nc::state();
+            auto *m = nc::source_for(s.media, std::string(key), show);
+            m->key = key;
+            m->title = title;
+            m->source = source;
+            m->track = track;
+            m->artist = artist;
+            m->playing = playing;
+            m->position = std::max<int>(0, position);
+            m->duration = std::max<int>(0, duration);
+            m->volume = std::max<int>(-1, std::min<int>(volume, 100));
+            nc::share_source(s.media, m);
+            if (show) nc::open_source(id(disp1), nc::PAGE_MEDIA);
+            else nc::source_changed(id(disp1), nc::PAGE_MEDIA);
+
+    - action: cover  # the page of a curtain, screen or awning; taps come back as `detail` events with this key
+      variables:
+        key: string
+        title: string
+        state: string     # line under the position, e.g. "Closing"
+        position: int     # 0-100, 100 = open; -1 = not known
+        style: string     # screen (from the top), curtain (from the sides) or awning (out when open)
+        slide: bool       # it can be moved to a position
+        buttons: int      # what it can do: 1 open + 2 stop + 4 close
+        active: int       # the button that is lit: 1 while it opens, 3 while it closes, else 0
+        show: bool        # open the page; without it only the page that shows this key is changed
+      then:
+        - lambda: |-
+            namespace nc = nspanel_custom;
+            auto &c = nc::state().cover;
+            if (!show && c.key != std::string(key)) return;
+            if (c.key != std::string(key)) c = {};
+            c.key = key;
+            c.title = title;
+            c.state = state;
+            c.position = std::max(-1, std::min(100, (int) position));
+            c.style = nc::cover_style(std::string(style));
+            c.slide = slide;
+            c.buttons = buttons;
+            c.active = std::max(0, std::min(3, (int) active));
+            if (show) nc::open_source(id(disp1), nc::PAGE_COVER);
+            else nc::draw_cover(id(disp1));
 
     - action: calibration  # offset added to the panel's temperature sensor
       variables:
         offset: float
       then:
-        - number.set:
-            id: temp_offset
-            value: !lambda return std::max(-10.0f, std::min(offset, 10.0f));
+        - lambda: |-
+            nspanel_custom::set_from_ha(id(temp_offset), nspanel_custom::HA_TEMP_OFFSET, std::max(-10.0f, std::min(offset, 10.0f)));
 
     - action: show_page
       variables:
@@ -762,15 +1116,16 @@ api:
             auto &s = nspanel_custom::state();
             if (page >= 1 && page <= s.grid_count) {
               s.grid_shown = page;
+              s.grid_part = 0;
               if (s.display_page == nspanel_custom::PAGE_GRID) nspanel_custom::draw_grid(id(disp1));
-              else id(disp1).goto_page("grid");
+              else nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_GRID);
             } else {
-              id(disp1).goto_page("home");
+              nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
             }
 
     - action: wake
       then:
-        - lambda: id(disp1).send_command("sleep=0");
+        - lambda: nspanel_custom::wake(id(disp1));
 
     - action: beep
       variables:
@@ -796,8 +1151,9 @@ ota:
     id: ota_esphome
 
 wifi:
-  # Reboot only when Wi-Fi itself stays gone this long; a reboot then often clears a stuck radio
-  reboot_timeout: 15min
+  # Never reboot for Wi-Fi from here: that would stop a timer and blink the relays. The interval of a minute below
+  # restarts only the radio (firmware ADR 0047).
+  reboot_timeout: 0s
   # No power saving: the radio stays awake, so the connection is steadier and replies come faster
   power_save_mode: none
   # Wi-Fi network and password: from the device YAML (normally !secret wifi_ssid / wifi_password).
@@ -816,6 +1172,7 @@ wifi:
           if (!addrs.empty()) nspanel_custom::boot_log(id(disp1), std::string("wifi: IP ") + addrs[0].str_to(ipbuf));
         }
         nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_WIFI);
+        nspanel_custom::state().wifi_seen = true;
     - script.execute: update_boot_info
   on_disconnect:
     - lambda: |-
@@ -837,13 +1194,48 @@ interval:
     then:
       - lambda: |-
           if (nspanel_custom::state().boot_log_dirty) nspanel_custom::draw_boot_log(id(disp1));
+          const bool offline_changed = nspanel_custom::offline_tick(id(ha_time).now());
+          if (nspanel_custom::awake_tick(id(disp1)) || offline_changed) id(redraw).execute();
+          nspanel_custom::sleep_tick(id(disp1));
+          nspanel_custom::bluetooth_tick(id(disp1));
+          if (nspanel_custom::dim_tick(id(disp1))) {
+            const auto &dimming = nspanel_custom::state().dimming;
+            id(ev_dim).execute(dimming.slot->cover >= 0 ? "cover" : "dim", dimming.page, dimming.n, dimming.value);
+          }
+          nspanel_custom::cover_tick();
+          nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
+          // The sensors of what is on the screen
+          const auto publish = [](text_sensor::TextSensor *sensor, const std::string &value) {
+            if (!sensor->has_state() || sensor->state != value) sensor->publish_state(value);
+          };
+          publish(id(current_page), nspanel_custom::page_name(id(disp1)));
+          publish(id(detailed_entity), nspanel_custom::detailed_entity(id(disp1)));
+  - interval: 10ms
+    then:
+      - lambda: |-
+          if (!id(display_ready)) return;
+          nspanel_custom::dim_draw(id(disp1));
+          nspanel_custom::cover_draw(id(disp1));
+          nspanel_custom::pump(id(disp1));
   # No answer from the display: try the other baud rate. The Sonoff display software and a TFT older than 0.11.0
   # run at 115200, so a new TFT can still be uploaded to them.
   - interval: 5s
     startup_delay: 5s
     then:
       - lambda: |-
-          if (id(disp1).is_connected() || id(disp1).is_updating()) return;
+          if (id(disp1).is_updating()) return;
+          if (id(disp1).is_connected()) {
+            // Connected, but ESPHome only calls the display ready after an "OK", and sends the commands that turn
+            // those answers on just once. A sleeping or restarted display misses them: send them again after 15 s.
+            static uint8_t waiting = 0;
+            if (id(display_ready)) waiting = 0;
+            else if (++waiting > 3) {
+              waiting = 0;
+              ESP_LOGI("nspanel_custom", "The display is connected but not ready, waking it");
+              id(tf_uart).write_str("sleep=0\xFF\xFF\xFF" "bkcmd=3\xFF\xFF\xFF");
+            }
+            return;
+          }
           id(tf_uart).set_baud_rate(id(tf_uart).get_baud_rate() == 921600 ? 115200 : 921600);
           id(tf_uart).load_settings(false);
           ESP_LOGI("nspanel_custom", "No answer from the display, trying %u baud", (unsigned) id(tf_uart).get_baud_rate());
@@ -863,6 +1255,10 @@ interval:
             nspanel_custom::draw_timer(id(disp1));
             nspanel_custom::draw_status(id(disp1));
           }
+          if (s.stopwatch.running) nspanel_custom::draw_status(id(disp1));
+          for (auto &m : s.media)
+            if (m.playing && !s.offline && m.position < m.duration) m.position++;
+          nspanel_custom::draw_media_position(id(disp1));
           auto &c = s.countdown;
           if (c.left > 0) {
             c.left--;
@@ -872,8 +1268,12 @@ interval:
               nspanel_custom::draw_status(id(disp1));
             }
           }
+  - interval: 70ms  # the hundredths of the stopwatch; not 50 or 100, or their last digit would seem to stand still
+    then:
+      - lambda: if (nspanel_custom::state().stopwatch.running) nspanel_custom::draw_stopwatch_time(id(disp1));
   - interval: 2s
     then:
+      - lambda: nspanel_custom::draw_settings(id(disp1), id(notification_sound).state);  # changed in Home Assistant
       - if:
           condition:
             lambda: return nspanel_custom::state().display_page == nspanel_custom::PAGE_DIAG;
@@ -887,13 +1287,24 @@ interval:
             lambda: return nspanel_custom::state().display_page == nspanel_custom::PAGE_BOOT && id(display_ready);
           then:
             - script.execute: update_boot_info
-  # Show Wi-Fi setup instructions on the screen while the setup hotspot is open
+  # No Wi-Fi: restart the radio every 15 minutes, in case it hangs. Only after a day the panel itself, once nothing runs.
+  - interval: 60s
+    then:
+      - lambda: |-
+          static uint32_t minutes = 0;
+          if (wifi::global_wifi_component->is_connected()) minutes = 0;
+          if (wifi::global_wifi_component->is_connected() || nspanel_custom::hotspot_in_use()) return;
+          minutes++;
+          if (minutes >= 24 * 60 && !nspanel_custom::screen_in_use()) App.safe_reboot();
+          else if (minutes % 15 == 0) id(restart_radio).execute();
+  # Show Wi-Fi setup instructions on the screen while the setup hotspot is open. Not when the panel was connected
+  # since its start: then the network is only away for a while, and the screen stays as it is.
   - interval: 5s
     then:
       - lambda: |-
           auto &s = nspanel_custom::state();
           const bool ap = wifi::global_wifi_component->is_ap_active();
-          if (ap && id(display_ready) && !s.wifi_setup_shown) {
+          if (ap && id(display_ready) && !s.wifi_setup_shown && !s.wifi_seen) {
             nspanel_custom::boot_log(id(disp1), "wifi: Setup hotspot ${name}-setup open", 'W');
             s.boot_done = true;
             s.wifi_setup_shown = true;
@@ -927,12 +1338,6 @@ time:
               nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
     on_time_sync:
       then:
-        - lambda: |-
-            const uint32_t off = nspanel_custom::self_heating.on_time(id(ha_time).now().timestamp,
-                                                                      esp_timer_get_time() / 1000000);
-            if (off > 0)
-              ESP_LOGI("nspanel", "Power was off for at least %u min%s", (unsigned) (off / 60),
-                       nspanel_custom::self_heating.cold_start ? ": measuring the self-heating" : "");
         - script.execute: save_last_on
         - lambda: |-
             nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
@@ -945,6 +1350,17 @@ time:
               lambda: return !nspanel_custom::state().boot_done && !nspanel_custom::state().config_done;
             then:
               - script.execute: boot_wait_config
+
+  # Keeps the clock right without Home Assistant, also after a restart, as long as there is internet
+  - platform: sntp
+    id: internet_time
+    on_time_sync:
+      then:
+        - script.execute: save_last_on
+        - lambda: |-
+            if (!nspanel_custom::state().boot_done)
+              nspanel_custom::boot_log(id(disp1), "time: Synced with the internet");
+            nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
 
 globals:
   - id: last_on  # when the panel was last known to be on (epoch, 0 = unknown), to know how long the power was off
@@ -962,6 +1378,9 @@ globals:
   - id: display_ready
     type: bool
     initial_value: "false"
+  - id: boot_event  # 0 not sent yet, 1 lost because Home Assistant did not listen, 2 sent
+    type: uint8_t
+    initial_value: "0"
   - id: display_restarts
     type: uint8_t
     initial_value: "0"
@@ -978,24 +1397,35 @@ script:
       - lambda: |-
           const auto now = id(ha_time).now();
           if (!now.is_valid()) return;
+          auto &h = nspanel_custom::self_heating;
+          const int64_t uptime_s = esp_timer_get_time() / 1000000;
+          const uint32_t off = h.on_time(now.timestamp, uptime_s);
+          if (off > 0)
+            ESP_LOGI("nspanel", "Power was off for at least %u min%s", (unsigned) (off / 60),
+                     h.cold_start ? ": measuring the self-heating" : "");
           id(last_on) = now.timestamp;
           // Rounded, so it stops changing (and being written to flash) once the panel is warm
-          id(last_warmth) =
-              std::round(nspanel_custom::self_heating.warmth(esp_timer_get_time() / 1000000) * 100.0f) / 100.0f;
+          id(last_warmth) = std::round(h.warmth(uptime_s) * 100.0f) / 100.0f;
 
   # ---- events to Home Assistant (esphome.nspanel_custom) ----
+  # Sent only when Home Assistant listens (ha_listens): ESPHome drops an event before that, with a warning. A lost
+  # `boot` does no harm, because ask_config_on_connect asks for the configuration as soon as Home Assistant listens.
   - id: ev_simple
     parameters:
       type: string
     then:
-      - homeassistant.event:
-          event: esphome.nspanel_custom
-          data:
-            device_name: ${name}
-            type: !lambda return type;
-            api_version: !lambda return nspanel_custom::API_VERSION;
-            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
-            tft_version: !lambda return id(tft_version).state;
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: !lambda return type;
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  tft_version: !lambda return id(tft_version).state;
 
   - id: ev_tap
     mode: queued
@@ -1004,16 +1434,43 @@ script:
       slot: int
       action: string
     then:
-      - homeassistant.event:
-          event: esphome.nspanel_custom
-          data:
-            device_name: ${name}
-            type: tap
-            api_version: !lambda return nspanel_custom::API_VERSION;
-            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
-            page: !lambda return to_string(page);
-            slot: !lambda return to_string(slot);
-            action: !lambda return action;
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: tap
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  page: !lambda return to_string(page);
+                  slot: !lambda return to_string(slot);
+                  action: !lambda return action;
+
+  - id: ev_dim  # chosen by sliding on a tile: a brightness, every 250 ms while it changes, or the position of a curtain
+    mode: queued
+    parameters:
+      type: string
+      page: int
+      slot: int
+      value: int
+    then:
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: !lambda return type;
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  page: !lambda return to_string(page);
+                  slot: !lambda return to_string(slot);
+                  value: !lambda return to_string(value);
 
   - id: ev_detail  # a control button on the details page
     mode: queued
@@ -1021,17 +1478,38 @@ script:
       key: string
       index: int
       action: string
+      value: string
     then:
-      - homeassistant.event:
-          event: esphome.nspanel_custom
-          data:
-            device_name: ${name}
-            api_version: !lambda return nspanel_custom::API_VERSION;
-            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
-            type: detail
-            key: !lambda return key;
-            index: !lambda return to_string(index);
-            action: !lambda return action;
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  type: detail
+                  key: !lambda return key;
+                  index: !lambda return to_string(index);
+                  action: !lambda return action;
+                  value: !lambda return value;
+
+  - id: climate_send  # the target chosen on the climate page, once the user stops tapping
+    mode: restart
+    parameters:
+      key: string
+    then:
+      - delay: 700ms
+      - lambda: |-
+          for (const auto &c : nspanel_custom::state().climate)
+            if (!c.key.empty() && c.key == key) {
+              char target[12];
+              snprintf(target, sizeof(target), "%.2f", c.target);
+              id(ev_detail).execute(key, 0, "set", target);
+              return;
+            }
 
   - id: ev_hw_button
     mode: queued
@@ -1039,29 +1517,37 @@ script:
       button: string
       action: string
     then:
-      - homeassistant.event:
-          event: esphome.nspanel_custom
-          data:
-            device_name: ${name}
-            type: hw_button
-            api_version: !lambda return nspanel_custom::API_VERSION;
-            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
-            button: !lambda return button;
-            action: !lambda return action;
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: hw_button
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  button: !lambda return button;
+                  action: !lambda return action;
 
   - id: ev_page
     mode: queued
     parameters:
       page: int
     then:
-      - homeassistant.event:
-          event: esphome.nspanel_custom
-          data:
-            device_name: ${name}
-            type: page
-            api_version: !lambda return nspanel_custom::API_VERSION;
-            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
-            page: !lambda return to_string(page);
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: page
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  page: !lambda return to_string(page);
 
   - id: ev_notify_closed
     mode: queued
@@ -1070,15 +1556,19 @@ script:
       reason: string
       notify_id: string
     then:
-      - homeassistant.event:
-          event: esphome.nspanel_custom
-          data:
-            device_name: ${name}
-            type: notify_closed
-            api_version: !lambda return nspanel_custom::API_VERSION;
-            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
-            reason: !lambda return reason;
-            notify_id: !lambda return notify_id;
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: notify_closed
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  reason: !lambda return reason;
+                  notify_id: !lambda return notify_id;
 
   # ---- configuration from the integration ----
   - id: ask_config  # config_request 20 s after boot, then every 60 s, until config_done
@@ -1093,6 +1583,33 @@ script:
                 id: ev_simple
                 type: config_request
             - delay: 60s
+
+  # Home Assistant listens to events a moment after it connects. The `boot` event asks for the configuration when the
+  # display is ready; ask here when that event was lost, or does not come because the display does not answer.
+  - id: ask_config_on_connect
+    mode: restart
+    then:
+      - wait_until:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+      - delay: 200ms  # it subscribes to states and events in one go, and ha_listens sees the first
+      - wait_until:
+          condition:
+            lambda: return id(boot_event) != 0;
+          timeout: 10s
+      - if:
+          condition:
+            lambda: return !nspanel_custom::state().config_done;
+          then:
+            - if:
+                condition:
+                  lambda: return id(boot_event) != 2;
+                then:
+                  - script.execute:
+                      id: ev_simple
+                      type: config_request
+            - script.execute: ask_config
+      - lambda: if (id(boot_event) == 2) id(boot_event) = 1;  # it does not count for the next connection
 
   - id: before_tft_upload  # add-ons extend this to free the radio and memory before a TFT upload
     then:
@@ -1130,6 +1647,25 @@ script:
       - delay: 2s
       - lambda: App.safe_reboot();
 
+  # Right after the start ESPHome drops the answer: the "OK"s to its own set-up commands, which it does not queue,
+  # remove the question from its queue. So ask a moment later, and again while there is no answer.
+  - id: read_tft_version
+    mode: single
+    then:
+      - repeat:
+          count: 5
+          then:
+            - if:
+                condition:
+                  lambda: return !id(tft_version).has_state();
+                then:
+                  - delay: 500ms
+                  - component.update: tft_version
+                  - wait_until:
+                      condition:
+                        lambda: return id(tft_version).has_state();
+                      timeout: 500ms
+
   # Automatic TFT update (firmware ADR 0039): once the panel has started, upload the TFT when it is not of the
   # firmware's version. Every upload ends in a restart, which starts this again; the tries in flash end the circle.
   - id: tft_auto_update
@@ -1143,18 +1679,15 @@ script:
             lambda: return id(display_ready);
           timeout: 4min
       - delay: ${tft_auto_update_delay}
-      # No version yet: ask once more, so a lost answer is not taken for a TFT from before 0.10.0
+      # No version yet: ask again, so a lost answer is not taken for a TFT from before 0.10.0
       - if:
           condition:
             lambda: return id(display_ready) && !id(tft_version).has_state();
           then:
-            - lambda: id(disp1).send_command("sleep=0");
+            - lambda: nspanel_custom::wake(id(disp1));
             - delay: 1s
-            - component.update: tft_version
-            - wait_until:
-                condition:
-                  lambda: return id(tft_version).has_state();
-                timeout: 10s
+            - script.execute: read_tft_version
+            - script.wait: read_tft_version
       - if:
           condition:
             lambda: return id(tft_version).state == nspanel_custom::FIRMWARE_VERSION;
@@ -1163,19 +1696,22 @@ script:
           else:
             - while:
                 condition:
-                  # A display that does not answer is only uploaded to when an earlier try may have caused that
+                  # A display that never answered is only uploaded to when an earlier try may have caused that
                   lambda: |-
                     const uint32_t tries = nspanel_custom::tft_tries();
                     return id(tft_auto_update_switch).state && tries < ${tft_auto_update_tries} &&
-                           (id(display_ready) || tries > 0);
+                           (id(display_ready) || id(disp1).is_connected() || tries > 0);
                 then:
+                  - lambda: nspanel_custom::ask_tft_file("${tft_url}");
                   - wait_until:
                       condition:
-                        lambda: return !nspanel_custom::screen_in_use() && !id(tft_upload).is_running();
+                        lambda: |-
+                          return nspanel_custom::tft_file() != nspanel_custom::TftFile::ASKING &&
+                                 !nspanel_custom::screen_in_use() && !id(tft_upload).is_running();
                   - if:
                       condition:
                         lambda: |-
-                          return nspanel_custom::tft_available("${tft_url}") &&
+                          return nspanel_custom::tft_file() == nspanel_custom::TftFile::USABLE &&
                                  nspanel_custom::save_tft_tries(nspanel_custom::tft_tries() + 1);
                       then:
                         - lambda: |-
@@ -1187,13 +1723,13 @@ script:
                             url: "${tft_url}"
                         - script.wait: tft_upload
                       else:
-                        - delay: 1h  # no internet, or no file: ask again later, the display keeps working
+                        - delay: 1h  # no internet, no file or one of another version: ask again later, the display keeps working
             - lambda: |-
                 if (id(tft_auto_update_switch).state)
                   ESP_LOGW("nspanel", "TFT '%s', firmware %s: no automatic TFT update (%u of ${tft_auto_update_tries} tries used, "
                            "display %s); use the Upload TFT button", id(tft_version).state.c_str(),
                            nspanel_custom::FIRMWARE_VERSION, (unsigned) nspanel_custom::tft_tries(),
-                           id(display_ready) ? "answers" : "does not answer");
+                           id(display_ready) || id(disp1).is_connected() ? "answers" : "does not answer");
 
   # ---- boot screen ----
   - id: update_boot_info  # the device facts on the boot screen (every 2 s while it is shown)
@@ -1240,7 +1776,7 @@ script:
           nspanel_custom::boot_log(id(disp1), "app: Ready");
       - delay: 1s  # let the full bar be seen
       - lambda: |-
-          if (nspanel_custom::state().display_page == nspanel_custom::PAGE_BOOT) id(disp1).goto_page("home");
+          if (nspanel_custom::state().display_page == nspanel_custom::PAGE_BOOT) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
 
   - id: boot_wait_config  # Home Assistant is there but no configuration came: go to home 15 s after the time sync
     mode: single
@@ -1256,17 +1792,36 @@ script:
                 nspanel_custom::boot_log(id(disp1), "api: No configuration yet, starting; it applies when it comes", 'W');
             - script.execute: boot_finish
 
-  - id: boot_timeout  # without Home Assistant, go to home after 90 s anyway: the panel works without it
+  # Without Home Assistant, go to home anyway: the panel works without it. Sooner with the configuration in flash
+  - id: boot_timeout
     then:
-      - delay: 90s
+      - delay: !lambda 'return nspanel_custom::state().config_kept ? 30000 : 90000;'
       - if:
           condition:
             lambda: return !nspanel_custom::state().boot_done;
           then:
             - lambda: |-
-                nspanel_custom::boot_log(id(disp1), "api: No configuration, starting without HA", 'W');
+                nspanel_custom::boot_log(id(disp1), nspanel_custom::state().config_kept
+                                             ? "api: No Home Assistant, starting with the last configuration"
+                                             : "api: No configuration, starting without HA", 'W');
             - delay: 3s
             - script.execute: boot_finish
+
+  - id: keep_config  # in flash, for a start without Home Assistant; once after several changes in a row
+    mode: restart
+    then:
+      - delay: 10s
+      - lambda: |-
+          nspanel_custom::keep_config();
+          nspanel_custom::keep_timezone();
+
+  - id: restart_radio
+    mode: single
+    then:
+      - logger.log: "No Wi-Fi for 15 minutes, restarting the radio"
+      - wifi.disable:
+      - delay: 2s
+      - wifi.enable:
 
   # ---- display watchdog ----
   # If the display has not answered 45 s after boot (or after a restart of it), switch its power off and on,
@@ -1294,11 +1849,17 @@ script:
                 nspanel_custom::boot_log(nullptr, "nextion: No answer after 3 power cycles", 'E');
 
   # ---- drawing ----
+  - id: redraw_after_overflow
+    mode: restart
+    then:
+      - delay: 1s
+      - lambda: nspanel_custom::state().missed_draw = true;  # awake_tick draws
   - id: redraw
     then:
       - lambda: |-
           auto &s = nspanel_custom::state();
           if (s.display_page == nspanel_custom::PAGE_HOME) nspanel_custom::draw_home(id(disp1), id(ha_time).now());
+          else if (s.display_page == nspanel_custom::PAGE_BOOT) nspanel_custom::draw_boot(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_GRID) nspanel_custom::draw_grid(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_ENTITIES) nspanel_custom::draw_entities(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_WEATHER) nspanel_custom::draw_weather(id(disp1));
@@ -1309,27 +1870,67 @@ script:
           else if (s.display_page == nspanel_custom::PAGE_UTILITIES) nspanel_custom::draw_utilities(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_GRAPH) nspanel_custom::draw_graph(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_TIMER) nspanel_custom::draw_timer(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_STOPWATCH) nspanel_custom::draw_stopwatch(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_WAKEUPS) nspanel_custom::draw_wakeups(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_WAKEUP) nspanel_custom::draw_wakeup(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_WAKEUP_OPT) nspanel_custom::draw_wakeup_options(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_NOTIFY) nspanel_custom::draw_notify(id(disp1));
-          else if (s.display_page == nspanel_custom::PAGE_ALARM) nspanel_custom::draw_alarm(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_ALARM || s.display_page == nspanel_custom::PAGE_ALARM_CODE)
+            nspanel_custom::draw_alarm(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_COUNTDOWN) nspanel_custom::draw_countdown(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_THERMOSTAT) id(update_thermostat).execute();
+          else if (s.display_page == nspanel_custom::PAGE_MEDIA) nspanel_custom::draw_media(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_COVER) nspanel_custom::draw_cover(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_DIAG) id(update_diag).execute();
+          else nspanel_custom::draw_settings(id(disp1), id(notification_sound).state);
 
-  - id: ev_timer  # the kitchen timer: started, paused, reset or finished
+  - id: ev_timer  # the kitchen timer: started, paused, changed, reset or finished; the stopwatch: started, stopped or reset
     mode: queued
     parameters:
+      type: string
       state: string
       seconds: int
     then:
-      - homeassistant.event:
-          event: esphome.nspanel_custom
-          data:
-            device_name: ${name}
-            type: timer
-            api_version: !lambda return nspanel_custom::API_VERSION;
-            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
-            state: !lambda return state;
-            seconds: !lambda return to_string(seconds);
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: !lambda return type;
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  state: !lambda return state;
+                  seconds: !lambda return to_string(seconds);
+
+  - id: ev_wakeup  # an alarm clock (ADR 0045): the one being changed, as it is on the panel now
+    mode: queued
+    parameters:
+      action: string
+      index: int
+      step: int
+    then:
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: wakeup
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  action: !lambda return action;
+                  index: !lambda return to_string(index);
+                  step: !lambda return to_string(step);
+                  clock_id: !lambda return nspanel_custom::state().wakeups.edit.id;
+                  clock_time: !lambda return nspanel_custom::state().wakeups.edit.time();
+                  days: !lambda return nspanel_custom::state().wakeups.edit.day_list();
+                  once: !lambda 'return nspanel_custom::state().wakeups.edit.once ? "true" : "false";'
+                  enabled: !lambda 'return nspanel_custom::state().wakeups.edit.enabled ? "true" : "false";'
 
   - id: ev_alarm  # a mode chosen on the alarm page, with the code typed (Home Assistant checks it)
     mode: queued
@@ -1337,22 +1938,91 @@ script:
       key: string
       code: string
     then:
-      - homeassistant.event:
-          event: esphome.nspanel_custom
-          data:
-            device_name: ${name}
-            type: alarm
-            api_version: !lambda return nspanel_custom::API_VERSION;
-            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
-            mode: !lambda return key;
-            code: !lambda return code;
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: alarm
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  mode: !lambda return key;
+                  code: !lambda return code;
+
+  - id: silence_timer
+    then:
+      - lambda: |-
+          nspanel_custom::state().timer.done = false;
+          id(timer_finished).stop();
+          id(buzzer).stop();
+          nspanel_custom::draw_timer(id(disp1));
+
+  - id: timer_changed  # one event when the time has been set, not one for each number passed
+    mode: restart
+    then:
+      - delay: 1s
+      - lambda: id(ev_timer).execute("timer", "changed", nspanel_custom::state().timer.left_s);
+
+  - id: stopwatch_key  # start or stop, or back to zero
+    parameters:
+      reset: bool
+    then:
+      - lambda: |-
+          auto &w = nspanel_custom::state().stopwatch;
+          if (reset) w.running = false, w.before_ms = 0;
+          else w.toggle();
+          nspanel_custom::draw_stopwatch(id(disp1));
+          id(ev_timer).execute("stopwatch", reset ? "reset" : w.running ? "started" : "stopped", w.elapsed_ms() / 1000);
+
+  # A hardware button. On the timer page it sets the time and on the stopwatch page it is a key of the stopwatch
+  # (firmware ADR 0044); elsewhere, or with the screen asleep, it switches its relay and tells Home Assistant.
+  - id: hw_button
+    mode: queued
+    parameters:
+      right: bool
+      long_press: bool
+    then:
+      - lambda: |-
+          auto &s = nspanel_custom::state();
+          const bool timer = s.display_page == nspanel_custom::PAGE_TIMER;
+          if (!id(disp1).is_sleeping() && s.display_page == nspanel_custom::PAGE_WAKEUP) {  // as on the timer page
+            id(idle_home).execute();
+            s.touched_ms = millis();  // no screensaver, dimming or sleep while a button is used
+            if (right) s.wakeups.edit.turn_minute(long_press ? 10 : 1);
+            else s.wakeups.edit.turn_hour(1);
+            nspanel_custom::draw_wakeup(id(disp1));
+            return;
+          }
+          if (!id(disp1).is_sleeping() && (timer || s.display_page == nspanel_custom::PAGE_STOPWATCH)) {
+            id(idle_home).execute();
+            s.touched_ms = millis();
+            if (!timer) {
+              id(stopwatch_key).execute(!right);
+            } else if (s.timer.done) {
+              id(silence_timer).execute();
+            } else {
+              s.timer.turn(right ? 60 : 3600, right && long_press ? 10 : 1);
+              nspanel_custom::draw_timer(id(disp1));
+              id(timer_changed).execute();
+            }
+            return;
+          }
+          if (!long_press && (right ? s.settings.relay2_local : s.settings.relay1_local) &&
+              id(thermostat_relay) != (right ? 2 : 1)) {
+            if (right) id(relay2).toggle();
+            else id(relay1).toggle();
+          }
+          id(ev_hw_button).execute(right ? "right" : "left", long_press ? "long" : "short");
 
   - id: timer_finished  # wake the screen, show the timer and ring three times
     then:
       - lambda: |-
-          id(disp1).send_command("sleep=0");
-          if (nspanel_custom::state().display_page != nspanel_custom::PAGE_TIMER) id(disp1).goto_page("timer");
-          id(ev_timer).execute("finished", 0);
+          nspanel_custom::wake(id(disp1));
+          if (nspanel_custom::state().display_page != nspanel_custom::PAGE_TIMER) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_TIMER);
+          id(ev_timer).execute("timer", "finished", 0);
       - repeat:
           count: 3
           then:
@@ -1367,7 +2037,7 @@ script:
           const bool shown = s.display_page == nspanel_custom::PAGE_COUNTDOWN;
           c.left = 0;
           c.hidden = false;
-          if (shown) id(disp1).goto_page(nspanel_custom::PAGE_NAMES[c.back_page]);
+          if (shown) nspanel_custom::go_page(id(disp1), c.back_page);
           nspanel_custom::draw_status(id(disp1));
 
   - id: update_diag  # the facts of the diagnostics page (every 2 s while it is shown)
@@ -1402,13 +2072,24 @@ script:
   - id: update_thermostat  # copy the climate's state for the thermostat page
     then:
       - lambda: |-
-          auto &t = nspanel_custom::state().thermostat;
+          namespace nc = nspanel_custom;
+          auto &s = nc::state();
+          auto &t = s.climate[nc::SOURCE_PANEL];
           auto *c = id(panel_thermostat);
-          t.current = c->current_temperature;
+          const bool nl = nc::is_dutch(), heat = c->mode == climate::CLIMATE_MODE_HEAT;
+          const bool heating = c->action == climate::CLIMATE_ACTION_HEATING;
+          t.title = nl ? "Thermostaat" : "Thermostat";
+          if (!s.room.empty()) t.title += " · " + s.room;
           t.target = c->target_temperature;
-          t.heat = c->mode == climate::CLIMATE_MODE_HEAT;
-          t.heating = c->action == climate::CLIMATE_ACTION_HEATING;
-          nspanel_custom::draw_thermostat(id(disp1));
+          t.current = std::isnan(c->current_temperature) ? std::string() : nc::format_number(c->current_temperature, 1) + "°";
+          t.modes[0] = nl ? "Verwarmen" : "Heat";
+          t.modes[1] = nl ? "Uit" : "Off";
+          t.active = heat ? 1 : 2;
+          t.rows[0][0] = nl ? "Verwarming" : "Heating";
+          t.rows[0][1] = !heat ? (nl ? "Uit" : "Off") : heating ? (nl ? "Aan" : "On") : (nl ? "Op temperatuur" : "Idle");
+          t.rows[1][0] = s.temp_out.empty() ? "" : nl ? "Buiten" : "Outdoor";
+          t.rows[1][1] = s.temp_out;
+          nc::draw_climate(id(disp1));
 
   - id: cleaning_mode  # touch off for a while, with a countdown on the clock page; a new start restarts it
     mode: restart
@@ -1418,8 +2099,8 @@ script:
       - lambda: |-
           auto &s = nspanel_custom::state();
           s.cleaning_left = std::max<int>(1, std::min<int>(seconds, 600));
-          id(disp1).send_command("sleep=0");
-          if (s.display_page != nspanel_custom::PAGE_CLOCK) id(disp1).goto_page("clock");
+          nspanel_custom::wake(id(disp1));
+          if (s.display_page != nspanel_custom::PAGE_CLOCK) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_CLOCK);
           else nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
       - while:
           condition:
@@ -1430,16 +2111,7 @@ script:
                 auto &s = nspanel_custom::state();
                 if (s.cleaning_left > 0) s.cleaning_left--;
                 nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
-                if (s.cleaning_left == 0) id(disp1).goto_page("home");
-
-  - id: idle_clock  # the clock page after idle_s without a touch (screensaver); restarted by every touch
-    mode: restart
-    then:
-      - delay: !lambda return std::max<uint32_t>(1, nspanel_custom::state().idle_s) * 1000;
-      - lambda: |-
-          auto &s = nspanel_custom::state();
-          if (s.idle_s > 0 && s.boot_done && !s.notify_shown && s.display_page != nspanel_custom::PAGE_CLOCK)
-            id(disp1).goto_page("clock");
+                if (s.cleaning_left == 0) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
 
   - id: idle_home  # back to home after home_after_s without a touch
     mode: restart
@@ -1452,8 +2124,12 @@ script:
                             s.display_page == nspanel_custom::PAGE_UTILITIES || s.display_page == nspanel_custom::PAGE_GRAPH ||
                             s.display_page == nspanel_custom::PAGE_THERMOSTAT || s.display_page == nspanel_custom::PAGE_DIAG ||
                             (s.display_page == nspanel_custom::PAGE_TIMER && !s.timer.done) ||
-                            s.display_page == nspanel_custom::PAGE_ALARM;
-          if (s.settings.home_after_s > 0 && away) id(disp1).goto_page("home");
+                            (s.display_page == nspanel_custom::PAGE_STOPWATCH && !s.stopwatch.running) ||
+                            (s.display_page >= nspanel_custom::PAGE_WAKEUPS && s.display_page <= nspanel_custom::PAGE_WAKEUP_OPT) ||
+                            s.display_page == nspanel_custom::PAGE_MEDIA || s.display_page == nspanel_custom::PAGE_ALARM ||
+                            s.display_page == nspanel_custom::PAGE_SETTINGS || s.display_page == nspanel_custom::PAGE_COVER ||
+                            s.display_page == nspanel_custom::PAGE_ALARM_CODE;
+          if (s.settings.home_after_s > 0 && away) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
 
   # ---- notifications ----
   - id: notify_timeout
@@ -1475,13 +2151,13 @@ script:
             s.page_before_notify = s.display_page;
             s.notify_shown = true;
           }
-          id(disp1).send_command("sleep=0");  // wake the screen
-          if (s.display_page != nspanel_custom::PAGE_NOTIFY) id(disp1).goto_page("notify");
+          nspanel_custom::wake(id(disp1));  // wake the screen
+          if (s.display_page != nspanel_custom::PAGE_NOTIFY) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_NOTIFY);
           else nspanel_custom::draw_notify(id(disp1));
           const auto &m = s.messages.front();
           if (m.seq == s.shown_seq) return;  // already running (a lower message was queued behind it)
           s.shown_seq = m.seq;
-          if (m.beep) {
+          if (m.beep && id(notification_sound).state) {
             if (m.level == "alarm") id(buzzer).play("alarm:d=8,o=6,b=200:c,p,c,p,c,p,c,p,c,p,c");
             else if (m.level == "doorbell") id(buzzer).play("doorbell:d=4,o=6,b=100:e,c");
             else if (m.level == "warning") id(buzzer).play("warn:d=8,o=6,b=180:e,c,e,c");
@@ -1506,8 +2182,7 @@ script:
             return;
           }
           s.notify_shown = false;
-          id(disp1).goto_page(nspanel_custom::PAGE_NAMES[s.page_before_notify == nspanel_custom::PAGE_NOTIFY ?
-                                                         nspanel_custom::PAGE_HOME : s.page_before_notify]);
+          nspanel_custom::go_page(id(disp1), nspanel_custom::page_after_notify());
 
   - id: notify_clear_all
     then:
@@ -1518,8 +2193,7 @@ script:
           id(notify_timeout).stop();
           if (s.notify_shown) {
             s.notify_shown = false;
-            id(disp1).goto_page(nspanel_custom::PAGE_NAMES[s.page_before_notify == nspanel_custom::PAGE_NOTIFY ?
-                                                           nspanel_custom::PAGE_HOME : s.page_before_notify]);
+            nspanel_custom::go_page(id(disp1), nspanel_custom::page_after_notify());
           }
 
 # ---------------- Display (Nextion) ----------------
@@ -1528,7 +2202,7 @@ uart:
     tx_pin: 16
     rx_pin: 17
     baud_rate: 921600  # as in the TFT (program.nx)
-    rx_buffer_size: 1024
+    rx_buffer_size: 2048  # 4 bytes for every command of a page (up to 300), read after the page is drawn
 
 display:
   - platform: nextion
@@ -1542,16 +2216,19 @@ display:
     touch_sleep_timeout: 60
     auto_wake_on_touch: true
     update_interval: never
+    on_buffer_overflow:  # the display lost commands: draw the page again once it is quiet
+      then:
+        - script.execute: redraw_after_overflow
     on_setup:
       then:
         - lambda: |-
             id(display_ready) = true;
+            nspanel_custom::sent_brightness() = -1;  // a restarted display is at full brightness
             id(display_restarts) = 0;
             auto &s = nspanel_custom::state();
             if (!s.boot_done) {
               // The display starts on the boot screen: device info and the start-up log
-              s.display_page = nspanel_custom::PAGE_BOOT;
-              nspanel_custom::clear_cache(nspanel_custom::PAGE_BOOT);
+              nspanel_custom::page_opened(nspanel_custom::PAGE_BOOT);
               id(update_boot_info).execute();
               nspanel_custom::boot_log(id(disp1), "nextion: Display ready");
               nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_DISPLAY);
@@ -1559,17 +2236,17 @@ display:
                 nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_WIFI);
             } else {
               // The display restarted on its own (or after a TFT upload): straight back to home
-              id(disp1).goto_page("home");
+              nspanel_custom::display_restarted();
+              nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
             }
-        - component.update: tft_version
         - script.execute: ask_config
         - script.execute: boot_timeout
-        - wait_until:  # the boot event carries the TFT version; the display answers within a moment
-            condition:
-              lambda: return id(tft_version).has_state();
-            timeout: 2s
+        - script.execute: read_tft_version  # the boot event carries the TFT version
+        - script.wait: read_tft_version
         - lambda: |-
             if (!id(tft_version).has_state()) nspanel_custom::boot_log(id(disp1), "nextion: TFT version unknown", 'W');
+        - lambda: |-
+            id(boot_event) = nspanel_custom::ha_listens() ? 2 : 1;
         - script.execute:
             id: ev_simple
             type: boot
@@ -1577,8 +2254,14 @@ display:
       then:
         - lambda: |-
             auto &s = nspanel_custom::state();
-            nspanel_custom::clear_cache(x);  // the display redrew the page from its defaults
-            s.display_page = x;
+            if (!nspanel_custom::page_opened(x)) return;
+            if (x != nspanel_custom::PAGE_ALARM_CODE) s.alarm.forget();  // a code is never kept on the panel
+            // The theme changed while this page was on its way: open it again, in the right background
+            if (x != nspanel_custom::PAGE_BOOT && nspanel_custom::background_changed()) {
+              nspanel_custom::go_page(id(disp1), x);
+              return;
+            }
+            s.missed_draw = id(disp1).is_sleeping();  // then nothing below arrives: awake_tick draws again
             if (x == nspanel_custom::PAGE_NOTIFY) {
               nspanel_custom::apply_theme(id(disp1), x);
               nspanel_custom::draw_notify(id(disp1));
@@ -1594,152 +2277,325 @@ display:
             else if (x == nspanel_custom::PAGE_UTILITIES) nspanel_custom::draw_utilities(id(disp1));
             else if (x == nspanel_custom::PAGE_GRAPH) nspanel_custom::draw_graph(id(disp1));
             else if (x == nspanel_custom::PAGE_TIMER) nspanel_custom::draw_timer(id(disp1));
-            else if (x == nspanel_custom::PAGE_ALARM) nspanel_custom::draw_alarm(id(disp1));
+            else if (x == nspanel_custom::PAGE_STOPWATCH) nspanel_custom::draw_stopwatch(id(disp1));
+            else if (x == nspanel_custom::PAGE_WAKEUPS) nspanel_custom::draw_wakeups(id(disp1));
+            else if (x == nspanel_custom::PAGE_WAKEUP) nspanel_custom::draw_wakeup(id(disp1));
+            else if (x == nspanel_custom::PAGE_WAKEUP_OPT) nspanel_custom::draw_wakeup_options(id(disp1));
+            else if (x == nspanel_custom::PAGE_ALARM || x == nspanel_custom::PAGE_ALARM_CODE) nspanel_custom::draw_alarm(id(disp1));
             else if (x == nspanel_custom::PAGE_COUNTDOWN) nspanel_custom::draw_countdown(id(disp1));
             else if (x == nspanel_custom::PAGE_THERMOSTAT) id(update_thermostat).execute();
+            else if (x == nspanel_custom::PAGE_MEDIA) nspanel_custom::draw_media(id(disp1));
+            else if (x == nspanel_custom::PAGE_COVER) nspanel_custom::draw_cover(id(disp1));
             else if (x == nspanel_custom::PAGE_DIAG) id(update_diag).execute();
+            else nspanel_custom::draw_settings(id(disp1), id(notification_sound).state);
             id(ev_page).execute(nspanel_custom::event_page());
     on_touch:
       then:
         - lambda: |-
             namespace nc = nspanel_custom;
             auto &s = nc::state();
+            s.touched_ms = millis();
+            nc::apply_brightness(id(disp1), id(ha_time).now());
             if (nc::touch_blocked()) return;  // cleaning mode or child lock
             if (touch_event) {  // pressed
               id(idle_home).execute();
-              if (s.idle_s > 0) id(idle_clock).execute();
               id(touch_started_ms) = millis();
               id(touch_component) = component_id;
+              if (page_id == nc::PAGE_COVER && component_id >= nc::COVER_ZONE && component_id < nc::COVER_ZONE + nc::COVER_ZONES)
+                nc::cover_slide(component_id - nc::COVER_ZONE);
               return;
             }
-            if (component_id != id(touch_component)) return;  // released somewhere else
+            if (page_id == nc::PAGE_TIMER && component_id >= nc::WHEEL_HOUR && component_id <= nc::WHEEL_SECOND + 1) {
+              if (id(touch_component) == 0) return;
+              if (s.timer.done) {  // it rings: only stop that
+                id(touch_component) = 0;
+                id(silence_timer).execute();
+                return;
+              }
+              if (s.timer.running) return;
+              const int unit = component_id >= nc::WHEEL_SECOND ? 1 : component_id >= nc::WHEEL_MINUTE ? 60 : 3600;
+              s.timer.turn(unit, (component_id - nc::WHEEL_HOUR) % 2 ? -1 : 1);
+              nc::draw_timer(id(disp1));
+              id(timer_changed).execute();
+              return;
+            }
+            if (page_id == nc::PAGE_GRID && component_id >= nc::DIM_ZONE && component_id < nc::DIM_ZONE + 2 * nc::TILES) {
+              if (id(touch_component) == 0) return;
+              if (s.offline) {  // the title says why, once
+                id(touch_component) = 0;
+                nc::show_hint();
+                id(redraw).execute();
+                return;
+              }
+              nc::dim_step(id(disp1), (component_id - nc::DIM_ZONE) / 2 + 1, (component_id - nc::DIM_ZONE) % 2 == 0);
+              return;
+            }
+            if (page_id == nc::PAGE_WAKEUP && component_id >= nc::WHEEL_HOUR && component_id <= nc::WHEEL_MINUTE + 1) {
+              if (id(touch_component) == 0) return;
+              const int step = (component_id - nc::WHEEL_HOUR) % 2 ? -1 : 1;
+              if (component_id >= nc::WHEEL_MINUTE) s.wakeups.edit.turn_minute(step);
+              else s.wakeups.edit.turn_hour(step);
+              nc::draw_wakeup(id(disp1));
+              return;
+            }
+            // Released. The top bar and swipes work the same on every page that has them (firmware ADR 0041).
+            const uint8_t touched = id(touch_component);
+            id(touch_component) = 0;
+            ESP_LOGI("nspanel", "Touch: page %d, pressed %d, released %d", page_id, touched, component_id);
+            if (touched == 0) return;  // the press was not seen, e.g. the touch that woke the display
+            // The settings and the thermostat are no pages of the ring: to the side closes them too
+            if ((page_id == nc::PAGE_SETTINGS || nc::pulled_shown()) && component_id != nc::TOP_CLOSE && component_id != nc::TOP_HOME &&
+                (component_id == nc::SWIPE_LEFT || component_id == nc::SWIPE_RIGHT || component_id == nc::TOP_PREV ||
+                 component_id == nc::TOP_NEXT)) {
+              nc::go_page(id(disp1), s.pulled_from);
+              return;
+            }
+            const bool vertical = component_id == nc::SWIPE_DOWN || component_id == nc::SWIPE_UP;
+            const bool swipe = vertical || component_id == nc::SWIPE_LEFT || component_id == nc::SWIPE_RIGHT;
+            if (swipe || (nc::has_top_bar(page_id) && component_id == touched &&
+                          (component_id == nc::TOP_HOME || component_id == nc::TOP_PREV || component_id == nc::TOP_NEXT ||
+                           component_id == nc::TOP_CLOSE))) {
+              if (page_id == nc::PAGE_TIMER && s.timer.done) {  // it rings: only stop that
+                id(silence_timer).execute();
+                if (component_id != nc::TOP_CLOSE) return;
+              }
+              if (page_id == nc::PAGE_WAKEUP) return;  // only Cancel or Save leaves an alarm clock
+              if (vertical && page_id == nc::PAGE_WAKEUP_OPT) return;  // part of that alarm clock
+              if (vertical) nc::swipe_vertical(id(disp1), component_id == nc::SWIPE_DOWN);
+              else if (component_id == nc::TOP_CLOSE || (page_id == nc::PAGE_QRCODE && s.qr_button) ||
+                       (page_id == nc::PAGE_ALARM && s.alarm_button)) nc::go_page(id(disp1), nc::PAGE_HOME);
+              else if (page_id == nc::PAGE_ALARM_CODE) nc::go_page(id(disp1), nc::PAGE_ALARM);
+              else if (page_id == nc::PAGE_DETAILS) nc::go_page(id(disp1), s.details.back_page);
+              else if (page_id == nc::PAGE_GRAPH) nc::go_page(id(disp1), s.graph.back_page);
+              else if (page_id == nc::PAGE_WAKEUP_OPT) nc::go_page(id(disp1), nc::PAGE_WAKEUP);
+              else if (nc::opened_shown()) nc::go_page(id(disp1), s.opened_from);
+              else if (component_id == nc::TOP_HOME) { if (page_id != nc::PAGE_HOME) nc::go_page(id(disp1), nc::PAGE_HOME); }
+              else if (nc::ring_go(id(disp1), component_id == nc::SWIPE_LEFT || component_id == nc::TOP_NEXT ? 1 : -1))
+                id(ev_page).execute(nc::event_page());
+              return;
+            }
+            if (page_id == nc::PAGE_MEDIA && component_id >= nc::VOLUME_ZONE &&
+                component_id < nc::VOLUME_ZONE + nc::VOLUME_ZONES && touched >= nc::VOLUME_ZONE) {
+              auto &m = s.media[s.media_shown];
+              if (m.volume < 0) return;
+              if (s.offline) { nc::show_hint(); id(redraw).execute(); return; }
+              m.volume = (component_id - nc::VOLUME_ZONE) * 5;
+              nc::draw_media(id(disp1));
+              id(ev_detail).execute(m.key, 0, "set", to_string(m.volume));
+              return;
+            }
+            if (page_id == nc::PAGE_DETAILS && component_id >= nc::VOLUME_ZONE &&
+                component_id < nc::VOLUME_ZONE + nc::VOLUME_ZONES && touched >= nc::VOLUME_ZONE) {
+              auto &dt = s.details;
+              if (dt.slider < 0) return;
+              if (s.offline) { nc::show_hint(); id(redraw).execute(); return; }
+              dt.slider = (component_id - nc::VOLUME_ZONE) * 5;
+              nc::draw_detail_slider(id(disp1));
+              id(ev_detail).execute(dt.key, 0, "set", to_string(dt.slider));
+              return;
+            }
+            if (page_id == nc::PAGE_COVER && component_id >= nc::COVER_ZONE && component_id < nc::COVER_ZONE + nc::COVER_ZONES) {
+              auto &c = s.cover;
+              if (s.offline) { nc::show_hint(); id(redraw).execute(); return; }
+              if (!c.slide) return;
+              nc::cover_slide(component_id - nc::COVER_ZONE);
+              c.held = false;
+              id(ev_detail).execute(c.key, 0, "set", to_string(c.chosen));
+              return;
+            }
+            if (component_id != touched) return;  // released somewhere else
             const bool long_press = millis() - id(touch_started_ms) >= ${long_press_ms};
             const std::string action = long_press ? "long" : "short";
+            if (s.offline && nc::needs_ha(page_id, component_id)) {  // grey: the title says why (firmware ADR 0047)
+              nc::show_hint();
+              id(redraw).execute();
+              return;
+            }
 
-            if (page_id == nc::PAGE_CLOCK) { id(disp1).goto_page("home"); return; }
+            if (page_id == nc::PAGE_CLOCK) { nc::go_page(id(disp1), nc::wake_page()); return; }
             if (page_id == nc::PAGE_HOME) {
-              if (component_id == nc::HOME_WEATHER) { id(disp1).goto_page("weather"); return; }
+              if (component_id == nc::HOME_WEATHER) { nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_WEATHER); return; }
+              if (const uint8_t opens = nc::home_button_page(component_id)) { nc::go_page(id(disp1), opens); return; }
               if (component_id == nc::HOME_CLOCK) {
-                if (long_press) id(disp1).goto_page("diag");
+                if (long_press) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_DIAG);
                 return;
               }
-              if (component_id == nc::HOME_MORE) {
-                nc::ring_go(id(disp1), 1);
-                return;
-              }
-              uint8_t value = nc::home_value_for(component_id);
-              if (value > 0) {
-                const auto &v = s.values[value - 1];
-                if (!v.icon.empty() || !v.value.empty()) id(ev_tap).execute(nc::TAP_PAGE_VALUES, value, action);
-                return;
-              }
-              uint8_t slot = nc::home_slot_for(component_id);
-              if (slot > 0 && !s.home[slot - 1].empty()) id(ev_tap).execute(0, slot, action);
+              const uint8_t tile = nc::home_tile_for(component_id);
+              int8_t what[nc::HOME_TILES];
+              if (tile > 0 && tile <= nc::home_tiles(what) && what[tile - 1] > 0)
+                id(ev_tap).execute(nc::TAP_PAGE_VALUES, what[tile - 1], action);
             } else if (page_id == nc::PAGE_GRID) {
-              if (component_id == nc::GRID_HOME) { id(disp1).goto_page("home"); return; }
-              if (component_id == nc::GRID_PREV || component_id == nc::GRID_NEXT) {
-                if (nc::ring_go(id(disp1), component_id == nc::GRID_NEXT ? 1 : -1)) id(ev_page).execute(nc::event_page());
-                return;
-              }
-              uint8_t slot = nc::grid_slot_for(component_id);
-              if (slot > 0 && !s.grid[s.grid_shown - 1][slot - 1].empty())
-                id(ev_tap).execute(s.grid_shown, slot, action);
+              const uint8_t tile = nc::tile_for(component_id);
+              const int n = s.grid_part * nc::TILES + tile;
+              const auto *slot = nc::slot_at(s.grid_shown, n);
+              if (s.offline && slot != nullptr && slot->relay > 0) {  // as the hardware buttons
+                if (long_press || id(thermostat_relay) == slot->relay) return;
+                if (slot->relay == 2) id(relay2).toggle();
+                else id(relay1).toggle();
+              } else if (tile > 0 && slot != nullptr && !slot->empty()) id(ev_tap).execute(s.grid_shown, n, action);
             } else if (page_id == nc::PAGE_ENTITIES) {
-              if (component_id == nc::ENT_HOME) { id(disp1).goto_page("home"); return; }
-              if (component_id == nc::ENT_PREV || component_id == nc::ENT_NEXT) {
-                if (nc::ring_go(id(disp1), component_id == nc::ENT_NEXT ? 1 : -1)) id(ev_page).execute(nc::event_page());
-                return;
-              }
               uint8_t row = nc::entity_row_for(component_id);
               if (row > 0 && !s.ent[s.ent_shown - 1][row - 1].empty())
                 id(ev_tap).execute(nc::PAGE_EVENT_ENTITIES + s.ent_shown, row, action);
             } else if (page_id == nc::PAGE_DETAILS) {
               if (component_id == nc::DETAILS_BACK) {
-                id(disp1).goto_page(nc::PAGE_NAMES[s.details.back_page]);
+                nspanel_custom::go_page(id(disp1), s.details.back_page);
                 return;
               }
               uint8_t n = nc::detail_button_for(component_id);
-              if (n > 0) id(ev_detail).execute(s.details.key, n, action);
-            } else if (page_id == nc::PAGE_QRCODE) {
-              if (component_id == nc::QR_HOME) id(disp1).goto_page("home");
-              else if (component_id == nc::QR_PREV || component_id == nc::QR_NEXT)
-                nc::ring_go(id(disp1), component_id == nc::QR_NEXT ? 1 : -1);
-            } else if (page_id == nc::PAGE_UTILITIES) {
-              if (component_id == nc::UTIL_HOME) id(disp1).goto_page("home");
-              else if (component_id == nc::UTIL_PREV || component_id == nc::UTIL_NEXT)
-                nc::ring_go(id(disp1), component_id == nc::UTIL_NEXT ? 1 : -1);
+              if (n > 0) id(ev_detail).execute(s.details.key, n, action, "");
             } else if (page_id == nc::PAGE_GRAPH) {
-              if (component_id == nc::GRAPH_BACK) id(disp1).goto_page(nc::PAGE_NAMES[s.graph.back_page]);
+              if (component_id == nc::GRAPH_BACK) nspanel_custom::go_page(id(disp1), s.graph.back_page);
             } else if (page_id == nc::PAGE_TIMER) {
               auto &t = s.timer;
-              const bool was_done = t.done;
-              t.done = false;
-              if (was_done) { id(timer_finished).stop(); id(buzzer).stop(); }
-              if (component_id == nc::TIMER_HOME) { id(disp1).goto_page("home"); return; }
-              if (component_id == nc::TIMER_PREV || component_id == nc::TIMER_NEXT) {
-                nc::ring_go(id(disp1), component_id == nc::TIMER_NEXT ? 1 : -1);
-                return;
-              }
-              int add = component_id == nc::TIMER_MINUS1 ? -60 : component_id == nc::TIMER_PLUS1 ? 60
-                        : component_id == nc::TIMER_PLUS5 ? 300 : component_id == nc::TIMER_PLUS10 ? 600 : 0;
-              if (add != 0) {
-                t.left_s = (uint32_t) std::max<int>(0, std::min<int>((int) t.left_s + add, 86399));
-                if (t.left_s == 0) t.running = false;
-              } else if (component_id == nc::TIMER_START && t.left_s > 0) {
+              if (t.done) { id(silence_timer).execute(); return; }  // it rings: any key only stops that
+              if (component_id == nc::TIMER_START && t.left_s > 0) {
+                id(timer_changed).stop();
                 t.running = !t.running;
-                id(ev_timer).execute(t.running ? "started" : "paused", t.left_s);
+                id(ev_timer).execute("timer", t.running ? "started" : "paused", t.left_s);
               } else if (component_id == nc::TIMER_RESET) {
+                id(timer_changed).stop();
                 t.running = false;
                 t.left_s = 0;
-                id(ev_timer).execute("reset", 0);
+                id(ev_timer).execute("timer", "reset", 0);
               }
               nc::draw_timer(id(disp1));
-            } else if (page_id == nc::PAGE_ALARM) {
-              auto &a = s.alarm;
-              if (component_id == nc::ALARM_HOME) { a.code.clear(); id(disp1).goto_page("home"); return; }
-              static const uint8_t DIGITS[] = {nc::ALARM_KEY_0, nc::ALARM_KEY_1, nc::ALARM_KEY_2, nc::ALARM_KEY_3,
-                                               nc::ALARM_KEY_4, nc::ALARM_KEY_5, nc::ALARM_KEY_6, nc::ALARM_KEY_7,
-                                               nc::ALARM_KEY_8, nc::ALARM_KEY_9};
-              for (int digit = 0; digit < 10; digit++) {
-                if (component_id == DIGITS[digit] && a.code.size() < 10) a.code += (char) ('0' + digit);
+            } else if (page_id == nc::PAGE_STOPWATCH) {
+              if (component_id == nc::STOPWATCH_START) id(stopwatch_key).execute(false);
+              else if (component_id == nc::STOPWATCH_RESET) id(stopwatch_key).execute(true);
+            } else if (page_id == nc::PAGE_WAKEUPS) {
+              auto &w = s.wakeups;
+              static const uint8_t ROWS[] = {nc::WAKEUP_ROW1, nc::WAKEUP_ROW2, nc::WAKEUP_ROW3};
+              static const uint8_t ON[] = {nc::WAKEUP_ON1, nc::WAKEUP_ON2, nc::WAKEUP_ON3};
+              const bool add = component_id == nc::WAKEUP_NEW;
+              size_t n = 0;
+              while (n < nc::WAKEUP_ROWS && component_id != ROWS[n] && component_id != ON[n]) n++;
+              const size_t i = w.part * nc::WAKEUP_ROWS + n;
+              if (!add && (n == nc::WAKEUP_ROWS || i >= w.list.size())) return;
+              if (add || component_id == ROWS[n]) {
+                w.edit = add ? nc::Wakeup{} : w.list[i];
+                id(ev_wakeup).execute("edit", 0, 0);  // Home Assistant keeps its light, music and curtains until Save
+                nc::go_page(id(disp1), nc::PAGE_WAKEUP);
+              } else {
+                w.list[i].enabled = !w.list[i].enabled;
+                w.edit = w.list[i];
+                id(ev_wakeup).execute("enabled", 0, 0);
+                nc::draw_wakeups(id(disp1));
               }
-              if (component_id == nc::ALARM_KEY_DEL && !a.code.empty()) a.code.pop_back();
-              const uint8_t MODES[] = {nc::ALARM_MODE1, nc::ALARM_MODE2, nc::ALARM_MODE3, nc::ALARM_MODE4};
-              for (int n = 0; n < nc::ALARM_MODES; n++) {
-                if (component_id == MODES[n] && !a.modes[n].key.empty()) {
-                  id(ev_alarm).execute(a.modes[n].key, a.code);
-                  a.code.clear();  // never kept on the panel
+            } else if (page_id == nc::PAGE_WAKEUP) {
+              auto &w = s.wakeups;
+              auto &c = w.edit;
+              if (component_id == nc::WAKEUP_CANCEL) { nc::go_page(id(disp1), nc::PAGE_WAKEUPS); return; }
+              const bool part = component_id == nc::WAKEUP_LIGHT || component_id == nc::WAKEUP_MUSIC || component_id == nc::WAKEUP_COVERS;
+              if (part || component_id == nc::WAKEUP_SAVE) {
+                if (part) {
+                  id(ev_wakeup).execute(component_id == nc::WAKEUP_LIGHT ? "light" : component_id == nc::WAKEUP_MUSIC ? "music" : "covers", 0, 0);
+                } else {
+                  id(ev_wakeup).execute("save", 0, 0);
+                  nc::go_page(id(disp1), nc::PAGE_WAKEUPS);
+                  return;
                 }
               }
-              if (component_id == nc::ALARM_KEY_OK) a.code.clear();
+              if (component_id == nc::WAKEUP_ENABLED) c.enabled = !c.enabled;
+              else if (component_id == nc::WAKEUP_ONCE) c.toggle_once();
+              else if (component_id >= nc::WAKEUP_DAY0 && component_id <= nc::WAKEUP_DAY6) c.toggle_day(component_id - nc::WAKEUP_DAY0);
+              nc::draw_wakeup(id(disp1));
+            } else if (page_id == nc::PAGE_WAKEUP_OPT) {
+              if (component_id == nc::WAKEUP_BACK) nc::go_page(id(disp1), nc::PAGE_WAKEUP);
+              else if (component_id >= nc::WAKEUP_OPTION1 && component_id <= nc::WAKEUP_OPTION6 &&
+                       !s.wakeups.options[component_id - nc::WAKEUP_OPTION1].label.empty())
+                id(ev_wakeup).execute("option", component_id - nc::WAKEUP_OPTION1 + 1, long_press ? -1 : 1);
+            } else if (page_id == nc::PAGE_ALARM) {
+              if (const auto *mode = nc::alarm_mode_for(component_id)) {
+                if (mode->key == s.alarm.active) return;  // it is on already
+                if (s.alarm.code_required) {
+                  s.alarm.chosen = mode->key;
+                  nc::go_page(id(disp1), nc::PAGE_ALARM_CODE);
+                } else {
+                  id(ev_alarm).execute(mode->key, "");
+                  s.alarm.forget();
+                }
+              }
+              nc::draw_alarm(id(disp1));
+            } else if (page_id == nc::PAGE_ALARM_CODE) {
+              if (component_id == nc::ALARM_CODE_BACK) { nc::go_page(id(disp1), nc::PAGE_ALARM); return; }
+              if (component_id == nc::ALARM_KEY_OK) {  // also without digits: arming may not need them
+                id(ev_alarm).execute(s.alarm.chosen, s.alarm.code);
+                s.alarm.forget();  // the code is never kept on the panel
+                s.alarm.sent = true;
+              } else {
+                s.alarm.tap(component_id);
+              }
               nc::draw_alarm(id(disp1));
             } else if (page_id == nc::PAGE_COUNTDOWN) {
               if (component_id == nc::COUNTDOWN_USE) {
                 s.countdown.hidden = true;
-                id(disp1).goto_page(nc::PAGE_NAMES[s.countdown.back_page]);
+                nspanel_custom::go_page(id(disp1), s.countdown.back_page);
               } else if (component_id == nc::COUNTDOWN_ALARM && s.alarm.defined()) {
                 s.countdown.hidden = true;
-                s.alarm.code.clear();
-                id(disp1).goto_page("alarm");
+                if (!s.alarm.code_required && !s.alarm.ok.empty()) id(ev_alarm).execute(s.alarm.ok, "");  // no code: at once
+                nspanel_custom::go_page(id(disp1), nspanel_custom::alarm_page());
               }
             } else if (page_id == nc::PAGE_THERMOSTAT) {
-              if (component_id == nc::THERMO_HOME) { id(disp1).goto_page("home"); return; }
-              if (component_id == nc::THERMO_PREV || component_id == nc::THERMO_NEXT) {
-                nc::ring_go(id(disp1), component_id == nc::THERMO_NEXT ? 1 : -1);
+              auto &c = s.climate[s.climate_shown];
+              const int8_t dir = component_id == nc::CLIMATE_UP ? 1 : component_id == nc::CLIMATE_DOWN ? -1 : 0;
+              const uint8_t mode = nc::climate_mode_for(component_id);
+              if (dir == 0 && mode == 0) return;
+              if (dir != 0) {
+                if (std::isnan(c.target) || c.high <= c.low) return;
+                c.target = std::max(c.low, std::min(c.high, c.target + dir * c.step));
+              }
+              if (s.climate_shown == nc::SOURCE_PANEL) {
+                if (s.thermostat.relay == 0) return;
+                auto call = id(panel_thermostat).make_call();
+                if (dir != 0) call.set_target_temperature(c.target);
+                else call.set_mode(mode == 1 ? climate::CLIMATE_MODE_HEAT : climate::CLIMATE_MODE_OFF);
+                call.perform();
                 return;
               }
-              auto call = id(panel_thermostat).make_call();
-              const float target = id(panel_thermostat).target_temperature;
-              if (component_id == nc::THERMO_UP) call.set_target_temperature(std::min(target + 0.5f, 30.0f));
-              else if (component_id == nc::THERMO_DOWN) call.set_target_temperature(std::max(target - 0.5f, 5.0f));
-              else if (component_id == nc::THERMO_HEAT) call.set_mode(climate::CLIMATE_MODE_HEAT);
-              else if (component_id == nc::THERMO_OFF) call.set_mode(climate::CLIMATE_MODE_OFF);
-              else return;
-              if (s.thermostat.relay > 0) call.perform();
+              if (dir != 0) {
+                nc::draw_climate(id(disp1));
+                id(climate_send).execute(c.key);
+              } else {
+                id(ev_detail).execute(c.key, 2 + mode, action, "");
+              }
+            } else if (page_id == nc::PAGE_MEDIA) {
+              const auto &m = s.media[s.media_shown];
+              const uint8_t button = component_id == nc::MEDIA_PREV ? 1 : component_id == nc::MEDIA_PLAY ? 2
+                                     : component_id == nc::MEDIA_NEXT ? 3 : 0;
+              if (button > 0) id(ev_detail).execute(m.key, button, action, "");
+            } else if (page_id == nc::PAGE_COVER) {
+              auto &c = s.cover;
+              if (component_id < nc::COVER_TOP || component_id > nc::COVER_BOTTOM) return;
+              const int n = component_id - nc::COVER_TOP;
+              if (!nc::cover_can(n)) return;
+              c.chosen = -1;
+              c.stale = true;
+              id(ev_detail).execute(c.key, nc::cover_button(n), action, "");
+            } else if (page_id == nc::PAGE_SETTINGS) {
+              if (component_id < nc::SETTING_ZONE || component_id >= nc::SETTING_ZONE + 2 * nc::SETTING_CELLS) return;
+              const bool more = (component_id - nc::SETTING_ZONE) % 2;
+              // Through the entities, so Home Assistant shows it and it stays after a restart
+              const auto set = [](number::Number *number, int value) {
+                number->make_call().set_value(value).perform();
+              };
+              const auto &c = s.settings;
+              switch ((component_id - nc::SETTING_ZONE) / 2) {
+                case nc::SET_BRIGHTNESS: set(id(display_brightness), nc::next_percent(c.brightness, more, 5)); break;
+                case nc::SET_DIMMED: set(id(display_brightness_dimmed), nc::next_percent(c.dim_brightness, more, 0)); break;
+                case nc::SET_ASLEEP: set(id(display_brightness_sleep), nc::next_percent(c.sleep_brightness, more, 0)); break;
+                case nc::SET_SOUND: if (more) id(notification_sound).turn_on(); else id(notification_sound).turn_off(); break;
+                case nc::SET_DIM_S: set(id(timeout_dimming), nc::next_seconds(c.dim_s, more)); break;
+                case nc::SET_HOME_S: set(id(timeout_page), nc::next_seconds(c.home_after_s, more)); break;
+                case nc::SET_SLEEP_S: set(id(timeout_sleep), nc::next_seconds(c.sleep_s, more)); break;
+                case nc::SET_WAKE_PAGE:
+                  if (more) id(wake_up_page).make_call().select_next(true).perform();
+                  else id(wake_up_page).make_call().select_previous(true).perform();
+                  break;
+              }
+              nc::draw_settings(id(disp1), id(notification_sound).state);
             } else if (page_id == nc::PAGE_DIAG) {
-              if (component_id == nc::DIAG_HOME) id(disp1).goto_page("home");
-            } else if (page_id == nc::PAGE_WEATHER) {
-              if (component_id == nc::WEATHER_HOME) id(disp1).goto_page("home");
+              if (component_id == nc::DIAG_HOME) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
             } else if (page_id == nc::PAGE_NOTIFY) {
               if (component_id == nc::NOTIFY_OK) id(notify_close).execute("ok");
               else if (component_id == nc::NOTIFY_ACTION) id(notify_close).execute("action");
@@ -1775,6 +2631,13 @@ switch:
       - script.execute: tft_auto_update
     on_turn_off:
       - script.stop: tft_auto_update
+  - platform: template
+    id: notification_sound
+    name: Notification sound
+    icon: mdi:volume-high
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
   - platform: gpio
     id: screen_power
     name: Display power
@@ -1793,7 +2656,10 @@ switch:
     on_state:
       - lambda: |-
           auto &s = nspanel_custom::state();
-          if (!s.bar_from_ha[0]) { s.bar[0] = x ? 1 : 0; nspanel_custom::draw_bars(id(disp1)); }
+          s.relay[0] = x;
+          if (!s.bar_from_ha[0]) s.bar[0] = x ? 1 : 0;
+          nspanel_custom::draw_bars(id(disp1));
+          if (s.offline && s.display_page == nspanel_custom::PAGE_GRID) nspanel_custom::draw_grid(id(disp1));
   - platform: gpio
     id: relay2
     name: Relay 2
@@ -1802,9 +2668,20 @@ switch:
     on_state:
       - lambda: |-
           auto &s = nspanel_custom::state();
-          if (!s.bar_from_ha[1]) { s.bar[1] = x ? 1 : 0; nspanel_custom::draw_bars(id(disp1)); }
+          s.relay[1] = x;
+          if (!s.bar_from_ha[1]) s.bar[1] = x ? 1 : 0;
+          nspanel_custom::draw_bars(id(disp1));
+          if (s.offline && s.display_page == nspanel_custom::PAGE_GRID) nspanel_custom::draw_grid(id(disp1));
 
 text_sensor:
+  - platform: template
+    id: current_page
+    name: Current page
+    icon: mdi:page-layout-body
+  - platform: template
+    id: detailed_entity
+    name: Detailed entity
+    icon: mdi:page-layout-body
   # The node name; the integration finds the panel's actions by it (also after a restart of Home Assistant)
   - platform: template
     name: Device name
@@ -1841,6 +2718,10 @@ text_sensor:
           const std::string firmware = nspanel_custom::FIRMWARE_VERSION;
           if (x == firmware) nspanel_custom::boot_log(id(disp1), "nextion: TFT " + x);
           else nspanel_custom::boot_log(id(disp1), "nextion: TFT " + x + ", firmware " + firmware, 'W');
+          auto &s = nspanel_custom::state();
+          s.tft_current = x == firmware;  // only then background pictures
+          if (s.display_page != nspanel_custom::PAGE_BOOT && nspanel_custom::background_changed())
+            nspanel_custom::go_page(id(disp1), s.display_page);
 
 button:
   - platform: template
@@ -1859,8 +2740,15 @@ button:
           url: ""
   - platform: restart
     name: Restart
+  - platform: factory_reset  # also forgets a Wi-Fi network that was set up on the panel
+    name: Factory reset
+    disabled_by_default: true
 
 binary_sensor:
+  - platform: template
+    name: Notification unread
+    icon: mdi:message-badge
+    lambda: return !nspanel_custom::state().messages.empty();
   - platform: gpio
     name: Left button
     pin:
@@ -1870,22 +2758,17 @@ binary_sensor:
       - min_length: 20ms
         max_length: ${long_press_ms}ms
         then:
-          - if:
-              condition:
-                lambda: return nspanel_custom::state().settings.relay1_local && id(thermostat_relay) != 1;
-              then:
-                - switch.toggle: relay1
           - script.execute:
-              id: ev_hw_button
-              button: left
-              action: short
+              id: hw_button
+              right: false
+              long_press: false
       - min_length: ${long_press_ms}ms
         max_length: 4999ms
         then:
           - script.execute:
-              id: ev_hw_button
-              button: left
-              action: long
+              id: hw_button
+              right: false
+              long_press: true
       # Held 5 s: unlocks the child lock and ends cleaning mode (else an ordinary long press)
       - min_length: 5s
         max_length: 30s
@@ -1901,9 +2784,9 @@ binary_sensor:
                 - rtttl.play: "unlock:d=16,o=6,b=200:c,e,g"
               else:
                 - script.execute:
-                    id: ev_hw_button
-                    button: left
-                    action: long
+                    id: hw_button
+                    right: false
+                    long_press: true
   - platform: gpio
     name: Right button
     pin:
@@ -1913,22 +2796,17 @@ binary_sensor:
       - min_length: 20ms
         max_length: ${long_press_ms}ms
         then:
-          - if:
-              condition:
-                lambda: return nspanel_custom::state().settings.relay2_local && id(thermostat_relay) != 2;
-              then:
-                - switch.toggle: relay2
           - script.execute:
-              id: ev_hw_button
-              button: right
-              action: short
+              id: hw_button
+              right: true
+              long_press: false
       - min_length: ${long_press_ms}ms
         max_length: 30s
         then:
           - script.execute:
-              id: ev_hw_button
-              button: right
-              action: long
+              id: hw_button
+              right: true
+              long_press: true
 
 sensor:
   - platform: debug
@@ -1986,10 +2864,10 @@ sensor:
     on_value:
       - lambda: |-
           nspanel_custom::state().own_temp = x;
-          nspanel_custom::draw_temp_in(id(disp1));
+          nspanel_custom::draw_home_tiles(id(disp1));
 
 number:
-  # What the panel warms its own sensor by when it is warm; measured by the panel, or set by hand (firmware ADR 0041)
+  # What the panel warms its own sensor by when it is warm; measured by the panel, or set by hand (firmware ADR 0057)
   - platform: template
     id: self_heating_c
     name: Self-heating
@@ -2014,6 +2892,172 @@ number:
     optimistic: true
     restore_value: true
     initial_value: 0
+
+  - platform: template
+    id: display_brightness
+    name: Display brightness
+    icon: mdi:brightness-7
+    entity_category: config
+    unit_of_measurement: "%"
+    mode: slider
+    min_value: 1
+    max_value: 100
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 100
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.brightness = x;
+          nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
+  - platform: template
+    id: display_brightness_dimmed
+    name: Display brightness dimmed
+    icon: mdi:brightness-5
+    entity_category: config
+    unit_of_measurement: "%"
+    mode: slider
+    min_value: 0
+    max_value: 100
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 25
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.dim_brightness = x;
+          nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
+  - platform: template
+    id: display_brightness_sleep
+    name: Display brightness sleep
+    icon: mdi:brightness-3
+    entity_category: config
+    unit_of_measurement: "%"
+    mode: slider
+    min_value: 0
+    max_value: 100
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 0
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.sleep_brightness = x;
+          id(disp1).set_touch_sleep_timeout(nspanel_custom::display_sleep_s());
+          nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
+  - platform: template
+    id: timeout_dimming
+    name: Timeout dimming
+    icon: mdi:timer
+    entity_category: config
+    unit_of_measurement: "s"
+    mode: box
+    min_value: 0
+    max_value: 86400
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 30
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.dim_s = x;
+  - platform: template
+    id: timeout_page
+    name: Timeout page
+    icon: mdi:timer
+    entity_category: config
+    unit_of_measurement: "s"
+    mode: box
+    min_value: 0
+    max_value: 86400
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 0
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.home_after_s = x;
+  - platform: template
+    id: timeout_sleep
+    name: Timeout sleep
+    icon: mdi:timer
+    entity_category: config
+    unit_of_measurement: "s"
+    mode: box
+    min_value: 0
+    max_value: 86400
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 60
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.sleep_s = x;
+          id(disp1).set_touch_sleep_timeout(nspanel_custom::display_sleep_s());
+  - platform: template
+    id: timeout_screensaver
+    name: Timeout screensaver
+    icon: mdi:timer
+    entity_category: config
+    unit_of_measurement: "s"
+    mode: box
+    min_value: 0
+    max_value: 86400
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 0
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.saver_s = x;
+  - platform: template
+    id: screensaver_picture_time
+    name: Screensaver picture time
+    icon: mdi:image-sync-outline
+    entity_category: config
+    unit_of_measurement: min
+    mode: box
+    min_value: 1
+    max_value: 1440
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 10
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.saver_picture_min = x;
+          nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
+
+select:
+  - platform: template
+    id: screensaver_type
+    name: Screensaver
+    icon: mdi:monitor-shimmer
+    entity_category: config
+    # As enum Saver, then one for each of BACKGROUNDS in its order
+    options: ["Clock", "Clock and weather", "Pictures", "Canal houses", "Polder", "Horizon", "Dunes", "Contours"]
+    initial_option: "Clock and weather"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.saver = i;
+          nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
+  - platform: template
+    id: wake_up_page
+    name: Wake-up page
+    icon: mdi:page-next-outline
+    entity_category: config
+    options: ["Last page", "Home", "Buttons", "Entities", "Weather", "Utilities", "Thermostat", "Media"]
+    initial_option: "Home"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: |-
+          namespace nc = nspanel_custom;
+          static const int PAGES[] = {nc::WAKE_LAST, nc::PAGE_HOME, nc::PAGE_GRID, nc::PAGE_ENTITIES, nc::PAGE_WEATHER,
+                                      nc::PAGE_UTILITIES, nc::PAGE_THERMOSTAT, nc::PAGE_MEDIA};
+          nc::state().settings.wake_page = PAGES[i];
 
 # Thermostat on the panel's own sensor (firmware ADR 0033). It switches a relay only after the `thermostat`
 # action has chosen one; until then it does nothing.

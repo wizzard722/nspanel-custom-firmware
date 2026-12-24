@@ -1,0 +1,366 @@
+[page]
+name = "wakeup_opt"
+type = "page"
+x = 0
+y = 0
+w = 480
+h = 320
+sta = 1
+bco = "#080c10"
+
+[[component]]
+name = "t_otitle"
+type = "text"
+x = 12
+y = 6
+w = 425
+h = 20
+sta = 1
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "o1b"
+type = "text"
+x = 12
+y = 38
+w = 210
+h = 64
+sta = 1
+font = "Inter16"
+bco = "#181c28"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 1
+
+[[component]]
+name = "o1l"
+type = "text"
+x = 22
+y = 45
+w = 196
+h = 20
+sta = 1
+font = "Inter16"
+bco = "#181c28"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "o1v"
+type = "text"
+x = 22
+y = 67
+w = 196
+h = 28
+sta = 1
+font = "Inter22"
+bco = "#181c28"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "o2b"
+type = "text"
+x = 228
+y = 38
+w = 210
+h = 64
+sta = 1
+font = "Inter16"
+bco = "#181c28"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 1
+
+[[component]]
+name = "o2l"
+type = "text"
+x = 238
+y = 45
+w = 196
+h = 20
+sta = 1
+font = "Inter16"
+bco = "#181c28"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "o2v"
+type = "text"
+x = 238
+y = 67
+w = 196
+h = 28
+sta = 1
+font = "Inter22"
+bco = "#181c28"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "o3b"
+type = "text"
+x = 12
+y = 107
+w = 210
+h = 64
+sta = 1
+font = "Inter16"
+bco = "#181c28"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 1
+
+[[component]]
+name = "o3l"
+type = "text"
+x = 22
+y = 114
+w = 196
+h = 20
+sta = 1
+font = "Inter16"
+bco = "#181c28"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "o3v"
+type = "text"
+x = 22
+y = 136
+w = 196
+h = 28
+sta = 1
+font = "Inter22"
+bco = "#181c28"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "o4b"
+type = "text"
+x = 228
+y = 107
+w = 210
+h = 64
+sta = 1
+font = "Inter16"
+bco = "#181c28"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 1
+
+[[component]]
+name = "o4l"
+type = "text"
+x = 238
+y = 114
+w = 196
+h = 20
+sta = 1
+font = "Inter16"
+bco = "#181c28"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "o4v"
+type = "text"
+x = 238
+y = 136
+w = 196
+h = 28
+sta = 1
+font = "Inter22"
+bco = "#181c28"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "o5b"
+type = "text"
+x = 12
+y = 176
+w = 210
+h = 64
+sta = 1
+font = "Inter16"
+bco = "#181c28"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 1
+
+[[component]]
+name = "o5l"
+type = "text"
+x = 22
+y = 183
+w = 196
+h = 20
+sta = 1
+font = "Inter16"
+bco = "#181c28"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "o5v"
+type = "text"
+x = 22
+y = 205
+w = 196
+h = 28
+sta = 1
+font = "Inter22"
+bco = "#181c28"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "o6b"
+type = "text"
+x = 228
+y = 176
+w = 210
+h = 64
+sta = 1
+font = "Inter16"
+bco = "#181c28"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 1
+
+[[component]]
+name = "o6l"
+type = "text"
+x = 238
+y = 183
+w = 196
+h = 20
+sta = 1
+font = "Inter16"
+bco = "#181c28"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "o6v"
+type = "text"
+x = 238
+y = 205
+w = 196
+h = 28
+sta = 1
+font = "Inter22"
+bco = "#181c28"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 40
+
+[[component]]
+name = "m_o1"
+type = "hotspot"
+x = 12
+y = 38
+w = 210
+h = 64
+
+[[component]]
+name = "m_o2"
+type = "hotspot"
+x = 228
+y = 38
+w = 210
+h = 64
+
+[[component]]
+name = "m_o3"
+type = "hotspot"
+x = 12
+y = 107
+w = 210
+h = 64
+
+[[component]]
+name = "m_o4"
+type = "hotspot"
+x = 228
+y = 107
+w = 210
+h = 64
+
+[[component]]
+name = "m_o5"
+type = "hotspot"
+x = 12
+y = 176
+w = 210
+h = 64
+
+[[component]]
+name = "m_o6"
+type = "hotspot"
+x = 228
+y = 176
+w = 210
+h = 64
+
+[[component]]
+name = "b_oback"
+type = "button"
+sendkey = 3
+x = 12
+y = 252
+w = 425
+h = 56
+sta = 1
+style = 0
+font = "Icons32"
+bco = "#232a35"
+bco2 = "#2e2615"
+pco = "#e8ecf2"
+pco2 = "#e8ecf2"
+txt = ""
+txt_maxl = 8
+
+[[component]]
+name = "tm_touch"
+type = "timer"
+tim = 50
+en = 0

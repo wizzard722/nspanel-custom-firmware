@@ -1,0 +1,435 @@
+[page]
+name = "wakeup"
+type = "page"
+x = 0
+y = 0
+w = 480
+h = 320
+sta = 1
+bco = "#080c10"
+
+[[component]]
+name = "t_wtitle"
+type = "text"
+x = 12
+y = 6
+w = 425
+h = 20
+sta = 1
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "t_wh0"
+type = "text"
+x = 12
+y = 34
+w = 125
+h = 32
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "t_wh"
+type = "text"
+x = 12
+y = 68
+w = 125
+h = 64
+sta = 1
+font = "Inter60"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = "00"
+txt_maxl = 4
+
+[[component]]
+name = "t_wh2"
+type = "text"
+x = 12
+y = 134
+w = 125
+h = 32
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "t_wm0"
+type = "text"
+x = 157
+y = 34
+w = 125
+h = 32
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "t_wm"
+type = "text"
+x = 157
+y = 68
+w = 125
+h = 64
+sta = 1
+font = "Inter60"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = "00"
+txt_maxl = 4
+
+[[component]]
+name = "t_wm2"
+type = "text"
+x = 157
+y = 134
+w = 125
+h = 32
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "t_wc"
+type = "text"
+x = 137
+y = 68
+w = 20
+h = 64
+sta = 1
+font = "Inter60"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ":"
+txt_maxl = 4
+
+[[component]]
+name = "m_wh0"
+type = "hotspot"
+x = 12
+y = 28
+w = 125
+h = 40
+
+[[component]]
+name = "m_wh"
+type = "hotspot"
+x = 12
+y = 68
+w = 125
+h = 64
+
+[[component]]
+name = "m_wh2"
+type = "hotspot"
+x = 12
+y = 132
+w = 125
+h = 40
+
+[[component]]
+name = "m_wm0"
+type = "hotspot"
+x = 157
+y = 28
+w = 125
+h = 40
+
+[[component]]
+name = "m_wm"
+type = "hotspot"
+x = 157
+y = 68
+w = 125
+h = 64
+
+[[component]]
+name = "m_wm2"
+type = "hotspot"
+x = 157
+y = 132
+w = 125
+h = 40
+
+[[component]]
+name = "b_won"
+type = "button"
+sendkey = 3
+x = 302
+y = 32
+w = 135
+h = 64
+sta = 1
+style = 0
+font = "Inter20"
+bco = "#181c28"
+bco2 = "#2e2615"
+pco = "#e8ecf2"
+pco2 = "#e8ecf2"
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "b_wonce"
+type = "button"
+sendkey = 3
+x = 302
+y = 104
+w = 135
+h = 64
+sta = 1
+style = 0
+font = "Inter20"
+bco = "#181c28"
+bco2 = "#2e2615"
+pco = "#e8ecf2"
+pco2 = "#e8ecf2"
+txt = ""
+txt_maxl = 16
+
+[[component]]
+name = "b_wd0"
+type = "button"
+sendkey = 3
+x = 12
+y = 176
+w = 59
+h = 40
+sta = 1
+style = 0
+font = "Inter16"
+bco = "#181c28"
+bco2 = "#2e2615"
+pco = "#e8ecf2"
+pco2 = "#e8ecf2"
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "b_wd1"
+type = "button"
+sendkey = 3
+x = 73
+y = 176
+w = 59
+h = 40
+sta = 1
+style = 0
+font = "Inter16"
+bco = "#181c28"
+bco2 = "#2e2615"
+pco = "#e8ecf2"
+pco2 = "#e8ecf2"
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "b_wd2"
+type = "button"
+sendkey = 3
+x = 134
+y = 176
+w = 59
+h = 40
+sta = 1
+style = 0
+font = "Inter16"
+bco = "#181c28"
+bco2 = "#2e2615"
+pco = "#e8ecf2"
+pco2 = "#e8ecf2"
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "b_wd3"
+type = "button"
+sendkey = 3
+x = 195
+y = 176
+w = 59
+h = 40
+sta = 1
+style = 0
+font = "Inter16"
+bco = "#181c28"
+bco2 = "#2e2615"
+pco = "#e8ecf2"
+pco2 = "#e8ecf2"
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "b_wd4"
+type = "button"
+sendkey = 3
+x = 256
+y = 176
+w = 59
+h = 40
+sta = 1
+style = 0
+font = "Inter16"
+bco = "#181c28"
+bco2 = "#2e2615"
+pco = "#e8ecf2"
+pco2 = "#e8ecf2"
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "b_wd5"
+type = "button"
+sendkey = 3
+x = 317
+y = 176
+w = 59
+h = 40
+sta = 1
+style = 0
+font = "Inter16"
+bco = "#181c28"
+bco2 = "#2e2615"
+pco = "#e8ecf2"
+pco2 = "#e8ecf2"
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "b_wd6"
+type = "button"
+sendkey = 3
+x = 378
+y = 176
+w = 59
+h = 40
+sta = 1
+style = 0
+font = "Inter16"
+bco = "#181c28"
+bco2 = "#2e2615"
+pco = "#e8ecf2"
+pco2 = "#e8ecf2"
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "b_wo0"
+type = "button"
+sendkey = 3
+x = 12
+y = 224
+w = 139
+h = 40
+sta = 1
+style = 0
+font = "Inter16"
+bco = "#181c28"
+bco2 = "#2e2615"
+pco = "#e8ecf2"
+pco2 = "#e8ecf2"
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "b_wo1"
+type = "button"
+sendkey = 3
+x = 155
+y = 224
+w = 139
+h = 40
+sta = 1
+style = 0
+font = "Inter16"
+bco = "#181c28"
+bco2 = "#2e2615"
+pco = "#e8ecf2"
+pco2 = "#e8ecf2"
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "b_wo2"
+type = "button"
+sendkey = 3
+x = 298
+y = 224
+w = 139
+h = 40
+sta = 1
+style = 0
+font = "Inter16"
+bco = "#181c28"
+bco2 = "#2e2615"
+pco = "#e8ecf2"
+pco2 = "#e8ecf2"
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "b_wcancel"
+type = "button"
+sendkey = 3
+x = 12
+y = 272
+w = 209
+h = 40
+sta = 1
+style = 0
+font = "Inter20"
+bco = "#181c28"
+bco2 = "#2e2615"
+pco = "#e8ecf2"
+pco2 = "#e8ecf2"
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "b_wsave"
+type = "button"
+sendkey = 3
+x = 228
+y = 272
+w = 209
+h = 40
+sta = 1
+style = 0
+font = "Inter20"
+bco = "#181c28"
+bco2 = "#2e2615"
+pco = "#e8ecf2"
+pco2 = "#e8ecf2"
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "tm_touch"
+type = "timer"
+tim = 50
+en = 0

@@ -16,11 +16,15 @@ when it fails, so doing it automatically can become an endless circle.
 - It waits until the panel has fully started: boot screen done, network there, then `tft_auto_update_delay` (60 s).
   It also waits for a message, countdown, kitchen timer or cleaning mode to end.
 - It first asks the server whether the file is there. If not, the display is left alone and the panel asks again
-  after an hour; this does not count as a try.
+  after an hour; this does not count as a try. It asks in the background, so the panel keeps working meanwhile.
+- (2026-12-24) It also asks for `<tft_url>.version`, which CI writes beside the TFT. Another version than the firmware's
+  is not uploaded: a branch moves on, so its TFT can be newer than the installed firmware (seen on the test panel:
+  firmware 0.12.5 with a newer TFT), or older while CI still builds it. A server without that file is trusted.
 - At most `tft_auto_update_tries` (2) uploads per firmware version. The count is written to flash before the upload
   starts, so a restart or a power cut does not reset it. It starts again when the versions match or with other
   firmware. After the last try the log says so, and **Upload TFT** still works.
-- A display that no longer answers only gets another upload when an automatic one was started before for this
+- A display that connects but never becomes ready also gets the upload (seen on the test panel, 2026-12-24).
+- A display that does not answer at all only gets another upload when an automatic one was started before for this
   firmware; otherwise the cause is not the TFT.
 - The switch **Automatic TFT update** (on by default, kept over restarts) turns it off per panel.
 

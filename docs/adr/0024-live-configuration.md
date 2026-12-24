@@ -15,7 +15,7 @@ the room. Many firmwares restart to apply a setting.
 - A changed profile sends only the changed actions and a new `config_done`; the panel redraws in place.
 - A TFT upload restarts only the display, not the ESP32; afterwards the panel asks for its configuration again.
 - The ESP32 restarts only for a firmware update (OTA), on the user's request, or as the last resort of a recovery:
-  Wi-Fi gone for 15 minutes, or a boot loop into safe mode (ADR 0023). It never restarts because Home Assistant is
+  Wi-Fi gone for 24 hours ([ADR 0047](0047-keep-working-without-home-assistant.md)), or a boot loop into safe mode (ADR 0023). It never restarts because Home Assistant is
   away.
 - New features must follow this: an option that would need a restart is redesigned to be applied live, or recorded
   in an ADR with the reason.

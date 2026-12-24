@@ -1,7 +1,7 @@
-# 0041. The panel measures its own self-heating
+# 0057. The panel measures its own self-heating
 
 - Status: Accepted
-- Date: 2026-12-23
+- Date: 2026-12-24
 
 ## Context
 
@@ -16,7 +16,7 @@ the panel's heat (more self-heating), and it may itself be colder or warmer than
   compared with its reading when it has warmed up (60 minutes, `self_heating_warmup_min`).
 - A cold start is a start after a power loss of at least 60 minutes (`self_heating_off_min`). A restart, an OTA update
   or a short power cut is not. To know how long the power was off, the panel saves the time every 10 minutes and
-  compares it with the first time it gets from Home Assistant. When it cannot be sure, it does not measure.
+  compares it with the first time it gets from Home Assistant or the internet. When it cannot be sure, it does not measure.
 - The result is in the number **Self-heating** and is subtracted from the reading. Results below 0 or above 10 °C are
   ignored. A later measurement counts for half, because a room that warms up in the same hour spoils a measurement.
   Setting the number to 0 makes the next measurement count in full.
@@ -31,7 +31,7 @@ the panel's heat (more self-heating), and it may itself be colder or warmer than
 - No thermometer needed for the self-heating, and the wall's insulation is part of the measurement. After moving the
   panel, set Self-heating to 0 and measure again.
 - Nothing is measured until the panel has been without power for more than an hour (at least 70 minutes, because the
-  time is saved every 10), and has been on with Home Assistant connected before that.
+  time is saved every 10), and knew the time before that.
 - The room must keep its temperature during the measurement. After a real power cut the heating may warm the room in
   that hour, and the result is then too high.
 - A restart during the hour, also the one after a TFT upload, ends the measurement without a result.

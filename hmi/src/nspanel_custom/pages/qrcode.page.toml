@@ -6,30 +6,60 @@ y = 0
 w = 480
 h = 320
 sta = 1
-bco = "#0b1a2e"
+bco = "#080c10"
 
 [[component]]
-name = "t_qtitle"
+name = "t_top"
 type = "text"
-x = 15
-y = 4
-w = 423
-h = 36
+x = 12
+y = 6
+w = 160
+h = 20
 sta = 1
-font = "Sarasa26"
-bco = "#0b1a2e"
-pco = "#ffffff"
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
 xcen = 0
 txt = ""
-txt_maxl = 40
+txt_maxl = 60
+
+[[component]]
+name = "i_wifi"
+type = "text"
+x = 384
+y = 6
+w = 24
+h = 20
+sta = 1
+font = "Icons16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "i_close"
+type = "text"
+x = 412
+y = 0
+w = 32
+h = 32
+sta = 1
+font = "Icons32"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ""
+txt_maxl = 4
 
 [[component]]
 name = "q_code"
 type = "qr-code"
-x = 127
-y = 44
-w = 196
-h = 196
+x = 107
+y = 40
+w = 236
+h = 236
 sta = 1
 bco = "#ffffff"
 pco = "#000000"
@@ -40,67 +70,59 @@ txt_maxl = 200
 name = "t_qtext"
 type = "text"
 x = 15
-y = 244
+y = 284
 w = 423
 h = 26
 sta = 1
-font = "Sarasa16"
-bco = "#0b1a2e"
-pco = "#9fb3c8"
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
 xcen = 1
 txt = ""
 txt_maxl = 60
 
 [[component]]
-name = "b_qhome"
-type = "button"
-sendkey = 3
-x = 15
-y = 274
-w = 136
-h = 44
-sta = 1
-style = 0
-font = "Icons32"
-bco = "#13263f"
-bco2 = "#2a5585"
-pco = "#ffffff"
-pco2 = "#ffffff"
-txt = ""
-txt_maxl = 8
+name = "m_bg"
+type = "hotspot"
+x = 0
+y = 0
+w = 480
+h = 320
 
 [[component]]
-name = "b_qprev"
-type = "button"
-sendkey = 3
-x = 157
-y = 274
-w = 136
-h = 44
-sta = 1
-style = 0
-font = "Icons32"
-bco = "#13263f"
-bco2 = "#2a5585"
-pco = "#ffffff"
-pco2 = "#ffffff"
-txt = ""
-txt_maxl = 8
+name = "m_home"
+type = "hotspot"
+x = 0
+y = 0
+w = 150
+h = 32
 
 [[component]]
-name = "b_qnext"
-type = "button"
-sendkey = 3
-x = 299
-y = 274
-w = 136
-h = 44
-sta = 1
-style = 0
-font = "Icons32"
-bco = "#13263f"
-bco2 = "#2a5585"
-pco = "#ffffff"
-pco2 = "#ffffff"
-txt = ""
-txt_maxl = 8
+name = "m_prev"
+type = "hotspot"
+x = 150
+y = 0
+w = 75
+h = 32
+
+[[component]]
+name = "m_next"
+type = "hotspot"
+x = 225
+y = 0
+w = 75
+h = 32
+
+[[component]]
+name = "m_close"
+type = "hotspot"
+x = 376
+y = 0
+w = 104
+h = 48
+
+[[component]]
+name = "tm_touch"
+type = "timer"
+tim = 50
+en = 0

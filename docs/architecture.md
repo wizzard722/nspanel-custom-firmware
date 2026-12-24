@@ -66,8 +66,9 @@ The NSPanel custom firmware draws what the
     update or as a last-resort recovery. ([ADR 0024](adr/0024-live-configuration.md))
 17. **Show what it is doing.** From power-on the panel shows who it is and each start-up step, so a problem is
     visible on the wall without a laptop. ([ADR 0025](adr/0025-boot-screen.md))
-18. **Works without Home Assistant where it can.** Local things (relays, their bars, clock after a sync) keep
-    working while Home Assistant is away. ([ADR 0026](adr/0026-home-screen-layout.md))
+18. **Works without Home Assistant where it can.** Local things (relays, their bars, clock, timer, pages) keep
+    working while Home Assistant is away, also after a restart; what needs it is grey and a tap says so.
+    ([ADR 0026](adr/0026-home-screen-layout.md), [ADR 0047](adr/0047-keep-working-without-home-assistant.md))
 19. **One display page per kind of page.** Pages of the same kind (grid 1-4, entities 1-4) share one display page
     that the firmware fills, which keeps the TFT small. ([ADR 0027](adr/0027-entity-weather-and-clock-pages.md))
 20. **The firmware draws, the integration decides.** Pages like details show what the integration sends and report
@@ -87,7 +88,7 @@ The NSPanel custom firmware draws what the
 26. **Secrets never stay on the panel.** An alarm code is passed to Home Assistant and forgotten; the panel stores
     no codes or tokens it does not need. ([ADR 0034](adr/0034-alarm-keypad-and-countdown.md))
 27. **Climate control works offline.** The thermostat runs on the panel's own sensor and relay; Home Assistant
-    only sets it. ([ADR 0033](adr/0033-thermostat-on-the-panel.md), [ADR 0041](adr/0041-measure-self-heating.md))
+    only sets it. ([ADR 0033](adr/0033-thermostat-on-the-panel.md), [ADR 0057](adr/0057-measure-self-heating.md))
 28. **The most important message wins.** Messages queue by priority; nothing urgent is replaced by something less
     urgent. ([ADR 0036](adr/0036-message-queue-with-priority.md))
 29. **Firmware and display come as one release.** The display file is taken from the same tag as the firmware; a

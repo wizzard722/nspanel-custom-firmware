@@ -45,4 +45,20 @@ set the status to *Proposed* until it is accepted.
 | [0038](0038-layout-as-data-for-the-hmi-editor.md) | Layout as data for the HMI editor | Accepted |
 | [0039](0039-automatic-tft-update.md) | Automatic TFT update after the start | Accepted |
 | [0040](0040-display-at-921600-baud.md) | The display runs at 921600 baud | Accepted |
-| [0041](0041-measure-self-heating.md) | The panel measures its own self-heating | Accepted |
+| [0041](0041-screens-as-the-mockups.md) | Home, buttons, climate and media look like the mockups | Accepted |
+| [0042](0042-swipe-on-every-page.md) | Swipe on every page in the ring | Accepted |
+| [0043](0043-settings-as-entities.md) | Settings of the panel as entities, dimming and sleep | Accepted |
+| [0044](0044-timer-buttons-and-stopwatch.md) | The hardware buttons set the timer, and a stopwatch | Accepted |
+| [0045](0045-alarm-clocks-on-the-panel.md) | Alarm clocks set on the panel | Accepted |
+| [0046](0046-swipe-down-and-up.md) | Swipe down for the thermostat, up for the settings | Accepted |
+| [0047](0047-keep-working-without-home-assistant.md) | Keep working without Home Assistant | Accepted |
+| [0048](0048-background-pictures.md) | Background pictures, chosen as a theme | Accepted |
+| [0049](0049-qr-code-button-on-home.md) | A button for the QR code on home | Accepted |
+| [0050](0050-dim-by-sliding-on-a-tile.md) | Dim a light by sliding on its tile | Accepted |
+| [0051](0051-brightness-as-a-bar-in-the-tile.md) | The brightness of a light as a bar in its tile | Accepted |
+| [0052](0052-curtains-screens-and-awnings.md) | Curtains, screens and awnings: in the tile and on a page of their own | Accepted |
+| [0053](0053-alarm-page-as-the-mockup.md) | The alarm page as the mockup | Accepted |
+| [0054](0054-slider-on-the-details-page.md) | A slider on the details page, for the speed of a fan | Accepted |
+| [0055](0055-screensaver.md) | A screensaver that moves, with weather or pictures | Accepted |
+| [0056](0056-alarm-button-on-home.md) | A button for the alarm on home, beside the QR code | Accepted |
+| [0057](0057-measure-self-heating.md) | The panel measures its own self-heating | Accepted |
