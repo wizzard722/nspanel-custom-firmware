@@ -38,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.13.14"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.13.15"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -201,6 +201,22 @@ api:
             auto *s = nspanel_custom::slot_at(page, slot);
             if (s == nullptr) return;
             s->dim = std::max(-1, std::min(100, (int) brightness));
+            nspanel_custom::draw_slot(id(disp1), page, slot);
+
+    - action: slot_cover  # the curtain or screen of a slot, shown in its tile; a finger moving up or down moves it (ADR 0052)
+      variables:
+        page: int
+        slot: int
+        position: int  # 0-100, 100 = open; -1: no curtain or screen, or its position is not known
+        style: string  # screen, curtain or awning
+        slide: bool    # it can be moved to a position
+      then:
+        - lambda: |-
+            auto *s = nspanel_custom::slot_at(page, slot);
+            if (s == nullptr) return;
+            s->cover = std::max(-1, std::min(100, (int) position));
+            s->style = nspanel_custom::cover_style(std::string(style));
+            s->slide = slide;
             nspanel_custom::draw_slot(id(disp1), page, slot);
 
     - action: slot_state
@@ -985,6 +1001,34 @@ api:
             if (show) nc::open_source(id(disp1), nc::PAGE_MEDIA);
             else nc::source_changed(id(disp1), nc::PAGE_MEDIA);
 
+    - action: cover  # the page of a curtain, screen or awning; taps come back as `detail` events with this key
+      variables:
+        key: string
+        title: string
+        state: string     # line under the position, e.g. "Closing"
+        position: int     # 0-100, 100 = open; -1 = not known
+        style: string     # screen (from the top), curtain (from the sides) or awning (out when open)
+        slide: bool       # it can be moved to a position
+        buttons: int      # what it can do: 1 open + 2 stop + 4 close
+        active: int       # the button that is lit: 1 while it opens, 3 while it closes, else 0
+        show: bool        # open the page; without it only the page that shows this key is changed
+      then:
+        - lambda: |-
+            namespace nc = nspanel_custom;
+            auto &c = nc::state().cover;
+            if (!show && c.key != std::string(key)) return;
+            if (c.key != std::string(key)) c = {};
+            c.key = key;
+            c.title = title;
+            c.state = state;
+            c.position = std::max(-1, std::min(100, (int) position));
+            c.style = nc::cover_style(std::string(style));
+            c.slide = slide;
+            c.buttons = buttons;
+            c.active = std::max(0, std::min(3, (int) active));
+            if (show) nc::open_source(id(disp1), nc::PAGE_COVER);
+            else nc::draw_cover(id(disp1));
+
     - action: calibration  # offset added to the panel's temperature sensor
       variables:
         offset: float
@@ -1081,8 +1125,9 @@ interval:
           nspanel_custom::bluetooth_tick(id(disp1));
           if (nspanel_custom::dim_tick(id(disp1))) {
             const auto &dimming = nspanel_custom::state().dimming;
-            id(ev_dim).execute(dimming.page, dimming.n, dimming.value);
+            id(ev_dim).execute(dimming.slot->cover >= 0 ? "cover" : "dim", dimming.page, dimming.n, dimming.value);
           }
+          nspanel_custom::cover_tick();
           nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
           // The sensors of what is on the screen
           const auto publish = [](text_sensor::TextSensor *sensor, const std::string &value) {
@@ -1095,6 +1140,7 @@ interval:
       - lambda: |-
           if (!id(display_ready)) return;
           nspanel_custom::dim_draw(id(disp1));
+          nspanel_custom::cover_draw(id(disp1));
           nspanel_custom::pump(id(disp1));
   # No answer from the display: try the other baud rate. The Sonoff display software and a TFT older than 0.11.0
   # run at 115200, so a new TFT can still be uploaded to them.
@@ -1303,9 +1349,10 @@ script:
                   slot: !lambda return to_string(slot);
                   action: !lambda return action;
 
-  - id: ev_dim  # the brightness chosen by sliding on a tile; every 250 ms while it changes
+  - id: ev_dim  # chosen by sliding on a tile: a brightness, every 250 ms while it changes, or the position of a curtain
     mode: queued
     parameters:
+      type: string
       page: int
       slot: int
       value: int
@@ -1318,7 +1365,7 @@ script:
                 event: esphome.nspanel_custom
                 data:
                   device_name: ${name}
-                  type: dim
+                  type: !lambda return type;
                   api_version: !lambda return nspanel_custom::API_VERSION;
                   firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
                   page: !lambda return to_string(page);
@@ -1732,6 +1779,7 @@ script:
           else if (s.display_page == nspanel_custom::PAGE_COUNTDOWN) nspanel_custom::draw_countdown(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_THERMOSTAT) id(update_thermostat).execute();
           else if (s.display_page == nspanel_custom::PAGE_MEDIA) nspanel_custom::draw_media(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_COVER) nspanel_custom::draw_cover(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_DIAG) id(update_diag).execute();
           else nspanel_custom::draw_settings(id(disp1), id(notification_sound).state);
 
@@ -1987,7 +2035,7 @@ script:
                             (s.display_page == nspanel_custom::PAGE_STOPWATCH && !s.stopwatch.running) ||
                             (s.display_page >= nspanel_custom::PAGE_WAKEUPS && s.display_page <= nspanel_custom::PAGE_WAKEUP_OPT) ||
                             s.display_page == nspanel_custom::PAGE_MEDIA || s.display_page == nspanel_custom::PAGE_ALARM ||
-                            s.display_page == nspanel_custom::PAGE_SETTINGS;
+                            s.display_page == nspanel_custom::PAGE_SETTINGS || s.display_page == nspanel_custom::PAGE_COVER;
           if (s.settings.home_after_s > 0 && away) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
 
   # ---- notifications ----
@@ -2143,6 +2191,7 @@ display:
             else if (x == nspanel_custom::PAGE_COUNTDOWN) nspanel_custom::draw_countdown(id(disp1));
             else if (x == nspanel_custom::PAGE_THERMOSTAT) id(update_thermostat).execute();
             else if (x == nspanel_custom::PAGE_MEDIA) nspanel_custom::draw_media(id(disp1));
+            else if (x == nspanel_custom::PAGE_COVER) nspanel_custom::draw_cover(id(disp1));
             else if (x == nspanel_custom::PAGE_DIAG) id(update_diag).execute();
             else nspanel_custom::draw_settings(id(disp1), id(notification_sound).state);
             id(ev_page).execute(nspanel_custom::event_page());
@@ -2159,6 +2208,8 @@ display:
               if (s.idle_s > 0) id(idle_clock).execute();
               id(touch_started_ms) = millis();
               id(touch_component) = component_id;
+              if (page_id == nc::PAGE_COVER && component_id >= nc::COVER_ZONE && component_id < nc::COVER_ZONE + nc::COVER_ZONES)
+                nc::cover_slide(component_id - nc::COVER_ZONE);
               return;
             }
             if (page_id == nc::PAGE_TIMER && component_id >= nc::WHEEL_HOUR && component_id <= nc::WHEEL_SECOND + 1) {
@@ -2237,6 +2288,15 @@ display:
               m.volume = (component_id - nc::VOLUME_ZONE) * 5;
               nc::draw_media(id(disp1));
               id(ev_detail).execute(m.key, 0, "set", to_string(m.volume));
+              return;
+            }
+            if (page_id == nc::PAGE_COVER && component_id >= nc::COVER_ZONE && component_id < nc::COVER_ZONE + nc::COVER_ZONES) {
+              auto &c = s.cover;
+              if (s.offline) { nc::show_hint(); id(redraw).execute(); return; }
+              if (!c.slide) return;
+              nc::cover_slide(component_id - nc::COVER_ZONE);
+              c.held = false;
+              id(ev_detail).execute(c.key, 0, "set", to_string(c.chosen));
               return;
             }
             if (component_id != touched) return;  // released somewhere else
@@ -2399,6 +2459,14 @@ display:
               const uint8_t button = component_id == nc::MEDIA_PREV ? 1 : component_id == nc::MEDIA_PLAY ? 2
                                      : component_id == nc::MEDIA_NEXT ? 3 : 0;
               if (button > 0) id(ev_detail).execute(m.key, button, action, "");
+            } else if (page_id == nc::PAGE_COVER) {
+              auto &c = s.cover;
+              if (component_id < nc::COVER_TOP || component_id > nc::COVER_BOTTOM) return;
+              const int n = component_id - nc::COVER_TOP;
+              if (!nc::cover_can(n)) return;
+              c.chosen = -1;
+              c.stale = true;
+              id(ev_detail).execute(c.key, nc::cover_button(n), action, "");
             } else if (page_id == nc::PAGE_SETTINGS) {
               if (component_id < nc::SETTING_ZONE || component_id >= nc::SETTING_ZONE + 2 * nc::SETTING_CELLS) return;
               const bool more = (component_id - nc::SETTING_ZONE) % 2;

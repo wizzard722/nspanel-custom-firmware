@@ -3,6 +3,15 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.15
+
+Not released yet. Not tested on a real panel. Holds 0.13.14 below, and:
+
+- Curtains, screens and awnings (ADR 0052). Their tile shows how far they are closed, and a finger moving up or down on it
+  moves them (action `slot_cover`, event `cover`).
+- A page for one curtain, screen or awning: a window on which the finger moves it, and open, stop and close (action
+  `cover`). Both need an integration that sends these actions.
+
 ## 0.13.14
 
 Not released yet. Not tested on a real panel. Holds 0.13.13 below, and:
