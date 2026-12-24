@@ -333,7 +333,7 @@ static void test_sleep() {
   st.brightness = 100;
   s.touched_ms = esphome::now_ms;
   st.night_now = true;
-  assert(brightness_now(now) == st.night_brightness);
+  assert(brightness_now(now) == 25);  // dimmed, also just after a touch
   st.night_now = false;
   s.touched_ms = esphome::now_ms - 30000;
   s.timer.running = true;

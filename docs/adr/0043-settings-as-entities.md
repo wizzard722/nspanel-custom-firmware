@@ -19,9 +19,9 @@ is sent to the panel at every connection. An entity would then lose its value at
   the clock page shows at that brightness.
 - Both wait while a message, countdown or kitchen timer needs the screen, except the display's own sleep, which does not
   know about them.
-- **`night_now`** gives the night brightness at any time, e.g. while the alarm is armed. The integration must not send the
-  night brightness as the day brightness for this: that is a change, so it would overwrite "Display brightness", and
-  the end of it would do so again.
+- **`night_now`** keeps the panel at "Display brightness dimmed", also when it is touched, e.g. while the alarm is armed:
+  one dimmed level, as NSPanel Easy has. The integration must not send another day brightness for this: that is a change,
+  so it would overwrite "Display brightness", and the end of it would do so again.
 - **Wake-up page**: the page after sleep and after a touch on the clock; home when the chosen page is not in use.
 
 Not taken over from NSPanel Easy:
