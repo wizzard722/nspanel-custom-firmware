@@ -51,7 +51,7 @@ Every event is `esphome.nspanel_custom` with these fields, plus the fields of it
 | `type` | Extra fields | When |
 | --- | --- | --- |
 | `boot` | `tft_version` (empty when unknown) | The panel and its display have started. The integration sends the whole configuration. |
-| `config_request` | `tft_version` (empty when unknown) | The panel has no configuration: 20 s after `boot` without `config_done`, or after a `resync`. |
+| `config_request` | `tft_version` (empty when unknown) | The panel has no configuration: when Home Assistant connects, 20 s after `boot` without `config_done`, or after a `resync`. |
 | `tap` | `page` (0-4, 11-14 for an entity page, or 40 for a value on home), `slot` (1-8; 1-4 for a value), `action` (`short` or `long`, long = held 0.8 s or more) | A slot, an entity or a home value is tapped. |
 | `hw_button` | `button` (`left` or `right`), `action` (`short` or `long`) | A hardware button is pressed. Sent always, also when the button switches its relay itself. |
 | `page` | `page` (0 home, 1-4 grid page, 7 the buttons of page 0, 8 boot screen, 9 notification, 11-14 entity page 1-4, 20 weather, 21 clock, 30 details, 31 QR code, 32 utilities, 33 graph, 34 timer, 35 alarm, 36 countdown, 37 thermostat or climate, 38 diagnostics, 39 media) | The page shown changes. |
@@ -229,7 +229,7 @@ The integration updates panels one by one or all at once, in two parts:
 
 ## Order at start
 
-1. The panel starts and fires `boot`.
+1. The panel starts and fires `boot`. When Home Assistant connects later than that, it gets a `config_request` instead.
 2. The integration sends `settings`, `theme`, `grid_pages`, `grid_page` per page, `slot` per slot, the home page
    (`home_text`, `home_value`, `chip`, `hw_bar`), `entity_pages` with `entity_page` and `entity_row`, `weather_day`,
    `screensaver`, `qrcode`, `utilities` with `utility`, `night`, `timer_page`, `thermostat`, `calibration` and

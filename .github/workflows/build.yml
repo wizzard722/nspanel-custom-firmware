@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install ESPHome
-        run: pip install esphome==2026.11.2
+        run: pip install esphome==2026.12.2
       - name: Check generated IDs are up to date
         run: |
           python3 tools/gen_pages.py

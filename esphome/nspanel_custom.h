@@ -6,9 +6,11 @@
 #include <deque>
 #include <map>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
+#include "esphome/components/api/api_server.h"
 #include "esphome/components/nextion/nextion.h"
 #include "esphome/components/uart/uart_component.h"
 #include <esp_heap_caps.h>
@@ -52,6 +54,17 @@ static const uint8_t PAGE_EVENT_THERMOSTAT = 37;
 static const uint8_t PAGE_EVENT_DIAG = 38;
 static const uint8_t PAGE_EVENT_MEDIA = 39;
 static const uint8_t TAP_PAGE_VALUES = 40;  // `tap` event page for a tap on a home value (slot 1-4)
+
+// Does Home Assistant receive our events? It subscribes to them, together with the states, a moment after it connects.
+// shortcut: ESPHome has no public function for the events and gives the states of all clients together, so with a log
+// viewer connected this is true a moment too early. ask_config then repeats the request that got lost.
+inline bool ha_listens() {
+  const auto *api = esphome::api::global_api_server;
+  if (!api->is_connected(true)) return false;
+  for (const auto &client : api->active_clients())
+    if (strncmp(client->get_name(), "Home Assistant", 14) == 0) return true;
+  return false;
+}
 
 // TFT upload at `baud`; returns only when it failed. Prepares two things Nextion::upload_tft gets wrong:
 // - It changes the UART rate right after writing the upload command, which drops the bytes still in the send buffer,

@@ -140,14 +140,7 @@ api:
           }
           s.offline = false;
           nspanel_custom::draw_status(id(disp1));
-      # Home Assistant (re)connected: if the panel has no configuration yet, ask for it right away
-      - if:
-          condition:
-            lambda: return !nspanel_custom::state().config_done;
-          then:
-            - script.execute:
-                id: ev_simple
-                type: config_request
+      - script.execute: ask_config_on_connect
       # The start-up log is over before a log viewer can connect, so report the versions to each one that does
       - delay: 1s
       - wait_until:
@@ -1046,6 +1039,9 @@ globals:
   - id: display_ready
     type: bool
     initial_value: "false"
+  - id: boot_event  # 0 not sent yet, 1 lost because Home Assistant did not listen, 2 sent
+    type: uint8_t
+    initial_value: "0"
   - id: display_restarts
     type: uint8_t
     initial_value: "0"
@@ -1058,18 +1054,24 @@ globals:
 
 script:
   # ---- events to Home Assistant (esphome.nspanel_custom) ----
+  # Sent only when Home Assistant listens (ha_listens): ESPHome drops an event before that, with a warning. A lost
+  # `boot` does no harm, because ask_config_on_connect asks for the configuration as soon as Home Assistant listens.
   - id: ev_simple
     parameters:
       type: string
     then:
-      - homeassistant.event:
-          event: esphome.nspanel_custom
-          data:
-            device_name: ${name}
-            type: !lambda return type;
-            api_version: !lambda return nspanel_custom::API_VERSION;
-            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
-            tft_version: !lambda return id(tft_version).state;
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: !lambda return type;
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  tft_version: !lambda return id(tft_version).state;
 
   - id: ev_tap
     mode: queued
@@ -1078,16 +1080,20 @@ script:
       slot: int
       action: string
     then:
-      - homeassistant.event:
-          event: esphome.nspanel_custom
-          data:
-            device_name: ${name}
-            type: tap
-            api_version: !lambda return nspanel_custom::API_VERSION;
-            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
-            page: !lambda return to_string(page);
-            slot: !lambda return to_string(slot);
-            action: !lambda return action;
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: tap
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  page: !lambda return to_string(page);
+                  slot: !lambda return to_string(slot);
+                  action: !lambda return action;
 
   - id: ev_detail  # a control button on the details page
     mode: queued
@@ -1097,17 +1103,21 @@ script:
       action: string
       value: string
     then:
-      - homeassistant.event:
-          event: esphome.nspanel_custom
-          data:
-            device_name: ${name}
-            api_version: !lambda return nspanel_custom::API_VERSION;
-            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
-            type: detail
-            key: !lambda return key;
-            index: !lambda return to_string(index);
-            action: !lambda return action;
-            value: !lambda return value;
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  type: detail
+                  key: !lambda return key;
+                  index: !lambda return to_string(index);
+                  action: !lambda return action;
+                  value: !lambda return value;
 
   - id: climate_send  # the target chosen on the climate page, once the user stops tapping
     mode: restart
@@ -1130,29 +1140,37 @@ script:
       button: string
       action: string
     then:
-      - homeassistant.event:
-          event: esphome.nspanel_custom
-          data:
-            device_name: ${name}
-            type: hw_button
-            api_version: !lambda return nspanel_custom::API_VERSION;
-            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
-            button: !lambda return button;
-            action: !lambda return action;
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: hw_button
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  button: !lambda return button;
+                  action: !lambda return action;
 
   - id: ev_page
     mode: queued
     parameters:
       page: int
     then:
-      - homeassistant.event:
-          event: esphome.nspanel_custom
-          data:
-            device_name: ${name}
-            type: page
-            api_version: !lambda return nspanel_custom::API_VERSION;
-            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
-            page: !lambda return to_string(page);
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: page
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  page: !lambda return to_string(page);
 
   - id: ev_notify_closed
     mode: queued
@@ -1161,15 +1179,19 @@ script:
       reason: string
       notify_id: string
     then:
-      - homeassistant.event:
-          event: esphome.nspanel_custom
-          data:
-            device_name: ${name}
-            type: notify_closed
-            api_version: !lambda return nspanel_custom::API_VERSION;
-            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
-            reason: !lambda return reason;
-            notify_id: !lambda return notify_id;
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: notify_closed
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  reason: !lambda return reason;
+                  notify_id: !lambda return notify_id;
 
   # ---- configuration from the integration ----
   - id: ask_config  # config_request 20 s after boot, then every 60 s, until config_done
@@ -1184,6 +1206,33 @@ script:
                 id: ev_simple
                 type: config_request
             - delay: 60s
+
+  # Home Assistant listens to events a moment after it connects. The `boot` event asks for the configuration when the
+  # display is ready; ask here when that event was lost, or does not come because the display does not answer.
+  - id: ask_config_on_connect
+    mode: restart
+    then:
+      - wait_until:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+      - delay: 200ms  # it subscribes to states and events in one go, and ha_listens sees the first
+      - wait_until:
+          condition:
+            lambda: return id(boot_event) != 0;
+          timeout: 10s
+      - if:
+          condition:
+            lambda: return !nspanel_custom::state().config_done;
+          then:
+            - if:
+                condition:
+                  lambda: return id(boot_event) != 2;
+                then:
+                  - script.execute:
+                      id: ev_simple
+                      type: config_request
+            - script.execute: ask_config
+      - lambda: if (id(boot_event) == 2) id(boot_event) = 1;  # it does not count for the next connection
 
   - id: before_tft_upload  # add-ons extend this to free the radio and memory before a TFT upload
     then:
@@ -1435,15 +1484,19 @@ script:
       state: string
       seconds: int
     then:
-      - homeassistant.event:
-          event: esphome.nspanel_custom
-          data:
-            device_name: ${name}
-            type: timer
-            api_version: !lambda return nspanel_custom::API_VERSION;
-            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
-            state: !lambda return state;
-            seconds: !lambda return to_string(seconds);
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: timer
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  state: !lambda return state;
+                  seconds: !lambda return to_string(seconds);
 
   - id: ev_alarm  # a mode chosen on the alarm page, with the code typed (Home Assistant checks it)
     mode: queued
@@ -1451,15 +1504,19 @@ script:
       key: string
       code: string
     then:
-      - homeassistant.event:
-          event: esphome.nspanel_custom
-          data:
-            device_name: ${name}
-            type: alarm
-            api_version: !lambda return nspanel_custom::API_VERSION;
-            firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
-            mode: !lambda return key;
-            code: !lambda return code;
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: alarm
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  mode: !lambda return key;
+                  code: !lambda return code;
 
   - id: timer_finished  # wake the screen, show the timer and ring three times
     then:
@@ -1695,6 +1752,7 @@ display:
         - script.wait: read_tft_version
         - lambda: |-
             if (!id(tft_version).has_state()) nspanel_custom::boot_log(id(disp1), "nextion: TFT version unknown", 'W');
+        - lambda: id(boot_event) = nspanel_custom::ha_listens() ? 2 : 1;
         - script.execute:
             id: ev_simple
             type: boot

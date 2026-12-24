@@ -22,6 +22,9 @@ Not released yet. The new screens ran on a simulated display, not on a real pane
   an automatic TFT update that was not needed.
 - Fixed: `Serial buffer overflow` while a page is drawn, which left parts of it empty. The panel now waits as long as the
   display is still answering, and draws the page again if the display does report an overflow.
+- Fixed: events sent before Home Assistant listens were lost, with the warning `Home Assistant event dropped` in the log.
+  The panel now asks for its configuration as soon as Home Assistant listens, also when the display is not ready. An
+  event that nobody can receive, such as a button press while Home Assistant is away, is not sent.
 
 ## 0.11.0
 
