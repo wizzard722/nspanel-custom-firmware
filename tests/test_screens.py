@@ -123,9 +123,9 @@ class TouchTest(unittest.TestCase):
         taps = {"media": lambda x, y: 243 <= x < 411 and 250 <= y < 300, "timer": lambda x, y: y >= 226,
                 "stopwatch": lambda x, y: y >= 226,
                 "wakeups": lambda x, y: y >= 38 and (x >= 350 or y >= 246),
-                "alarm": lambda x, y: 246 <= x < 444 and 48 <= y < 304, "details": lambda x, y: y >= 140, "graph": lambda x, y: y >= 274}
+                "alarm_code": lambda x, y: 246 <= x < 444 and 48 <= y < 304, "details": lambda x, y: y >= 140, "graph": lambda x, y: y >= 274}
         for page in ("home", "grid", "thermostat", "media", "entities", "weather", "utilities", "qrcode", "timer",
-                     "stopwatch", "wakeups", "alarm", "details", "graph"):
+                     "stopwatch", "wakeups", "alarm", "alarm_code", "details", "graph"):
             app = AppSimulation(str(APP), page=page)
             app.line.timeout = 0.02
             app.line.read(1000)
@@ -211,12 +211,13 @@ class TouchTest(unittest.TestCase):
 
     def test_alarm_keys(self):
         ids = (ROOT / "esphome/nspanel_custom_ids.h").read_text()
-        for name, at in (("KEY_1", (260, 60)), ("KEY_0", (345, 290)), ("KEY_OK", (440, 290)), ("MODE1", (30, 230)),
-                         ("MODE4", (200, 290))):
+        for name, at in (("KEY_1", (260, 60)), ("KEY_0", (345, 290)), ("KEY_OK", (440, 290)), ("CODE_BACK", (120, 280))):
             cid = int(re.search(rf"ALARM_{name} = (\d+)", ids)[1])
-            self.assertEqual(self.touch("alarm", at, at)[-1], (12, cid, 0))
+            self.assertEqual(self.touch("alarm_code", at, at)[-1], (23, cid, 0))
         key = int(re.search(r"ALARM_KEY_5 = (\d+)", ids)[1])
-        self.assertEqual(self.touch("alarm", (345, 140), (290, 145))[-1], (12, key, 0))  # a sliding finger still types
+        self.assertEqual(self.touch("alarm_code", (345, 140), (290, 145))[-1], (23, key, 0))  # a sliding finger still types
+        for x, zone in ((14, 200), (130, 203), (440, 211)):  # the bar with the modes
+            self.assertEqual(self.touch("alarm", (x, 240), (x, 240))[-1], (12, zone, 0))
 
     def test_screensaver(self):
         for end in ((240, 160), (100, 300)):  # any touch, also one that slides

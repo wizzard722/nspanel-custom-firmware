@@ -32,7 +32,8 @@ static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
     case PAGE_QRCODE: return draw_qrcode(d);
     case PAGE_TIMER: return draw_timer(d);
     case PAGE_STOPWATCH: return draw_stopwatch(d);
-    case PAGE_ALARM: return draw_alarm(d);
+    case PAGE_ALARM:
+    case PAGE_ALARM_CODE: return draw_alarm(d);
     case PAGE_DETAILS: return draw_details(d);
     case PAGE_GRAPH: return draw_graph(d);
     case PAGE_WAKEUPS: return draw_wakeups(d);
@@ -1203,7 +1204,7 @@ static void test_offline() {
   s.graph.now = "54%";
   s.graph.points = std::vector<uint8_t>(GRAPH_POINTS, 90);
   for (const uint8_t page : {PAGE_HOME, PAGE_GRID, PAGE_ENTITIES, PAGE_WEATHER, PAGE_UTILITIES, PAGE_THERMOSTAT, PAGE_MEDIA,
-                             PAGE_ALARM, PAGE_DETAILS, PAGE_NOTIFY, PAGE_WAKEUPS, PAGE_WAKEUP, PAGE_WAKEUP_OPT, PAGE_GRAPH, PAGE_COVER}) {
+                             PAGE_ALARM, PAGE_DETAILS, PAGE_NOTIFY, PAGE_WAKEUPS, PAGE_WAKEUP, PAGE_WAKEUP_OPT, PAGE_GRAPH, PAGE_COVER, PAGE_ALARM_CODE}) {
     const std::string name = PAGE_NAMES[page];
     api->clients = {&ha};
     api->states = true;
@@ -1255,7 +1256,8 @@ static void test_offline() {
   assert(!needs_ha(PAGE_HOME, HOME_CLOCK) && !needs_ha(PAGE_DETAILS, DETAILS_BACK) && !needs_ha(PAGE_TIMER, TIMER_START));
   assert(needs_ha(PAGE_NOTIFY, NOTIFY_ACTION) && !needs_ha(PAGE_NOTIFY, NOTIFY_OK));
   assert(needs_ha(PAGE_WAKEUP, WAKEUP_SAVE) && !needs_ha(PAGE_WAKEUP, WAKEUP_CANCEL) && !needs_ha(PAGE_WAKEUP_OPT, WAKEUP_BACK));
-  assert(needs_ha(PAGE_THERMOSTAT, CLIMATE_UP) && needs_ha(PAGE_ALARM, ALARM_MODE1));
+  assert(needs_ha(PAGE_THERMOSTAT, CLIMATE_UP) && needs_ha(PAGE_ALARM, MODE_ZONE) &&
+         needs_ha(PAGE_ALARM_CODE, ALARM_KEY_1) && !needs_ha(PAGE_ALARM_CODE, ALARM_CODE_BACK));
   s.climate_shown = SOURCE_PANEL;
   assert(!needs_ha(PAGE_THERMOSTAT, CLIMATE_UP));
   assert(temp_in_text().substr(0, 4) == "21.4");  // the panel's own sensor, not the last value of Home Assistant
@@ -1271,49 +1273,57 @@ static void test_alarm() {
   const auto old_state = s;
   auto &a = s.alarm;
   a = {};
-  const auto key_at = [](int place) {
-    const auto *m = alarm_mode_for(ALARM_MODE1 + place);
-    return m == nullptr ? std::string("-") : m->key;
+  const auto keys = [] {
+    std::string out;
+    for (int zone = 0; zone < MODE_ZONES; zone += 3) {
+      const auto *m = alarm_mode_for(MODE_ZONE + zone);
+      out += m == nullptr ? "-" : m->key;
+    }
+    return out;
   };
-  const auto keys = [&] { return key_at(0) + key_at(1) + key_at(2) + key_at(3); };
-  assert(keys() == "----" && a.ok_key().empty());
-  a.modes[1] = {"Disarm", "x"};  // a gap before it
-  assert(keys() == "--xx" && a.ok_key() == "x");
-  a.modes[0] = {"Home", "h"};
-  assert(keys() == "--hx" && a.ok_key().empty());
+  assert(keys() == "----");
+  a.modes[1] = {"Off", "x"};  // a gap before it
+  assert(keys() == "xxxx");
   a.modes[3] = {"Night", "n"};
-  assert(keys() == "hxnn");
+  assert(keys() == "xxnn");
+  a.modes[0] = {"Home", "h"};
   a.modes[2] = {"Away", "a"};
-  assert(keys() == "hxan" && alarm_mode_for(ALARM_KEY_OK) == nullptr);
-  assert(a.tap(ALARM_KEY_OK).empty());
-  a.ok = "off";
-  assert(a.tap(ALARM_KEY_OK).empty());  // no digits yet
+  assert(keys() == "hxan" && alarm_mode_for(MODE_ZONE + MODE_ZONES) == nullptr && alarm_mode_for(TOP_CLOSE) == nullptr);
+  assert(alarm_page() == PAGE_ALARM);
+  a.ok = "x";
+  assert(alarm_page() == PAGE_ALARM_CODE && a.chosen == "x");
+  a.code_required = false;
+  assert(alarm_page() == PAGE_ALARM);
   a.error = "Wrong code";
-  assert(a.tap(ALARM_KEY_4).empty() && a.tap(ALARM_KEY_0).empty() && a.code == "40" && a.error.empty());
-  assert(a.tap(ALARM_KEY_OK) == "off" && a.tap(ALARM_MODE2) == "x");
+  a.tap(ALARM_KEY_4), a.tap(ALARM_KEY_0);
+  assert(a.code == "40" && a.error.empty());
   a.tap(ALARM_KEY_DEL);
   assert(a.code == "4");
   for (int n = 0; n < 20; n++) a.tap(ALARM_KEY_1);
   assert(a.code.size() == ALARM_CODE_MAX);
   a.forget();
-  a.code_required = false;
-  assert(a.tap(ALARM_KEY_1).empty() && a.code.empty() && a.tap(ALARM_MODE1) == "h");
+  assert(a.code.empty());
 
   // Each change over the open page looks the same as the page drawn anew
   s.display_page = PAGE_HOME;
   a = {};
-  a.title = "Alarm";
+  a.title = "Alarm Systeem";
   static const uint16_t green = 0x07E8, red = 0xF8A2;
   const auto steps = {
-      +[](Alarm &x) { x.state = "Disarmed", x.color = green, x.icon = "\ue99b", x.info = "Since 08:12";
-                      x.modes[0] = {"Away", "arm_away"}, x.modes[1] = {"Home", "arm_home"}, x.modes[2] = {"Night", "arm_night"}; },
-      +[](Alarm &x) { x.state = "Armed", x.color = red, x.icon = "\uecc7", x.info = "Away - since 08:12", x.active = "arm_away";
-                      x.ok = "disarm", x.code = "12"; },
-      +[](Alarm &x) { x.modes[3] = {"Vacation", "arm_vacation"}, x.code = "1234567"; },
-      +[](Alarm &x) { x.code = "", x.error = "Wrong code"; },
-      +[](Alarm &x) { x = {}, x.title = "Alarm", x.state = "Triggered", x.color = red, x.modes[0] = {"Disarm", "disarm"}; },
-      +[](Alarm &x) { x.code_required = false; },
-      +[](Alarm &x) { x.code_required = true, x.modes[1] = {"Home", "arm_home"}; }};
+      +[](Alarm &x) { x.state = "Uitgeschakeld", x.color = green, x.icon = ICON_SHIELD_OFF, x.info = "Sinds 08:12", x.active = "disarm";
+                      x.modes[0] = {"Uit", "disarm"}, x.modes[1] = {"Afwezig", "arm_away"}, x.modes[2] = {"Thuis", "arm_home"};
+                      x.modes[3] = {"Vakantie", "arm_vacation"}; },
+      +[](Alarm &x) { x.state = "Afwezig", x.color = red, x.icon = ICON_LOCK, x.info = "Sinds 21:14", x.active = "arm_away"; },
+      +[](Alarm &x) { x.error = "Er staat een raam open"; },
+      +[](Alarm &x) { x.modes[3] = {}, x.modes[2] = {"Nacht", "arm_night"}, x.error = "", x.info = ""; },
+      +[](Alarm &x) { x.modes[1] = x.modes[2] = {}, x.state = "Alarm!", x.icon = "", x.active = ""; },
+      +[](Alarm &x) { x.modes[0] = {}; },
+      +[](Alarm &x) { x.modes[0] = {"Uit", "disarm"}, x.chosen = "disarm", x.color = red; },  // from here the keypad
+      +[](Alarm &x) { x.code = "12"; },
+      +[](Alarm &x) { x.code = "1234567"; },
+      +[](Alarm &x) { x.code = "", x.error = "Verkeerde code"; },
+      +[](Alarm &x) { x.error = "", x.chosen = "arm_away", x.color = green, x.modes[1] = {"Afwezig", "arm_away"}; }};
+  s.settings.language = "nl";
   int n = 0;
   picture("alarm_0");
   open(PAGE_ALARM);
@@ -1321,9 +1331,11 @@ static void test_alarm() {
     const std::string name = "alarm_" + std::to_string(++n);
     picture(name.c_str());
     step(a);
-    draw_page();
+    const uint8_t page = n < 7 ? PAGE_ALARM : PAGE_ALARM_CODE;
+    if (s.display_page == page) draw_page();
+    else open(page);
     picture((name + "_fresh").c_str());
-    open(PAGE_ALARM);
+    open(page);
   }
   s = old_state;
 }

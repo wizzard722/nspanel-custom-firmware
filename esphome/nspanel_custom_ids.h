@@ -27,6 +27,7 @@ static const uint8_t PAGE_WAKEUP = 19;
 static const uint8_t PAGE_WAKEUP_OPT = 20;
 static const uint8_t PAGE_SETTINGS = 21;
 static const uint8_t PAGE_COVER = 22;
+static const uint8_t PAGE_ALARM_CODE = 23;
 
 // Shapes the firmware draws under the components (x, y).
 struct Point { uint16_t x, y; };
@@ -63,6 +64,12 @@ static const char *const ICON_CLOSE = "\ue155";
 static const char *const ICON_CHECK = "\ue12b";
 static const char *const ICON_BACKSPACE = "\ue06d";
 static const char *const ICON_SHIELD = "\ue498";
+static const char *const ICON_SHIELD_OFF = "\ue99d";
+static const char *const ICON_LOCK = "\ue33d";
+static const char *const ICON_HOME = "\ue2db";
+static const char *const ICON_NIGHT = "\ue593";
+static const char *const ICON_AIRPLANE = "\ue01c";
+static const char *const ICON_PREV = "\ue140";
 static const char *const ICON_MINUS = "\ue373";
 static const char *const ICON_PLUS = "\ue414";
 static const char *const ICON_WIFI = "\ue5a8";
@@ -139,22 +146,19 @@ static const uint8_t WAKEUP_OPTION4 = 23;
 static const uint8_t WAKEUP_OPTION5 = 24;
 static const uint8_t WAKEUP_OPTION6 = 25;
 static const uint8_t WAKEUP_BACK = 26;
-static const uint8_t ALARM_KEY_1 = 23;
-static const uint8_t ALARM_KEY_2 = 24;
-static const uint8_t ALARM_KEY_3 = 25;
-static const uint8_t ALARM_KEY_4 = 26;
-static const uint8_t ALARM_KEY_5 = 27;
-static const uint8_t ALARM_KEY_6 = 28;
-static const uint8_t ALARM_KEY_7 = 29;
-static const uint8_t ALARM_KEY_8 = 30;
-static const uint8_t ALARM_KEY_9 = 31;
-static const uint8_t ALARM_KEY_DEL = 32;
-static const uint8_t ALARM_KEY_0 = 33;
-static const uint8_t ALARM_KEY_OK = 34;
-static const uint8_t ALARM_MODE1 = 35;
-static const uint8_t ALARM_MODE2 = 36;
-static const uint8_t ALARM_MODE3 = 37;
-static const uint8_t ALARM_MODE4 = 38;
+static const uint8_t ALARM_KEY_1 = 24;
+static const uint8_t ALARM_KEY_2 = 25;
+static const uint8_t ALARM_KEY_3 = 26;
+static const uint8_t ALARM_KEY_4 = 27;
+static const uint8_t ALARM_KEY_5 = 28;
+static const uint8_t ALARM_KEY_6 = 29;
+static const uint8_t ALARM_KEY_7 = 30;
+static const uint8_t ALARM_KEY_8 = 31;
+static const uint8_t ALARM_KEY_9 = 32;
+static const uint8_t ALARM_KEY_DEL = 33;
+static const uint8_t ALARM_KEY_0 = 34;
+static const uint8_t ALARM_KEY_OK = 35;
+static const uint8_t ALARM_CODE_BACK = 36;
 static const uint8_t COUNTDOWN_USE = 4;
 static const uint8_t COUNTDOWN_ALARM = 5;
 static const uint8_t CLIMATE_DOWN = 19;
@@ -500,18 +504,6 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {12, "i_astate", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
     {12, "t_astate", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
     {12, "t_ainfo", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
-    {12, "t_k1", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "1"},
-    {12, "t_k2", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "2"},
-    {12, "t_k3", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "3"},
-    {12, "t_k4", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "4"},
-    {12, "t_k5", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "5"},
-    {12, "t_k6", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "6"},
-    {12, "t_k7", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "7"},
-    {12, "t_k8", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "8"},
-    {12, "t_k9", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "9"},
-    {12, "t_kdel", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "\ue06d"},
-    {12, "t_k0", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "0"},
-    {12, "t_kok", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "\ue12b"},
     {13, "t_ctitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
     {13, "t_cnum", THEME_BG, THEME_NONE, 0, 2146, 62756, 2146, 62756, ""},
     {13, "t_csub", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
@@ -690,9 +682,28 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {22, "t_c1", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
     {22, "i_c2", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
     {22, "t_c2", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {23, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {23, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {23, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {23, "i_cmode", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {23, "t_cmode", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {23, "t_cinfo", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {23, "i_cback", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "\ue140"},
+    {23, "t_k1", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "1"},
+    {23, "t_k2", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "2"},
+    {23, "t_k3", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "3"},
+    {23, "t_k4", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "4"},
+    {23, "t_k5", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "5"},
+    {23, "t_k6", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "6"},
+    {23, "t_k7", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "7"},
+    {23, "t_k8", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "8"},
+    {23, "t_k9", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "9"},
+    {23, "t_kdel", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "\ue06d"},
+    {23, "t_k0", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "0"},
+    {23, "t_kok", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "\ue12b"},
 };
 
-static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph", "timer", "alarm", "countdown", "thermostat", "diag", "media", "stopwatch", "wakeups", "wakeup", "wakeup_opt", "settings", "cover"};
+static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph", "timer", "alarm", "countdown", "thermostat", "diag", "media", "stopwatch", "wakeups", "wakeup", "wakeup_opt", "settings", "cover", "alarm_code"};
 
 // Background pictures, in the order of their picture IDs; also the names of their themes.
 static const char *const BACKGROUNDS[] = {"canal-houses", "polder", "horizon", "dunes", "contours"};

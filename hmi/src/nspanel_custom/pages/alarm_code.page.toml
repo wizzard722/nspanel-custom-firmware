@@ -1,0 +1,444 @@
+[page]
+name = "alarm_code"
+type = "page"
+x = 0
+y = 0
+w = 480
+h = 320
+sta = 1
+bco = "#080c10"
+
+[[component]]
+name = "t_top"
+type = "text"
+x = 12
+y = 6
+w = 160
+h = 20
+sta = 1
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "i_wifi"
+type = "text"
+x = 384
+y = 6
+w = 24
+h = 20
+sta = 1
+font = "Icons16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "i_close"
+type = "text"
+x = 412
+y = 0
+w = 32
+h = 32
+sta = 1
+font = "Icons32"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "i_cmode"
+type = "text"
+x = 23
+y = 47
+w = 34
+h = 34
+sta = 1
+font = "Icons32"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "t_cmode"
+type = "text"
+x = 12
+y = 98
+w = 232
+h = 30
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "t_cinfo"
+type = "text"
+x = 12
+y = 130
+w = 232
+h = 20
+sta = 1
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 80
+
+[[component]]
+name = "i_cback"
+type = "text"
+x = 109
+y = 263
+w = 34
+h = 34
+sta = 1
+font = "Icons32"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "t_k1"
+type = "text"
+x = 262
+y = 63
+w = 34
+h = 34
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = "1"
+txt_maxl = 4
+
+[[component]]
+name = "t_k2"
+type = "text"
+x = 328
+y = 63
+w = 34
+h = 34
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = "2"
+txt_maxl = 4
+
+[[component]]
+name = "t_k3"
+type = "text"
+x = 394
+y = 63
+w = 34
+h = 34
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = "3"
+txt_maxl = 4
+
+[[component]]
+name = "t_k4"
+type = "text"
+x = 262
+y = 127
+w = 34
+h = 34
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = "4"
+txt_maxl = 4
+
+[[component]]
+name = "t_k5"
+type = "text"
+x = 328
+y = 127
+w = 34
+h = 34
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = "5"
+txt_maxl = 4
+
+[[component]]
+name = "t_k6"
+type = "text"
+x = 394
+y = 127
+w = 34
+h = 34
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = "6"
+txt_maxl = 4
+
+[[component]]
+name = "t_k7"
+type = "text"
+x = 262
+y = 191
+w = 34
+h = 34
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = "7"
+txt_maxl = 4
+
+[[component]]
+name = "t_k8"
+type = "text"
+x = 328
+y = 191
+w = 34
+h = 34
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = "8"
+txt_maxl = 4
+
+[[component]]
+name = "t_k9"
+type = "text"
+x = 394
+y = 191
+w = 34
+h = 34
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = "9"
+txt_maxl = 4
+
+[[component]]
+name = "t_kdel"
+type = "text"
+x = 262
+y = 255
+w = 34
+h = 34
+sta = 1
+font = "Icons32"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "t_k0"
+type = "text"
+x = 328
+y = 255
+w = 34
+h = 34
+sta = 1
+font = "Inter26"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = "0"
+txt_maxl = 4
+
+[[component]]
+name = "t_kok"
+type = "text"
+x = 394
+y = 255
+w = 34
+h = 34
+sta = 1
+font = "Icons32"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "m_bg"
+type = "hotspot"
+x = 0
+y = 0
+w = 480
+h = 320
+
+[[component]]
+name = "m_home"
+type = "hotspot"
+x = 0
+y = 0
+w = 150
+h = 32
+
+[[component]]
+name = "m_prev"
+type = "hotspot"
+x = 150
+y = 0
+w = 75
+h = 32
+
+[[component]]
+name = "m_next"
+type = "hotspot"
+x = 225
+y = 0
+w = 75
+h = 32
+
+[[component]]
+name = "m_k1"
+type = "hotspot"
+x = 246
+y = 48
+w = 66
+h = 64
+
+[[component]]
+name = "m_k2"
+type = "hotspot"
+x = 312
+y = 48
+w = 66
+h = 64
+
+[[component]]
+name = "m_k3"
+type = "hotspot"
+x = 378
+y = 48
+w = 66
+h = 64
+
+[[component]]
+name = "m_k4"
+type = "hotspot"
+x = 246
+y = 112
+w = 66
+h = 64
+
+[[component]]
+name = "m_k5"
+type = "hotspot"
+x = 312
+y = 112
+w = 66
+h = 64
+
+[[component]]
+name = "m_k6"
+type = "hotspot"
+x = 378
+y = 112
+w = 66
+h = 64
+
+[[component]]
+name = "m_k7"
+type = "hotspot"
+x = 246
+y = 176
+w = 66
+h = 64
+
+[[component]]
+name = "m_k8"
+type = "hotspot"
+x = 312
+y = 176
+w = 66
+h = 64
+
+[[component]]
+name = "m_k9"
+type = "hotspot"
+x = 378
+y = 176
+w = 66
+h = 64
+
+[[component]]
+name = "m_kdel"
+type = "hotspot"
+x = 246
+y = 240
+w = 66
+h = 64
+
+[[component]]
+name = "m_k0"
+type = "hotspot"
+x = 312
+y = 240
+w = 66
+h = 64
+
+[[component]]
+name = "m_kok"
+type = "hotspot"
+x = 378
+y = 240
+w = 66
+h = 64
+
+[[component]]
+name = "m_cback"
+type = "hotspot"
+x = 8
+y = 248
+w = 236
+h = 60
+
+[[component]]
+name = "m_close"
+type = "hotspot"
+x = 376
+y = 0
+w = 104
+h = 48
+
+[[component]]
+name = "tm_touch"
+type = "timer"
+tim = 50
+en = 0

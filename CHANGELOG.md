@@ -3,10 +3,12 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
-## 0.13.20
+## 0.13.22
 
-Not released yet. Not tested on a real panel. Holds 0.13.19 below, and:
+Not released yet. Not tested on a real panel. Holds 0.13.21 below, and:
 
+- The alarm page shows the modes as one bar: Off, Away, Home and Vacation or Night with an icon each, the current one lit
+  (ADR 0053). The keypad is a page of its own that opens for the mode you tap, only when a code is needed.
 - A button on home that opens the alarm page, in the colour of the alarm's state (action `alarm_button`, ADR 0056). With the
   QR code button too, both are an icon side by side, without a name. The alarm page then is not in the page ring.
 

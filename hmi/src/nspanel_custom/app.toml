@@ -28,6 +28,7 @@ pages = [
     "wakeup_opt",
     "settings",
     "cover",
+    "alarm_code",
 ]
 pictures = [
     "canal-houses",

@@ -27,3 +27,15 @@ the digits. Paul wants an alarm panel before 1.0.
 - An integration without `alarm_info` works as before, with the new look and a plain shield.
 - `layout.json`: `b_k*`, `b_am*` and `t_apin` are gone; `t_k*`, `i_astate`, `t_ainfo` and the touch areas `m_k*` and `m_am*`
   are new. The integration's preview must draw the shapes itself, as for the pages of ADR 0041.
+
+## Amendment (2026-12-24, firmware 0.13.22)
+
+Paul sent a picture of a Home Assistant alarm card and wants the page like that: an icon in a ring, the state, and one bar
+with every mode, the current one lit.
+
+- The page `alarm` shows only that. The keypad above moves to its own page, `alarm_code`, that opens for the mode tapped
+  and only when a code is needed. Two pages, because the display cannot move or stack touch areas in a reliable way.
+- The check always belongs to the mode that was tapped, so it never disappears. `ok` now names the mode for which the
+  keypad opens at once, e.g. to disarm a triggered alarm.
+- A tap on the mode that is on does nothing; Home Assistant would refuse it.
+- `layout.json`: `t_k*` and `m_k*` are on `alarm_code`, the bar is the touch area `m_amodes`, and `m_am*` are gone.

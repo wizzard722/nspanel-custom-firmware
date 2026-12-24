@@ -56,8 +56,8 @@ txt_maxl = 4
 [[component]]
 name = "i_astate"
 type = "text"
-x = 23
-y = 47
+x = 39
+y = 87
 w = 34
 h = 34
 sta = 1
@@ -71,10 +71,10 @@ txt_maxl = 4
 [[component]]
 name = "t_astate"
 type = "text"
-x = 12
-y = 98
-w = 232
-h = 30
+x = 112
+y = 72
+w = 330
+h = 34
 sta = 1
 font = "Inter26"
 bco = "#080c10"
@@ -86,197 +86,17 @@ txt_maxl = 60
 [[component]]
 name = "t_ainfo"
 type = "text"
-x = 12
-y = 130
-w = 232
-h = 20
+x = 112
+y = 108
+w = 330
+h = 24
 sta = 1
-font = "Inter16"
+font = "Inter19"
 bco = "#080c10"
 pco = "#8e98a8"
 xcen = 0
 txt = ""
 txt_maxl = 80
-
-[[component]]
-name = "t_k1"
-type = "text"
-x = 262
-y = 63
-w = 34
-h = 34
-sta = 1
-font = "Inter26"
-bco = "#080c10"
-pco = "#e8ecf2"
-xcen = 1
-txt = "1"
-txt_maxl = 4
-
-[[component]]
-name = "t_k2"
-type = "text"
-x = 328
-y = 63
-w = 34
-h = 34
-sta = 1
-font = "Inter26"
-bco = "#080c10"
-pco = "#e8ecf2"
-xcen = 1
-txt = "2"
-txt_maxl = 4
-
-[[component]]
-name = "t_k3"
-type = "text"
-x = 394
-y = 63
-w = 34
-h = 34
-sta = 1
-font = "Inter26"
-bco = "#080c10"
-pco = "#e8ecf2"
-xcen = 1
-txt = "3"
-txt_maxl = 4
-
-[[component]]
-name = "t_k4"
-type = "text"
-x = 262
-y = 127
-w = 34
-h = 34
-sta = 1
-font = "Inter26"
-bco = "#080c10"
-pco = "#e8ecf2"
-xcen = 1
-txt = "4"
-txt_maxl = 4
-
-[[component]]
-name = "t_k5"
-type = "text"
-x = 328
-y = 127
-w = 34
-h = 34
-sta = 1
-font = "Inter26"
-bco = "#080c10"
-pco = "#e8ecf2"
-xcen = 1
-txt = "5"
-txt_maxl = 4
-
-[[component]]
-name = "t_k6"
-type = "text"
-x = 394
-y = 127
-w = 34
-h = 34
-sta = 1
-font = "Inter26"
-bco = "#080c10"
-pco = "#e8ecf2"
-xcen = 1
-txt = "6"
-txt_maxl = 4
-
-[[component]]
-name = "t_k7"
-type = "text"
-x = 262
-y = 191
-w = 34
-h = 34
-sta = 1
-font = "Inter26"
-bco = "#080c10"
-pco = "#e8ecf2"
-xcen = 1
-txt = "7"
-txt_maxl = 4
-
-[[component]]
-name = "t_k8"
-type = "text"
-x = 328
-y = 191
-w = 34
-h = 34
-sta = 1
-font = "Inter26"
-bco = "#080c10"
-pco = "#e8ecf2"
-xcen = 1
-txt = "8"
-txt_maxl = 4
-
-[[component]]
-name = "t_k9"
-type = "text"
-x = 394
-y = 191
-w = 34
-h = 34
-sta = 1
-font = "Inter26"
-bco = "#080c10"
-pco = "#e8ecf2"
-xcen = 1
-txt = "9"
-txt_maxl = 4
-
-[[component]]
-name = "t_kdel"
-type = "text"
-x = 262
-y = 255
-w = 34
-h = 34
-sta = 1
-font = "Icons32"
-bco = "#080c10"
-pco = "#e8ecf2"
-xcen = 1
-txt = ""
-txt_maxl = 4
-
-[[component]]
-name = "t_k0"
-type = "text"
-x = 328
-y = 255
-w = 34
-h = 34
-sta = 1
-font = "Inter26"
-bco = "#080c10"
-pco = "#e8ecf2"
-xcen = 1
-txt = "0"
-txt_maxl = 4
-
-[[component]]
-name = "t_kok"
-type = "text"
-x = 394
-y = 255
-w = 34
-h = 34
-sta = 1
-font = "Icons32"
-bco = "#080c10"
-pco = "#e8ecf2"
-xcen = 1
-txt = ""
-txt_maxl = 4
 
 [[component]]
 name = "m_bg"
@@ -311,132 +131,12 @@ w = 75
 h = 32
 
 [[component]]
-name = "m_k1"
+name = "m_amodes"
 type = "hotspot"
-x = 246
-y = 48
-w = 66
-h = 64
-
-[[component]]
-name = "m_k2"
-type = "hotspot"
-x = 312
-y = 48
-w = 66
-h = 64
-
-[[component]]
-name = "m_k3"
-type = "hotspot"
-x = 378
-y = 48
-w = 66
-h = 64
-
-[[component]]
-name = "m_k4"
-type = "hotspot"
-x = 246
-y = 112
-w = 66
-h = 64
-
-[[component]]
-name = "m_k5"
-type = "hotspot"
-x = 312
-y = 112
-w = 66
-h = 64
-
-[[component]]
-name = "m_k6"
-type = "hotspot"
-x = 378
-y = 112
-w = 66
-h = 64
-
-[[component]]
-name = "m_k7"
-type = "hotspot"
-x = 246
-y = 176
-w = 66
-h = 64
-
-[[component]]
-name = "m_k8"
-type = "hotspot"
-x = 312
-y = 176
-w = 66
-h = 64
-
-[[component]]
-name = "m_k9"
-type = "hotspot"
-x = 378
-y = 176
-w = 66
-h = 64
-
-[[component]]
-name = "m_kdel"
-type = "hotspot"
-x = 246
-y = 240
-w = 66
-h = 64
-
-[[component]]
-name = "m_k0"
-type = "hotspot"
-x = 312
-y = 240
-w = 66
-h = 64
-
-[[component]]
-name = "m_kok"
-type = "hotspot"
-x = 378
-y = 240
-w = 66
-h = 64
-
-[[component]]
-name = "m_am1"
-type = "hotspot"
-x = 8
-y = 208
-w = 118
-h = 48
-
-[[component]]
-name = "m_am2"
-type = "hotspot"
-x = 126
-y = 208
-w = 118
-h = 48
-
-[[component]]
-name = "m_am3"
-type = "hotspot"
-x = 8
-y = 256
-w = 118
-h = 48
-
-[[component]]
-name = "m_am4"
-type = "hotspot"
-x = 126
-y = 256
-w = 118
-h = 48
+x = 12
+y = 184
+w = 432
+h = 116
 
 [[component]]
 name = "m_close"
