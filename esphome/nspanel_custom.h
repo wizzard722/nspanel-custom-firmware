@@ -1246,7 +1246,9 @@ inline bool ring_go(Nextion *d, int dir) {
   int pos = dir > 0 ? -1 : total;  // from elsewhere: the first or the last
   for (int i = 0; i < total; i++)
     if (ring_shown(ring[i])) pos = i;
-  const auto &e = ring[((pos + dir) % total + total) % total];
+  const int next = ((pos + dir) % total + total) % total;
+  ESP_LOGI("nspanel", "Swipe: page %d of %d%s", next + 1, total, total == 1 ? "; Home Assistant sent no other pages" : "");
+  const auto &e = ring[next];
   if (e.page == PAGE_GRID) { s.grid_shown = e.index; s.grid_part = e.part; }
   if (e.page == PAGE_ENTITIES) s.ent_shown = e.index;
   if (e.page == PAGE_THERMOSTAT) s.climate_shown = e.index;

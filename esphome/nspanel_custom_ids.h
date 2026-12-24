@@ -67,10 +67,8 @@ static const uint8_t HOME_VALUES = 4;
 static const uint8_t CHIPS = 7;
 
 // Component IDs that report touches.
-// The top bar has the same IDs on every page that has it.
-static const uint8_t TOP_HOME = 4;
-static const uint8_t TOP_PREV = 5;
-static const uint8_t TOP_NEXT = 6;
+// The top bar: the same on every page that has it.
+static const uint8_t TOP_HOME = 247, TOP_PREV = 248, TOP_NEXT = 249;
 static const uint8_t NOTIFY_OK = 4;
 static const uint8_t NOTIFY_ACTION = 3;
 static const uint8_t HOME_WEATHER = 32;

@@ -10,6 +10,8 @@ Not released yet. The new screens ran on a simulated display, not on a real pane
 - Home, the button pages, the thermostat and a new media page look like the mockups (ADR 0041): tiles with the state on
   them, an arc for the temperature, page dots, the Inter typeface and the mockups' colours.
 - Swipe left or right to change the page, or tap beside the page dots. Tap the title to go home.
+- A swipe may start anywhere on these pages, also on a text; only on the volume bar the finger sets the volume. The log
+  shows each swipe with the number of pages (`Swipe: page 2 of 5`).
 - Home has no buttons any more: they are on the page right after it. Button pages show 6 tiles; slots 7 and 8 follow on
   a page of their own.
 - New actions `slot_info`, `home_value_label`, `climate` and `media`; the `detail` event has a field `value`. An

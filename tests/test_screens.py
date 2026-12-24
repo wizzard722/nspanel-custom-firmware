@@ -5,6 +5,7 @@ The pictures are written to the folder in SCREENS_OUT, if it is set.
 """
 
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -43,6 +44,12 @@ def panel_output() -> dict[str, list[str]]:
     return pictures
 
 
+def app_page(name: str) -> int:
+    """The page's number in touch messages."""
+    ids = (ROOT / "esphome/nspanel_custom_ids.h").read_text()
+    return int(re.search(rf"PAGE_{name.upper()} = (\d+);", ids)[1])
+
+
 class ScreensTest(unittest.TestCase):
     def test_screens(self):
         app = AppSimulation(str(APP))
@@ -79,9 +86,25 @@ class TouchTest(unittest.TestCase):
         self.assertEqual(self.touch("grid", (300, 80), (200, 90))[-1], (1, 250, 0))
         self.assertEqual(self.touch("home", (200, 200), (300, 190))[-1], (0, 251, 0))
 
+    def test_swipe_starts_anywhere(self):
+        for page in ("home", "grid", "thermostat", "media"):
+            app = AppSimulation(str(APP), page=page)
+            app.line.timeout = 0.02
+            app.line.read(1000)
+            for x in range(6, 450, 37):
+                for y in range(6, 320, 13):
+                    if page == "media" and 243 <= x < 411 and 250 <= y < 300:
+                        continue  # the volume bar
+                    app.press_at(x, y)
+                    app.move(x + 100 if x < 225 else x - 100, y)
+                    app.release()
+                    swipe = 251 if x < 225 else 250
+                    self.assertIn(bytes((0x65, app_page(page), swipe, 0)), app.line.read(1000), f"{page} {x},{y}")
+
     def test_zones(self):
         self.assertEqual(self.touch("media", (247, 275), (247, 275))[-1], (16, 220, 0))
-        self.assertEqual(self.touch("media", (247, 275), (300, 275))[-1], (16, 227, 0))
+        self.assertEqual(self.touch("media", (247, 275), (350, 275))[-1], (16, 233, 0))  # slides, no swipe
+        self.assertEqual(self.touch("media", (247, 275), (100, 275))[-1], (16, 220, 0))
         self.assertEqual(self.touch("thermostat", (430, 160), (430, 160))[-1], (14, 211, 0))
 
 

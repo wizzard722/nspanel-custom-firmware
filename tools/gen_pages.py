@@ -186,24 +186,32 @@ class Page:
         return "\n".join(lines)
 
 
-    def hotspot(self, name: str, x: int, y: int, w: int, h: int, zones: tuple[int, int] | None = None) -> int:
+    def hotspot(self, name: str, x: int, y: int, w: int, h: int, zones: tuple[int, int, int] | None = None,
+                touch_id: int = 0, swipe: bool = True) -> int:
         """An invisible touch area over what is drawn; a swipe that starts on it changes the page (ADR 0041).
 
         The display's code tells a swipe from a tap and sends the same touch message ESPHome knows (0x65), with
-        SWIPE_LEFT or SWIPE_RIGHT as the component. `zones` is (first ID, width): the area then reports the ID of
-        the zone that is touched, for the mode buttons and the volume bar.
+        SWIPE_LEFT or SWIPE_RIGHT as the component. `zones` is (first ID, number, width): the area then reports the
+        ID of the zone that is touched, for the mode buttons and the volume bar. `touch_id` is reported instead of the
+        component's own ID. Without `swipe` the finger may slide over it: the volume bar.
         """
         page_id = PAGE_IDS[self.name]
         cid = self.add(name=name, type="hotspot", x=x, y=y, w=w, h=h)
+        cid = touch_id or cid
         c = self.components[-1]  # the HMI editor may have moved it
         if zones:
-            first, width = zones
-            send = [f"  sys2=tch2-{c['x']}", f"  sys2=sys2/{width}", f"  sys2=sys2+{first}", f"  printh 65 {page_id:02x}",
-                    "  prints sys2,1", "  printh 00 ff ff ff"]
+            first, count, width = zones
+            clamp = [f"  if(sys2<{first})", "  {", f"    sys2={first}", "  }",
+                     f"  if(sys2>{first + count - 1})", "  {", f"    sys2={first + count - 1}", "  }"]
+            send = [f"  sys2=tch2-{c['x']}", f"  sys2=sys2/{width}", f"  sys2=sys2+{first}", *clamp,
+                    f"  printh 65 {page_id:02x}", "  prints sys2,1", "  printh 00 ff ff ff"]
             down = [f"  sys2=tch0-{c['x']}", *send[1:-1], "  printh 01 ff ff ff"]
         else:
             down = [f"  printh 65 {page_id:02x} {cid:02x} 01 ff ff ff"]
             send = [f"  printh 65 {page_id:02x} {cid:02x} 00 ff ff ff"]
+        if not swipe:
+            self.events += [f"on {name}.down:", *down, f"on {name}.up:", *send]
+            return cid
         self.events += [
             f"on {name}.down:", "  sys0=tch0", *down,
             f"on {name}.up:", "  sys1=tch2-sys0",
@@ -224,8 +232,10 @@ class Page:
         ])
 
 
-# Component IDs in touch messages that are no component: a swipe, and the zones of the mode buttons and the volume.
+# IDs in touch messages that are no component: a swipe, the zones of the mode buttons and the volume, and the touch
+# areas that every page with swiping has (the whole page, and in the top bar: home, previous and next).
 SWIPE_LEFT, SWIPE_RIGHT = 250, 251
+TOP_BG, TOP_HOME, TOP_PREV, TOP_NEXT = 246, 247, 248, 249
 SWIPE_PX = 60
 MODE_ZONE, MODE_ZONES = 200, 12
 VOLUME_ZONE, VOLUME_ZONES = 220, 21
@@ -266,16 +276,23 @@ def drawn(comp: dict[str, object]) -> dict[str, object]:
     return {**comp, "drawn": True}
 
 
-def top_bar(page: Page) -> dict[str, int]:
-    """Title, page dots (drawn by the firmware) and Wi-Fi, as in the mockups. Touch: home, previous, next."""
+def top_bar(page: Page) -> None:
+    """Title, page dots (drawn by the firmware) and Wi-Fi, as in the mockups."""
     page.add(**text("t_top", 12, 6, 170, 20, "Inter16", MUTED, maxl=60))
     page.add(**text("i_wifi", 420, 6, 24, 20, "Icons16", MUTED, 1, "", 4))
-    page.hotspot("m_bg", 0, 0, USABLE_W, SCREEN_H)  # first: under the others, for swipes beside them
-    return {
-        "TOP_HOME": page.hotspot("m_home", 0, 0, 150, 32),
-        "TOP_PREV": page.hotspot("m_prev", 150, 0, 75, 32),
-        "TOP_NEXT": page.hotspot("m_next", 225, 0, 75, 32),
-    }
+
+
+def swipe_areas(page: Page, bar: bool = True) -> None:
+    """Swiping on the whole page and the touches of the top bar.
+
+    Call it after the texts and before what can be tapped: the display gives a touch only to the last component at
+    that place, also when that is a text that does nothing with it.
+    """
+    page.hotspot("m_bg", 0, 0, USABLE_W, SCREEN_H, touch_id=TOP_BG)
+    if bar:
+        page.hotspot("m_home", 0, 0, 150, 32, touch_id=TOP_HOME)
+        page.hotspot("m_prev", 150, 0, 75, 32, touch_id=TOP_PREV)
+        page.hotspot("m_next", 225, 0, 75, 32, touch_id=TOP_NEXT)
 
 
 BG_ROLES = {BG: "THEME_BG", TILE: "THEME_TILE", NAV: "THEME_NAV", ACCENT: "THEME_ACCENT"}
@@ -344,7 +361,7 @@ def build() -> tuple[list[Page], list[str]]:
 
     # ---- page 0: home (mockup 1): clock, weather, and the indoor temperature and 4 values on tiles ----
     home = Page("home")
-    top_ids = top_bar(home)
+    top_bar(home)
     for n in range(1, CHIPS + 1):  # from the right; the firmware fills them without gaps
         home.add(**text(f"c{n}", 384 - (n - 1) * 32, 0, 32, 32, "Icons32", MUTED, 1, "", 4))
     home.add(**text("t_time", 18, 28, 290, 110, "Inter110", txt="00:00", maxl=8))
@@ -358,6 +375,7 @@ def build() -> tuple[list[Page], list[str]]:
         home.add(**drawn(text(f"v{n}t", x + 10, y + 25, HOME_TILE_W - 14, 28, "Inter26", FG, 0, "", 16)))
     home.add(**drawn(text("t_hwl", 14, 314, 205, 4, "Inter16", FG, maxl=1)))
     home.add(**drawn(text("t_hwr", 227, 314, 205, 4, "Inter16", FG, maxl=1)))
+    swipe_areas(home)
     h_clock = home.hotspot("m_clock", 12, 34, 290, 122)
     h_weather = home.hotspot("m_weather", 306, 34, 138, 134)
     value_ids = [home.hotspot(f"m_v{n}", *HOME_TILE_AT[n - 1], HOME_TILE_W, HOME_TILE_H)
@@ -365,7 +383,7 @@ def build() -> tuple[list[Page], list[str]]:
 
     # ---- page 1: grid (mockups 2 and 4): 6 tiles, filled per part of a button page by the firmware ----
     grid = Page("grid")
-    assert top_bar(grid) == top_ids
+    top_bar(grid)
     for n in range(1, TILES + 1):
         x, y = TILE_AT[n - 1]
         w = TILE_W - 24
@@ -376,6 +394,7 @@ def build() -> tuple[list[Page], list[str]]:
         grid.add(**drawn(text(f"g{n}j", x + 12, y + 34, w, 34, "Icons32", FG, 1, "", 4)))
         grid.add(**drawn(text(f"g{n}m", x + 12, y + 74, w, 22, "Inter20", FG, 1, "", 40)))
         grid.add(**drawn(text(f"g{n}k", x + 12, y + 96, w, 18, "Inter16", MUTED, 1, "", 40)))
+    swipe_areas(grid)
     tile_ids = [grid.hotspot(f"m_g{n}", *TILE_AT[n - 1], TILE_W, TILE_H) for n in range(1, TILES + 1)]
 
     # ---- page 2: notification ----
@@ -538,7 +557,7 @@ def build() -> tuple[list[Page], list[str]]:
     # ---- page 14: climate (mockup 3): the panel's own thermostat, or a climate entity of Home Assistant ----
     # The arc, the buttons' shapes and the mode buttons (1 to 4) are drawn by the firmware.
     th = Page("thermostat")
-    assert top_bar(th) == top_ids
+    top_bar(th)
     th.add(**text("t_hlabel", 68, 120, 100, 18, "Inter16", MUTED, 1, "", 20))
     th.add(**text("t_hset", 43, 139, 150, 60, "Inter60", FG, 1, "", 10))
     th.add(**text("t_hnow", 58, 195, 120, 18, "Inter16", MUTED, 1, "", 24))
@@ -547,9 +566,10 @@ def build() -> tuple[list[Page], list[str]]:
     for n in range(1, CLIMATE_ROWS + 1):
         th.add(**text(f"t_hr{n}l", 236, 202 + (n - 1) * 22, 84, 20, "Inter16", MUTED, 0, "", 24))
         th.add(**text(f"t_hr{n}v", 320, 202 + (n - 1) * 22, 124, 20, "Inter16", FG, 2, "", 32))
+    swipe_areas(th)
     touch.append(("CLIMATE_DOWN", th.hotspot("m_hdown", 236, 75, 99, 56)))
     touch.append(("CLIMATE_UP", th.hotspot("m_hup", 345, 75, 99, 56)))
-    th.hotspot("m_hmodes", 238, 143, 204, 48, (MODE_ZONE, 204 // MODE_ZONES))
+    th.hotspot("m_hmodes", 238, 143, 204, 48, (MODE_ZONE, MODE_ZONES, 204 // MODE_ZONES))
 
     # ---- page 15: diagnostics: 14 facts in 2 columns; opened by holding the clock on home ----
     diag = Page("diag")
@@ -562,7 +582,7 @@ def build() -> tuple[list[Page], list[str]]:
 
     # ---- page 16: media player (mockup 5); circles and bars are drawn by the firmware ----
     media = Page("media")
-    assert top_bar(media) == top_ids
+    top_bar(media)
     media.add(**drawn(text("i_mart", 40, 57, 68, 68, "Icons64", FG, 1, ICON_MUSIC, 4)))
     media.add(**text("t_msource", 146, 56, 298, 18, "Inter16", MUTED, 0, "", 60))
     media.add(**text("t_mtitle", 146, 77, 298, 28, "Inter26", FG, 0, "", 80))
@@ -574,10 +594,11 @@ def build() -> tuple[list[Page], list[str]]:
     media.add(**drawn(text("i_mnext", 161, 258, 34, 34, "Icons32", FG, 1, ICON_SKIP_NEXT, 4)))
     media.add(**text("i_mvol", 218, 265, 24, 20, "Icons16", MUTED, 1, ICON_VOLUME, 4))
     media.add(**text("t_mvol", 414, 266, 32, 18, "Inter16", MUTED, 2, "", 4))
+    swipe_areas(media)
     touch.append(("MEDIA_PREV", media.hotspot("m_mprev", 14, 245, 56, 60)))
     touch.append(("MEDIA_PLAY", media.hotspot("m_mplay", 78, 243, 64, 64)))
     touch.append(("MEDIA_NEXT", media.hotspot("m_mnext", 150, 245, 56, 60)))
-    media.hotspot("m_mvol", 243, 250, 168, 50, (VOLUME_ZONE, 168 // VOLUME_ZONES))
+    media.hotspot("m_mvol", 243, 250, 168, 50, (VOLUME_ZONE, VOLUME_ZONES, 168 // VOLUME_ZONES), swipe=False)
 
     pages = [home, grid, notify, boot, ents, weather, clock, det, qr, util, graph, tmr, alarm, cd, th, diag, media]
     assert [p.name for p in pages] == list(PAGE_IDS)
@@ -646,8 +667,8 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const uint8_t CHIPS = {CHIPS};",
         "",
         "// Component IDs that report touches.",
-        "// The top bar has the same IDs on every page that has it.",
-        *[f"static const uint8_t {name} = {cid};" for name, cid in top_ids.items()],
+        "// The top bar: the same on every page that has it.",
+        f"static const uint8_t TOP_HOME = {TOP_HOME}, TOP_PREV = {TOP_PREV}, TOP_NEXT = {TOP_NEXT};",
         f"static const uint8_t NOTIFY_OK = {n_ok};",
         f"static const uint8_t NOTIFY_ACTION = {n_action};",
         f"static const uint8_t HOME_WEATHER = {h_weather};",

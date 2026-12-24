@@ -39,38 +39,6 @@ txt = ""
 txt_maxl = 4
 
 [[component]]
-name = "m_bg"
-type = "hotspot"
-x = 0
-y = 0
-w = 450
-h = 320
-
-[[component]]
-name = "m_home"
-type = "hotspot"
-x = 0
-y = 0
-w = 150
-h = 32
-
-[[component]]
-name = "m_prev"
-type = "hotspot"
-x = 150
-y = 0
-w = 75
-h = 32
-
-[[component]]
-name = "m_next"
-type = "hotspot"
-x = 225
-y = 0
-w = 75
-h = 32
-
-[[component]]
 name = "t_hlabel"
 type = "text"
 x = 68
@@ -234,6 +202,38 @@ pco = "#e8ecf2"
 xcen = 2
 txt = ""
 txt_maxl = 32
+
+[[component]]
+name = "m_bg"
+type = "hotspot"
+x = 0
+y = 0
+w = 450
+h = 320
+
+[[component]]
+name = "m_home"
+type = "hotspot"
+x = 0
+y = 0
+w = 150
+h = 32
+
+[[component]]
+name = "m_prev"
+type = "hotspot"
+x = 150
+y = 0
+w = 75
+h = 32
+
+[[component]]
+name = "m_next"
+type = "hotspot"
+x = 225
+y = 0
+w = 75
+h = 32
 
 [[component]]
 name = "m_hdown"

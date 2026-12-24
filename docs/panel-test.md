@@ -43,7 +43,7 @@ saw) so it can be fixed.
 | --- | --- | --- |
 | 3.1 | Swipe left on home, then tap a button. | The page dots move; the entity toggles and its tile changes colour within a second. |
 | 3.2 | Hold a light button (0.8 s). | Details page: state, brightness, buttons On/off, Dimmer, Brighter work. Back returns. |
-| 3.3 | Swipe left again and again, then right; tap left and right of the dots; tap the title. | All pages in one ring; no tile is tapped by a swipe. The title goes home. |
+| 3.3 | Swipe left again and again, then right; tap left and right of the dots; tap the title. | All pages in one ring, also when the swipe starts on a text; no tile is tapped by a swipe. The title goes home. The log says `Swipe: page 2 of 5`. |
 | 3.3a | Climate page: tap + three times, then a mode. | The arc and the number follow each tap; Home Assistant gets one new target, then the mode. |
 | 3.3b | Media page: play/pause, tap and drag on the volume bar. | The player follows; the time counts on. |
 | 3.3c | Let the screen go off, send a message with `notify`. Then let it go off again and touch it. | The message wakes the screen. After the touch every tile is complete. |
