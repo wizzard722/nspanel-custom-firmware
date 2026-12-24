@@ -47,3 +47,4 @@ set the status to *Proposed* until it is accepted.
 | [0040](0040-display-at-921600-baud.md) | The display runs at 921600 baud | Accepted |
 | [0041](0041-screens-as-the-mockups.md) | Home, buttons, climate and media look like the mockups | Accepted |
 | [0043](0043-settings-as-entities.md) | Settings of the panel as entities, dimming and sleep | Accepted |
+| [0045](0045-swipe-down-and-up.md) | Swipe down for the thermostat, up for the settings | Accepted |

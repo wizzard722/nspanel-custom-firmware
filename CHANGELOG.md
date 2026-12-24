@@ -3,6 +3,15 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.12.5
+
+Not released yet, and not on a real panel yet.
+
+- Move a finger from the top down on home, the button pages or the media page to open the thermostat; move it up to go
+  back (ADR 0045). It shows the climate entity of the profile, or else the thermostat on the panel.
+- Move a finger from the bottom up to open a new page with the settings of the panel: brightness, times, the page after
+  sleep and the sound. Move it down to go back. A change shows on the entities in Home Assistant too.
+
 ## 0.12.4
 
 Not released yet, and not on a real panel yet.

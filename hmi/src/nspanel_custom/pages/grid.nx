@@ -247,4 +247,16 @@ on tm_touch.timer:
     {
       moved=1
     }
+    if(moved==1&&dy>60&&dy>dx)
+    {
+      moved=3
+      swipe=253
+      if(tch1>sys1)
+      {
+        swipe=252
+      }
+      printh 65 01
+      prints swipe,1
+      printh 00 ff ff ff
+    }
   }

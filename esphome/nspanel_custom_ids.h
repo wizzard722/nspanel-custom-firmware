@@ -21,6 +21,7 @@ static const uint8_t PAGE_COUNTDOWN = 13;
 static const uint8_t PAGE_THERMOSTAT = 14;
 static const uint8_t PAGE_DIAG = 15;
 static const uint8_t PAGE_MEDIA = 16;
+static const uint8_t PAGE_SETTINGS = 17;
 
 // Shapes the firmware draws under the components (x, y).
 struct Point { uint16_t x, y; };
@@ -34,6 +35,8 @@ static const uint8_t CLIMATE_ROWS = 3;
 
 // Touches that are no component: swipes, and zones of the mode buttons and the volume bar.
 static const uint8_t SWIPE_LEFT = 250, SWIPE_RIGHT = 251;
+static const uint8_t SWIPE_DOWN = 252, SWIPE_UP = 253;
+static const uint8_t SETTING_ZONE = 180, SETTING_CELLS = 8;
 static const uint8_t MODE_ZONE = 200, MODE_ZONES = 12;
 static const uint8_t VOLUME_ZONE = 220, VOLUME_ZONES = 21;
 
@@ -529,8 +532,43 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {16, "i_mnext", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "\ue4ac"},
     {16, "i_mvol", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, "\ue57d"},
     {16, "t_mvol", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {17, "t_nl0", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "t_nm0", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {17, "t_nv0", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {17, "t_np0", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {17, "t_nl1", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "t_nm1", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {17, "t_nv1", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {17, "t_np1", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {17, "t_nl2", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "t_nm2", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {17, "t_nv2", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {17, "t_np2", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {17, "t_nl3", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "t_nm3", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {17, "t_nv3", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {17, "t_np3", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {17, "t_nl4", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "t_nm4", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {17, "t_nv4", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {17, "t_np4", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {17, "t_nl5", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "t_nm5", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {17, "t_nv5", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {17, "t_np5", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {17, "t_nl6", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "t_nm6", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {17, "t_nv6", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {17, "t_np6", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {17, "t_nl7", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "t_nm7", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {17, "t_nv7", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {17, "t_np7", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
 };
 
-static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph", "timer", "alarm", "countdown", "thermostat", "diag", "media"};
+static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph", "timer", "alarm", "countdown", "thermostat", "diag", "media", "settings"};
 
 }  // namespace nspanel_custom

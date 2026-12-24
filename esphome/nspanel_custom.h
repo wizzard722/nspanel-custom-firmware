@@ -51,6 +51,7 @@ static const uint8_t PAGE_EVENT_COUNTDOWN = 36;
 static const uint8_t PAGE_EVENT_THERMOSTAT = 37;
 static const uint8_t PAGE_EVENT_DIAG = 38;
 static const uint8_t PAGE_EVENT_MEDIA = 39;
+static const uint8_t PAGE_EVENT_SETTINGS = 42;  // 40 is a tap on a value of home, 41 the stopwatch
 static const uint8_t TAP_PAGE_VALUES = 40;  // `tap` event page for a tap on a home value (slot 1-4)
 
 // Does Home Assistant receive our events? It subscribes to them, together with the states, a moment after it connects.
@@ -369,6 +370,8 @@ struct State {
   uint8_t climate_shown{SOURCE_RING};
   Media media[SOURCES];
   uint8_t media_shown{SOURCE_RING};
+  bool pulled{false};  // pulled_page was opened with a finger moving down or up, over pulled_from
+  uint8_t pulled_page{PAGE_HOME}, pulled_from{PAGE_HOME};
   uint8_t opened_from{PAGE_HOME};  // page to go back to from an opened climate or media page
   int8_t pending_page{-1};         // opens when the display is awake
   bool slept{false};               // the display was asleep at the last awake_tick
@@ -926,6 +929,7 @@ inline bool ring_shown(const RingEntry &e) {
 // Makes the entry the one its page shows.
 inline void ring_select(const RingEntry &e) {
   auto &s = state();
+  s.pulled = false;
   if (e.page == PAGE_GRID) { s.grid_shown = e.index; s.grid_part = e.part; }
   if (e.page == PAGE_ENTITIES) s.ent_shown = e.index;
   if (e.page == PAGE_THERMOSTAT) s.climate_shown = e.index;
@@ -967,7 +971,8 @@ inline uint8_t chips_used() {
 }
 
 inline bool has_top_bar(uint8_t page) {
-  return page == PAGE_HOME || page == PAGE_GRID || page == PAGE_THERMOSTAT || page == PAGE_MEDIA;
+  return page == PAGE_HOME || page == PAGE_GRID || page == PAGE_THERMOSTAT || page == PAGE_MEDIA ||
+         page == PAGE_SETTINGS;
 }
 
 // The page dots in the top bar, one for each page in the ring. Many pages: "3/12". An opened page has none.
@@ -1418,6 +1423,62 @@ inline bool ring_go(Nextion *d, int dir) {
   return false;
 }
 
+// ---- settings ----
+
+enum Setting : uint8_t { SET_BRIGHTNESS, SET_DIMMED, SET_ASLEEP, SET_SOUND, SET_DIM_S, SET_HOME_S, SET_SLEEP_S, SET_WAKE_PAGE };
+
+// The next value of a setting: percentages in steps of 5, times over a list of usual ones.
+inline int next_percent(int value, bool more, int low) {
+  return std::max(low, std::min(100, more ? value / 5 * 5 + 5 : (value + 4) / 5 * 5 - 5));
+}
+inline int next_seconds(int value, bool more) {
+  static const int USUAL[] = {0, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600};  // 0 = never
+  int result = more ? std::max(value, 3600) : 0;
+  for (const int usual : USUAL) {
+    if (more && usual > value) return usual;
+    if (!more && usual < value) result = usual;
+  }
+  return result;
+}
+
+inline void draw_settings(Nextion *d, bool sound) {
+  const auto &s = state();
+  if (s.display_page != PAGE_SETTINGS) return;
+  const auto &c = s.settings;
+  const bool nl = is_dutch();
+  apply_theme(d, PAGE_SETTINGS);
+  draw_top(d, nl ? "Instellingen" : "Settings");
+  const auto percent = [](int value) { return std::to_string(value) + "%"; };
+  const auto time = [nl](int value) {
+    return value == 0 ? std::string(nl ? "Nooit" : "Never") : value < 60 || value % 60 ? std::to_string(value) + " s"
+                                                                              : std::to_string(value / 60) + " min";
+  };
+  std::string wake = nl ? "Laatste" : "Last page";
+  switch (c.wake_page) {
+    case PAGE_HOME: wake = "Home"; break;
+    case PAGE_GRID: wake = nl ? "Knoppen" : "Buttons"; break;
+    case PAGE_ENTITIES: wake = nl ? "Waarden" : "Entities"; break;
+    case PAGE_WEATHER: wake = nl ? "Weer" : "Weather"; break;
+    case PAGE_UTILITIES: wake = nl ? "Energie" : "Utilities"; break;
+    case PAGE_THERMOSTAT: wake = nl ? "Klimaat" : "Climate"; break;
+    case PAGE_MEDIA: wake = "Media"; break;
+  }
+  const std::string cells[SETTING_CELLS][2] = {
+      {nl ? "Helderheid" : "Brightness", percent(c.brightness)},
+      {nl ? "Helderheid gedimd" : "Brightness dimmed", percent(c.dim_brightness)},
+      {nl ? "Helderheid in slaap" : "Brightness asleep",
+       c.sleep_brightness == 0 ? (nl ? "Uit" : "Off") : percent(c.sleep_brightness)},
+      {nl ? "Geluid bij melding" : "Notification sound", sound ? (nl ? "Aan" : "On") : (nl ? "Uit" : "Off")},
+      {nl ? "Dimmen na" : "Dim after", time(c.dim_s)},
+      {nl ? "Terug naar home na" : "Back to home after", time(c.home_after_s)},
+      {nl ? "Slapen na" : "Sleep after", time(c.sleep_s)},
+      {nl ? "Pagina na slaap" : "Page after sleep", wake}};
+  for (int n = 0; n < SETTING_CELLS; n++) {
+    text(d, ("t_nl" + std::to_string(n)).c_str(), cells[n][0]);
+    text(d, ("t_nv" + std::to_string(n)).c_str(), cells[n][1]);
+  }
+}
+
 // ---- kitchen timer ----
 
 inline void draw_timer(Nextion *d) {
@@ -1646,6 +1707,7 @@ inline bool opened_shown() {
 inline void open_source(Nextion *d, uint8_t page) {
   auto &s = state();
   const bool was_open = opened_shown();
+  s.pulled = false;
   (page == PAGE_MEDIA ? s.media_shown : s.climate_shown) = SOURCE_OPENED;
   if (s.display_page != page) {
     if (!was_open) s.opened_from = s.display_page;
@@ -1655,6 +1717,30 @@ inline void open_source(Nextion *d, uint8_t page) {
     if (page == PAGE_MEDIA) draw_media(d);
     else draw_climate(d);
   }
+}
+
+// A finger moving down opens the thermostat over any page (Home Assistant's, else the panel's own), and one moving up
+// the settings. The other way closes them (firmware ADR 0045).
+inline bool pulled_shown() { return state().pulled && state().display_page == state().pulled_page; }
+
+inline void swipe_vertical(Nextion *d, bool down) {
+  auto &s = state();
+  const bool thermostat = s.display_page == PAGE_THERMOSTAT, settings = s.display_page == PAGE_SETTINGS;
+  if (down ? settings : thermostat && (pulled_shown() || opened_shown())) {
+    go_page(d, pulled_shown() ? s.pulled_from : opened_shown() ? s.opened_from : PAGE_HOME);
+    return;
+  }
+  if (down ? thermostat : settings) return;
+  const bool ring = !s.climate[SOURCE_RING].key.empty();
+  if (down && !ring && s.thermostat.relay == 0) {
+    ESP_LOGI("nspanel", "Swipe down: Home Assistant sent no thermostat");
+    return;
+  }
+  if (down) s.climate_shown = ring ? SOURCE_RING : SOURCE_PANEL;
+  s.pulled = true;
+  s.pulled_from = s.display_page;
+  s.pulled_page = down ? PAGE_THERMOSTAT : PAGE_SETTINGS;
+  go_page(d, s.pulled_page);
 }
 
 // New data for the page in the ring: draw it, or leave it when it is gone.
@@ -1823,6 +1909,7 @@ inline int event_page() {
   if (s.display_page == PAGE_THERMOSTAT) return PAGE_EVENT_THERMOSTAT;
   if (s.display_page == PAGE_DIAG) return PAGE_EVENT_DIAG;
   if (s.display_page == PAGE_MEDIA) return PAGE_EVENT_MEDIA;
+  if (s.display_page == PAGE_SETTINGS) return PAGE_EVENT_SETTINGS;
   return 0;
 }
 

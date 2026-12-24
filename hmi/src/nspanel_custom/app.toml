@@ -22,6 +22,7 @@ pages = [
     "thermostat",
     "diag",
     "media",
+    "settings",
 ]
 pictures = []
 fonts = [

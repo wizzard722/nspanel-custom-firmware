@@ -48,6 +48,8 @@ saw) so it can be fixed.
 | 3.3b | Media page: play/pause, tap and drag on the volume bar. | The player follows; the time counts on. |
 | 3.3c | Let the screen go off, send a message with `notify`. Then let it go off again and touch it. | The message wakes the screen. After the touch every tile is complete. |
 | 3.3d | Look at the tiles and the arc up close; note how fast a page fills. | No holes or left-overs; photos of home, a button page, climate and media. |
+| 3.3t | On home and a button page: move a finger from the top down, then up. | The thermostat opens and closes, back on the page where you were. A tap still works as before. |
+| 3.3u | On home: move a finger from the bottom up. Change the brightness and a time, then move down. | The settings open; the brightness changes at once; both show in Home Assistant; back on home. |
 | 3.4 | Tap the weather icon. | Weather page with 5 days. |
 | 3.5 | Set "Clock screensaver after" to 20 s. | After 20 s without touch: the clock page; a touch goes home. |
 | 3.6 | Change the theme on the NSPanels page (e.g. Linen). | Colours change at once, no restart. |

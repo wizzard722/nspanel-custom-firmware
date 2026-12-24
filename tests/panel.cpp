@@ -20,6 +20,7 @@ static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
     case PAGE_GRID: return draw_grid(d);
     case PAGE_THERMOSTAT: return draw_climate(d);
     case PAGE_MEDIA: return draw_media(d);
+    case PAGE_SETTINGS: return draw_settings(d, true);
     case PAGE_NOTIFY: return apply_theme(d, PAGE_NOTIFY), draw_notify(d);
   }
 }
@@ -238,6 +239,24 @@ int main() {
 
   picture("home");
   open(PAGE_HOME);
+  picture("settings");
+  swipe_vertical(d, false);
+  assert(outbox().page == PAGE_SETTINGS && page_opened(PAGE_SETTINGS));
+  draw_page();
+  picture("settings_closed");
+  swipe_vertical(d, false);
+  assert(s.display_page == PAGE_SETTINGS && !outbox().page_opening);
+  swipe_vertical(d, true);
+  assert(outbox().page == PAGE_HOME && page_opened(PAGE_HOME));
+  assert(next_percent(100, false, 5) == 95 && next_percent(1, true, 5) == 5 && next_percent(5, false, 5) == 5);
+  assert(next_percent(23, false, 0) == 20 && next_percent(23, true, 0) == 25 && next_percent(100, true, 0) == 100);
+  assert(next_seconds(0, true) == 10 && next_seconds(45, true) == 60 && next_seconds(45, false) == 30);
+  assert(next_seconds(10, false) == 0 && next_seconds(0, false) == 0 && next_seconds(7200, true) == 7200);
+  swipe_vertical(d, true);
+  assert(outbox().page == PAGE_THERMOSTAT && page_opened(PAGE_THERMOSTAT) && s.climate_shown == SOURCE_RING);
+  swipe_vertical(d, false);  // closes the thermostat first
+  assert(outbox().page == PAGE_HOME && page_opened(PAGE_HOME));
+  draw_page();
   picture("lights");
   assert(!ring_go(d, 1));
   s.grid_shown = 1;

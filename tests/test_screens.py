@@ -96,10 +96,19 @@ class TouchTest(unittest.TestCase):
         self.assertEqual(self.touch("home", (200, 200), (300, 190))[-1], (0, 251, 0))
 
     def test_other_movements(self):
-        for start, end in (((240, 10), (240, 200)), ((60, 80), (110, 180))):  # down from the dots, and slantwise
+        for start, end in (((240, 10), (240, 60)), ((60, 80), (90, 130))):  # a little down from the dots, and slantwise
             self.assertEqual(self.touch("grid", start, end)[-1], (1, 0, 0), "neither a tap nor a swipe")
         # One message for one swipe, however long the finger stays, and also for a swipe from the frame
         self.assertEqual([m[1] for m in self.touch("home", (470, 200), (40, 200)) if not m[2]], [250])
+
+    def test_down_and_up(self):
+        for start, end, swipe in (((240, 5), (240, 200), 252), ((60, 80), (110, 180), 252), ((90, 300), (90, 100), 253)):
+            for page in ("home", "grid", "thermostat", "media", "settings"):
+                self.assertEqual([m[1] for m in self.touch(page, start, end) if not m[2]], [swipe], page)
+
+    def test_settings(self):
+        self.assertEqual(self.touch("settings", (40, 80), (40, 80))[-1], (17, 180, 0))
+        self.assertEqual(self.touch("settings", (420, 290), (420, 290))[-1], (17, 195, 0))
 
     def test_swipe_starts_anywhere(self):
         for page in ("home", "grid", "thermostat", "media"):
