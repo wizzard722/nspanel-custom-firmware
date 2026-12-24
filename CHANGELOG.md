@@ -20,7 +20,10 @@ Not released yet. Ran on a simulated display, not on a real panel.
 - New stopwatch page: start, stop and reset on the screen or with the hardware buttons. New action `stopwatch_page` and
   event `stopwatch`; the `timer` event has a new state `changed`.
 
-## 0.12.0
+## 0.12.1
+
+0.12.0 was the test build before this one; it was never released. Every build to install has its own number now
+(ADR 0037), so the panel sees that the TFT is new and updates it by itself.
 
 Not released yet. The new screens ran on a simulated display, not on a real panel.
 

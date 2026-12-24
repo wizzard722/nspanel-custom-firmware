@@ -30,3 +30,9 @@ belongs to its firmware. Until now everything followed `main`.
 - At every start of the display the firmware reads the variable and publishes it as the text sensor **TFT version**,
   next to **Firmware version**. When they differ, the start-up log shows a warning; nothing is blocked.
 - One number for both, not a second one for the TFT: they are built and released together.
+
+## Amendment (2026-12-24): test builds have a number too
+
+- Every build that is handed out for installing, also from a branch, gets the next patch number, for firmware and TFT.
+  With the same number the panel cannot see that the TFT changed (ADR 0039) and nobody can tell which build it runs.
+- A release takes the number of the build that was tested, so releases may skip numbers.
