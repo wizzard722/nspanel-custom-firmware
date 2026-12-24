@@ -499,11 +499,18 @@ api:
             g.mean = mean;
             g.points = nspanel_custom::parse_points(points);
             if (s.display_page != nspanel_custom::PAGE_GRAPH) {
+              g.key.clear();  // `graph_key` follows
               g.back_page = s.display_page;
               nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_GRAPH);
             } else {
               nspanel_custom::draw_graph(id(disp1));
             }
+
+    - action: graph_key  # after `graph`: its entity. Its own action, so an older integration keeps working
+      variables:
+        key: string
+      then:
+        - lambda: nspanel_custom::state().graph.key = key;
 
     - action: graph_now  # the value now, while the graph page is open
       variables:

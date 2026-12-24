@@ -14,6 +14,7 @@ Not released yet. Ran on a simulated display, not on a real panel. Holds 0.12.2 
   empty. The clock then takes its time from the internet.
 - No more restart after 15 minutes without Wi-Fi: only the radio restarts, so a timer runs on.
 - When Home Assistant is back, the panel asks for everything again and stays grey until it has it.
+- New action `graph_key`: **Detailed entity** also names the entity of an open graph.
 - New action `slot_relay`: a tile for a relay of the panel also works without Home Assistant.
 
 ## 0.13.0

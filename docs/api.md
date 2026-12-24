@@ -96,6 +96,7 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `utilities` | `enabled` bool, `title` string | The utilities page: `enabled` puts it in the page ring. |
 | `utility` | `index` int (1-8), `icon` string, `color` int, `label` string, `value1` string, `value2` string, `flow` int | One group of the utilities page. `flow`: 1 flowing in, -1 flowing out, 0 none (no arrow). All texts empty hide it. |
 | `graph` | `title` string, `icon` string, `color` int, `now` string, `high` string, `low` string, `mean` string, `points` string | Opens the graph page (or refreshes it). `points`: up to 288 numbers 0-255, comma separated, oldest first; 0 is the bottom of the graph, 255 the top. The integration scales the values and fills gaps. |
+| `graph_key` | `key` string | Optional, right after `graph`: the entity of the graph, for the sensor *Detailed entity*. |
 | `graph_now` | `now` string | The value now, while the graph page is open. |
 | `settings` | `time_format` string, `date_format` string, `language` string, `sleep_s` int, `brightness` int, `relay1_local` bool, `relay2_local` bool, `home_after_s` int, `decimal_separator` string, `temp_decimals` int, `temp_unit` string, `unit_space` bool | `strftime` formats; `language` `nl` or `en` for day and month names (`%A %a %B %b`); `sleep_s` 0 = screen never off; `brightness` 1-100; `relayN_local`: the hardware button switches its relay itself; `home_after_s`: back from the grid to home after this many seconds without a touch (0 = never). `sleep_s`, `brightness` and `home_after_s` are entities too: a value goes to the entity only when it differs from the last one sent (firmware ADR 0043). |
 | `night` | `brightness` int, `from_min` int, `to_min` int | Night brightness (1-100) between `from_min` and `to_min`, minutes after midnight (may run over midnight; equal = no night). The panel switches between `brightness` from `settings` and this by itself every minute, also without Home Assistant. |
@@ -161,7 +162,7 @@ Assistant on their own.
 | Temperature | sensor | The panel's NTC sensor, with the offset added |
 | Temperature offset | number | -10 to 10 (see `calibration`) |
 | Current page | text_sensor | Name of the page on the display, e.g. `home`, `grid`, `clock`; `sleep` while the display is off |
-| Detailed entity | text_sensor | The entity (`key`) of the open details, climate or media page; empty on other pages |
+| Detailed entity | text_sensor | The entity (`key`) of the open details, graph (with `graph_key`), climate or media page; empty on other pages |
 | Notification unread | binary_sensor | On while a message waits for an answer on the panel |
 | Notification sound | switch | Off: messages make no sound, whatever `beep` says. The kitchen timer still rings |
 | Display brightness | number | 1-100 %, by day (`brightness` of `settings`) |

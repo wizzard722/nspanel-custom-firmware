@@ -266,6 +266,7 @@ struct UtilityGroup {
 
 struct Graph {
   std::string title, icon, now, high, low, mean;
+  std::string key;  // the entity, for the sensor "Detailed entity"
   uint16_t color{0xFFFF};
   std::vector<uint8_t> points;  // 0-255, oldest first, at most GRAPH_POINTS
   uint8_t back_page{PAGE_HOME};
@@ -2320,11 +2321,12 @@ inline void boot_log(Nextion *d, const std::string &msg, char level = 'I') {
 // For the sensor "Current page": the display's page name, "sleep" while the display is off.
 inline std::string page_name(Nextion *d) { return d->is_sleeping() ? "sleep" : PAGE_NAMES[state().display_page]; }
 
-// For the sensor "Detailed entity": what the open details, climate or media page shows; "" on other pages.
+// For the sensor "Detailed entity": what the open details, graph, climate or media page shows; "" on other pages.
 inline std::string detailed_entity(Nextion *d) {
   const auto &s = state();
   if (d->is_sleeping()) return "";
   if (s.display_page == PAGE_DETAILS) return s.details.key;
+  if (s.display_page == PAGE_GRAPH) return s.graph.key;
   if (s.display_page == PAGE_THERMOSTAT) return s.climate[s.climate_shown].key;
   if (s.display_page == PAGE_MEDIA) return s.media[s.media_shown].key;
   return "";

@@ -599,6 +599,9 @@ static void test_sleep() {
   s.details.key = "light.desk";
   s.display_page = PAGE_DETAILS;
   assert(detailed_entity(d) == "light.desk");
+  s.graph.key = "sensor.humidity";
+  s.display_page = PAGE_GRAPH;
+  assert(detailed_entity(d) == "sensor.humidity");
   d->sleeping = true;
   assert(page_name(d) == "sleep" && detailed_entity(d).empty());
   d->sleeping = false;
