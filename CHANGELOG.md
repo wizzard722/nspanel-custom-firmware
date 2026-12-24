@@ -27,6 +27,12 @@ Not released yet. The new screens ran on a simulated display, not on a real pane
   shows each swipe with the number of pages (`Swipe: page 2 of 5`).
 - Home has no buttons any more: they are on the page right after it. Button pages show 6 tiles; slots 7 and 8 follow on
   a page of their own.
+- Every page of the ring except home has a cross at the top right that goes back to home. The panel also goes back by
+  itself after the time in the setting `home_after_s`.
+- Fixed: after waking, the tiles, dots and bars were gone. The panel opens the page again when the display wakes.
+- Fixed: no page dots on home. The display paints a changed text later than the commands after it, so the empty status
+  icons came over the dots.
+- The icon and name of an unavailable entity are readable on every theme.
 - New actions `slot_info`, `home_value_label`, `climate` and `media`; the `detail` event has a field `value`. An
   integration that does not know them keeps working, with less on the tiles.
 - Fixed: with a theme other than the compiled colours, empty dark tiles could stand on home and the page dots could be

@@ -14,13 +14,13 @@ on m_bg.down:
   printh 65 07 f6 01 ff ff ff
 on m_bg.up:
   sys1=tch2-sys0
-  if(sys1>60)
+  if(sys1>30)
   {
     printh 65 07 fb 00 ff ff ff
   }else
   {
     sys1=sys0-tch2
-    if(sys1>60)
+    if(sys1>30)
     {
       printh 65 07 fa 00 ff ff ff
     }else

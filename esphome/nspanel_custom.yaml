@@ -1823,16 +1823,18 @@ display:
             if (touched == 0) return;  // the press was not seen, e.g. the touch that woke the display
             const bool swipe = component_id == nc::SWIPE_LEFT || component_id == nc::SWIPE_RIGHT;
             if (swipe || (nc::has_top_bar(page_id) && component_id == touched &&
-                          (component_id == nc::TOP_HOME || component_id == nc::TOP_PREV || component_id == nc::TOP_NEXT))) {
+                          (component_id == nc::TOP_HOME || component_id == nc::TOP_PREV || component_id == nc::TOP_NEXT ||
+                           component_id == nc::TOP_CLOSE))) {
               if (page_id == nc::PAGE_TIMER && s.timer.done) {  // it rings: only stop that
                 s.timer.done = false;
                 id(timer_finished).stop();
                 id(buzzer).stop();
                 nc::draw_timer(id(disp1));
-                return;
+                if (component_id != nc::TOP_CLOSE) return;
               }
               if (page_id == nc::PAGE_ALARM) s.alarm.code.clear();  // never kept on the panel
-              if (page_id == nc::PAGE_DETAILS) nc::go_page(id(disp1), s.details.back_page);
+              if (component_id == nc::TOP_CLOSE) nc::go_page(id(disp1), nc::PAGE_HOME);
+              else if (page_id == nc::PAGE_DETAILS) nc::go_page(id(disp1), s.details.back_page);
               else if (page_id == nc::PAGE_GRAPH) nc::go_page(id(disp1), s.graph.back_page);
               else if (nc::opened_shown()) nc::go_page(id(disp1), s.opened_from);
               else if (component_id == nc::TOP_HOME) { if (page_id != nc::PAGE_HOME) nc::go_page(id(disp1), nc::PAGE_HOME); }

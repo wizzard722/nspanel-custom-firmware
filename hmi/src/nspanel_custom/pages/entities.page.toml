@@ -13,7 +13,7 @@ name = "t_top"
 type = "text"
 x = 12
 y = 6
-w = 170
+w = 160
 h = 20
 sta = 1
 font = "Inter16"
@@ -26,7 +26,7 @@ txt_maxl = 60
 [[component]]
 name = "i_wifi"
 type = "text"
-x = 420
+x = 384
 y = 6
 w = 24
 h = 20
@@ -36,6 +36,21 @@ bco = "#080c10"
 pco = "#8e98a8"
 xcen = 1
 txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "i_close"
+type = "text"
+x = 412
+y = 0
+w = 32
+h = 32
+sta = 1
+font = "Icons32"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ""
 txt_maxl = 4
 
 [[component]]
@@ -429,6 +444,14 @@ x = 225
 y = 0
 w = 75
 h = 32
+
+[[component]]
+name = "m_close"
+type = "hotspot"
+x = 396
+y = 0
+w = 54
+h = 33
 
 [[component]]
 name = "m_e1"

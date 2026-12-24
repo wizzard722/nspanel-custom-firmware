@@ -61,6 +61,7 @@ ICON_PAUSE = "\ue3e3"          # mdi:pause
 ICON_RESTART = "\ue708"        # mdi:restart
 ICON_BACKSPACE = "\ue06d"      # mdi:backspace
 ICON_CHECK = "\ue12b"          # mdi:check
+ICON_CLOSE = "\ue155"          # mdi:close
 ICON_PLUS = "\ue414"           # mdi:plus
 ICON_MINUS = "\ue373"          # mdi:minus
 ICON_FLOW_IN = "\ue053"        # mdi:arrow-right (utilities: flowing in)
@@ -240,8 +241,8 @@ class Page:
 # IDs in touch messages that are no component: a swipe, the zones of the mode buttons and the volume, and the touch
 # areas that every page with swiping has (the whole page, and in the top bar: home, previous and next).
 SWIPE_LEFT, SWIPE_RIGHT = 250, 251
-TOP_BG, TOP_HOME, TOP_PREV, TOP_NEXT = 246, 247, 248, 249
-SWIPE_PX = 60
+TOP_CLOSE, TOP_BG, TOP_HOME, TOP_PREV, TOP_NEXT = 245, 246, 247, 248, 249
+SWIPE_PX = 30
 MODE_ZONE, MODE_ZONES = 200, 12
 VOLUME_ZONE, VOLUME_ZONES = 220, 21
 PAGE_IDS = {name: n for n, name in enumerate((
@@ -282,9 +283,11 @@ def drawn(comp: dict[str, object]) -> dict[str, object]:
 
 
 def top_bar(page: Page) -> None:
-    """Title, page dots (drawn by the firmware) and Wi-Fi, as in the mockups."""
-    page.add(**text("t_top", 12, 6, 170, 20, "Inter16", MUTED, maxl=60))
-    page.add(**text("i_wifi", 420, 6, 24, 20, "Icons16", MUTED, 1, "", 4))
+    """Title, page dots (drawn by the firmware) and Wi-Fi, as in the mockups; a cross to home on the other pages."""
+    page.add(**text("t_top", 12, 6, 160, 20, "Inter16", MUTED, maxl=60))
+    page.add(**text("i_wifi", 420 if page.name == "home" else 384, 6, 24, 20, "Icons16", MUTED, 1, "", 4))
+    if page.name != "home":
+        page.add(**text("i_close", 412, 0, 32, 32, "Icons32", FG, 1, ICON_CLOSE, 4))
 
 
 def swipe_areas(page: Page, bar: bool = True) -> None:
@@ -298,6 +301,8 @@ def swipe_areas(page: Page, bar: bool = True) -> None:
         page.hotspot("m_home", 0, 0, 150, 32, touch_id=TOP_HOME)
         page.hotspot("m_prev", 150, 0, 75, 32, touch_id=TOP_PREV)
         page.hotspot("m_next", 225, 0, 75, 32, touch_id=TOP_NEXT)
+        if page.name != "home":
+            page.hotspot("m_close", 396, 0, USABLE_W - 396, 33, touch_id=TOP_CLOSE)
 
 
 BG_ROLES = {BG: "THEME_BG", TILE: "THEME_TILE", NAV: "THEME_NAV", ACCENT: "THEME_ACCENT"}
@@ -368,7 +373,7 @@ def build() -> tuple[list[Page], list[str]]:
     home = Page("home")
     top_bar(home)
     for n in range(1, CHIPS + 1):  # from the right; the firmware fills them without gaps
-        home.add(**text(f"c{n}", 384 - (n - 1) * 32, 0, 32, 32, "Icons32", MUTED, 1, "", 4))
+        home.add(**drawn(text(f"c{n}", 384 - (n - 1) * 32, 0, 32, 32, "Icons32", MUTED, 1, "", 4)))
     home.add(**text("t_time", 18, 28, 290, 110, "Inter110", txt="00:00", maxl=8))
     home.add(**text("t_date", 14, 132, 230, 24, "Inter19", MUTED, maxl=40))
     home.add(**text("i_weather", 388, 48, 48, 48, "Icons48", ACCENT, 1, "", 8))
@@ -665,7 +670,8 @@ def build() -> tuple[list[Page], list[str]]:
         "",
         "// Component IDs that report touches.",
         "// The top bar: the same on every page that has it.",
-        f"static const uint8_t TOP_HOME = {TOP_HOME}, TOP_PREV = {TOP_PREV}, TOP_NEXT = {TOP_NEXT};",
+        f"static const uint8_t TOP_HOME = {TOP_HOME}, TOP_PREV = {TOP_PREV}, TOP_NEXT = {TOP_NEXT}, "
+        f"TOP_CLOSE = {TOP_CLOSE};",
         f"static const uint8_t NOTIFY_OK = {n_ok};",
         f"static const uint8_t NOTIFY_ACTION = {n_action};",
         f"static const uint8_t HOME_WEATHER = {h_weather};",

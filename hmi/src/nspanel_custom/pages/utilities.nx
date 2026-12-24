@@ -5,6 +5,7 @@ on utilities.load:
   utilities.bco=bgc
   t_top.bco=bgc
   i_wifi.bco=bgc
+  i_close.bco=bgc
 on utilities.loadend:
   sendme
 on m_bg.down:
@@ -12,13 +13,13 @@ on m_bg.down:
   printh 65 09 f6 01 ff ff ff
 on m_bg.up:
   sys1=tch2-sys0
-  if(sys1>60)
+  if(sys1>30)
   {
     printh 65 09 fb 00 ff ff ff
   }else
   {
     sys1=sys0-tch2
-    if(sys1>60)
+    if(sys1>30)
     {
       printh 65 09 fa 00 ff ff ff
     }else
@@ -31,13 +32,13 @@ on m_home.down:
   printh 65 09 f7 01 ff ff ff
 on m_home.up:
   sys1=tch2-sys0
-  if(sys1>60)
+  if(sys1>30)
   {
     printh 65 09 fb 00 ff ff ff
   }else
   {
     sys1=sys0-tch2
-    if(sys1>60)
+    if(sys1>30)
     {
       printh 65 09 fa 00 ff ff ff
     }else
@@ -50,13 +51,13 @@ on m_prev.down:
   printh 65 09 f8 01 ff ff ff
 on m_prev.up:
   sys1=tch2-sys0
-  if(sys1>60)
+  if(sys1>30)
   {
     printh 65 09 fb 00 ff ff ff
   }else
   {
     sys1=sys0-tch2
-    if(sys1>60)
+    if(sys1>30)
     {
       printh 65 09 fa 00 ff ff ff
     }else
@@ -69,17 +70,36 @@ on m_next.down:
   printh 65 09 f9 01 ff ff ff
 on m_next.up:
   sys1=tch2-sys0
-  if(sys1>60)
+  if(sys1>30)
   {
     printh 65 09 fb 00 ff ff ff
   }else
   {
     sys1=sys0-tch2
-    if(sys1>60)
+    if(sys1>30)
     {
       printh 65 09 fa 00 ff ff ff
     }else
     {
       printh 65 09 f9 00 ff ff ff
+    }
+  }
+on m_close.down:
+  sys0=tch0
+  printh 65 09 f5 01 ff ff ff
+on m_close.up:
+  sys1=tch2-sys0
+  if(sys1>30)
+  {
+    printh 65 09 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>30)
+    {
+      printh 65 09 fa 00 ff ff ff
+    }else
+    {
+      printh 65 09 f5 00 ff ff ff
     }
   }

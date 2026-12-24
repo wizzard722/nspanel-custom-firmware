@@ -109,7 +109,7 @@
      "type": "text",
      "x": 12,
      "y": 6,
-     "w": 170,
+     "w": 160,
      "h": 20,
      "font": "Inter16",
      "touch": false,
@@ -632,7 +632,7 @@
      "type": "text",
      "x": 12,
      "y": 6,
-     "w": 170,
+     "w": 160,
      "h": 20,
      "font": "Inter16",
      "touch": false,
@@ -644,7 +644,7 @@
     {
      "name": "i_wifi",
      "type": "text",
-     "x": 420,
+     "x": 384,
      "y": 6,
      "w": 24,
      "h": 20,
@@ -654,6 +654,20 @@
      "bg": "bg",
      "fg": "muted",
      "txt": ""
+    },
+    {
+     "name": "i_close",
+     "type": "text",
+     "x": 412,
+     "y": 0,
+     "w": 32,
+     "h": 32,
+     "font": "Icons32",
+     "touch": false,
+     "bco": "#080c10",
+     "bg": "bg",
+     "fg": "text",
+     "txt": ""
     },
     {
      "name": "g1i",
@@ -1208,6 +1222,20 @@
      "y": 0,
      "w": 75,
      "h": 32,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
+     "txt": ""
+    },
+    {
+     "name": "m_close",
+     "type": "hotspot",
+     "x": 396,
+     "y": 0,
+     "w": 54,
+     "h": 33,
      "font": null,
      "touch": true,
      "bco": null,
@@ -2005,7 +2033,7 @@
      "type": "text",
      "x": 12,
      "y": 6,
-     "w": 170,
+     "w": 160,
      "h": 20,
      "font": "Inter16",
      "touch": false,
@@ -2017,7 +2045,7 @@
     {
      "name": "i_wifi",
      "type": "text",
-     "x": 420,
+     "x": 384,
      "y": 6,
      "w": 24,
      "h": 20,
@@ -2027,6 +2055,20 @@
      "bg": "bg",
      "fg": "muted",
      "txt": ""
+    },
+    {
+     "name": "i_close",
+     "type": "text",
+     "x": 412,
+     "y": 0,
+     "w": 32,
+     "h": 32,
+     "font": "Icons32",
+     "touch": false,
+     "bco": "#080c10",
+     "bg": "bg",
+     "fg": "text",
+     "txt": ""
     },
     {
      "name": "e1i",
@@ -2421,6 +2463,20 @@
      "txt": ""
     },
     {
+     "name": "m_close",
+     "type": "hotspot",
+     "x": 396,
+     "y": 0,
+     "w": 54,
+     "h": 33,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
+     "txt": ""
+    },
+    {
      "name": "m_e1",
      "type": "hotspot",
      "x": 12,
@@ -2542,7 +2598,7 @@
      "type": "text",
      "x": 12,
      "y": 6,
-     "w": 170,
+     "w": 160,
      "h": 20,
      "font": "Inter16",
      "touch": false,
@@ -2554,7 +2610,7 @@
     {
      "name": "i_wifi",
      "type": "text",
-     "x": 420,
+     "x": 384,
      "y": 6,
      "w": 24,
      "h": 20,
@@ -2564,6 +2620,20 @@
      "bg": "bg",
      "fg": "muted",
      "txt": ""
+    },
+    {
+     "name": "i_close",
+     "type": "text",
+     "x": 412,
+     "y": 0,
+     "w": 32,
+     "h": 32,
+     "font": "Icons32",
+     "touch": false,
+     "bco": "#080c10",
+     "bg": "bg",
+     "fg": "text",
+     "txt": ""
     },
     {
      "name": "w1d",
@@ -2970,6 +3040,20 @@
      "bg": null,
      "fg": null,
      "txt": ""
+    },
+    {
+     "name": "m_close",
+     "type": "hotspot",
+     "x": 396,
+     "y": 0,
+     "w": 54,
+     "h": 33,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
+     "txt": ""
     }
    ]
   },
@@ -3299,7 +3383,7 @@
      "type": "text",
      "x": 12,
      "y": 6,
-     "w": 170,
+     "w": 160,
      "h": 20,
      "font": "Inter16",
      "touch": false,
@@ -3311,7 +3395,7 @@
     {
      "name": "i_wifi",
      "type": "text",
-     "x": 420,
+     "x": 384,
      "y": 6,
      "w": 24,
      "h": 20,
@@ -3321,6 +3405,20 @@
      "bg": "bg",
      "fg": "muted",
      "txt": ""
+    },
+    {
+     "name": "i_close",
+     "type": "text",
+     "x": 412,
+     "y": 0,
+     "w": 32,
+     "h": 32,
+     "font": "Icons32",
+     "touch": false,
+     "bco": "#080c10",
+     "bg": "bg",
+     "fg": "text",
+     "txt": ""
     },
     {
      "name": "q_code",
@@ -3405,6 +3503,20 @@
      "bg": null,
      "fg": null,
      "txt": ""
+    },
+    {
+     "name": "m_close",
+     "type": "hotspot",
+     "x": 396,
+     "y": 0,
+     "w": 54,
+     "h": 33,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
+     "txt": ""
     }
    ]
   },
@@ -3416,7 +3528,7 @@
      "type": "text",
      "x": 12,
      "y": 6,
-     "w": 170,
+     "w": 160,
      "h": 20,
      "font": "Inter16",
      "touch": false,
@@ -3428,7 +3540,7 @@
     {
      "name": "i_wifi",
      "type": "text",
-     "x": 420,
+     "x": 384,
      "y": 6,
      "w": 24,
      "h": 20,
@@ -3438,6 +3550,20 @@
      "bg": "bg",
      "fg": "muted",
      "txt": ""
+    },
+    {
+     "name": "i_close",
+     "type": "text",
+     "x": 412,
+     "y": 0,
+     "w": 32,
+     "h": 32,
+     "font": "Icons32",
+     "touch": false,
+     "bco": "#080c10",
+     "bg": "bg",
+     "fg": "text",
+     "txt": ""
     },
     {
      "name": "u1i",
@@ -4054,6 +4180,20 @@
      "bg": null,
      "fg": null,
      "txt": ""
+    },
+    {
+     "name": "m_close",
+     "type": "hotspot",
+     "x": 396,
+     "y": 0,
+     "w": 54,
+     "h": 33,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
+     "txt": ""
     }
    ]
   },
@@ -4266,7 +4406,7 @@
      "type": "text",
      "x": 12,
      "y": 6,
-     "w": 170,
+     "w": 160,
      "h": 20,
      "font": "Inter16",
      "touch": false,
@@ -4278,7 +4418,7 @@
     {
      "name": "i_wifi",
      "type": "text",
-     "x": 420,
+     "x": 384,
      "y": 6,
      "w": 24,
      "h": 20,
@@ -4288,6 +4428,20 @@
      "bg": "bg",
      "fg": "muted",
      "txt": ""
+    },
+    {
+     "name": "i_close",
+     "type": "text",
+     "x": 412,
+     "y": 0,
+     "w": 32,
+     "h": 32,
+     "font": "Icons32",
+     "touch": false,
+     "bco": "#080c10",
+     "bg": "bg",
+     "fg": "text",
+     "txt": ""
     },
     {
      "name": "t_tleft",
@@ -4366,6 +4520,20 @@
      "y": 0,
      "w": 75,
      "h": 32,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
+     "txt": ""
+    },
+    {
+     "name": "m_close",
+     "type": "hotspot",
+     "x": 396,
+     "y": 0,
+     "w": 54,
+     "h": 33,
      "font": null,
      "touch": true,
      "bco": null,
@@ -4467,7 +4635,7 @@
      "type": "text",
      "x": 12,
      "y": 6,
-     "w": 170,
+     "w": 160,
      "h": 20,
      "font": "Inter16",
      "touch": false,
@@ -4479,7 +4647,7 @@
     {
      "name": "i_wifi",
      "type": "text",
-     "x": 420,
+     "x": 384,
      "y": 6,
      "w": 24,
      "h": 20,
@@ -4489,6 +4657,20 @@
      "bg": "bg",
      "fg": "muted",
      "txt": ""
+    },
+    {
+     "name": "i_close",
+     "type": "text",
+     "x": 412,
+     "y": 0,
+     "w": 32,
+     "h": 32,
+     "font": "Icons32",
+     "touch": false,
+     "bco": "#080c10",
+     "bg": "bg",
+     "fg": "text",
+     "txt": ""
     },
     {
      "name": "t_apin",
@@ -4567,6 +4749,20 @@
      "y": 0,
      "w": 75,
      "h": 32,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
+     "txt": ""
+    },
+    {
+     "name": "m_close",
+     "type": "hotspot",
+     "x": 396,
+     "y": 0,
+     "w": 54,
+     "h": 33,
      "font": null,
      "touch": true,
      "bco": null,
@@ -4883,7 +5079,7 @@
      "type": "text",
      "x": 12,
      "y": 6,
-     "w": 170,
+     "w": 160,
      "h": 20,
      "font": "Inter16",
      "touch": false,
@@ -4895,7 +5091,7 @@
     {
      "name": "i_wifi",
      "type": "text",
-     "x": 420,
+     "x": 384,
      "y": 6,
      "w": 24,
      "h": 20,
@@ -4905,6 +5101,20 @@
      "bg": "bg",
      "fg": "muted",
      "txt": ""
+    },
+    {
+     "name": "i_close",
+     "type": "text",
+     "x": 412,
+     "y": 0,
+     "w": 32,
+     "h": 32,
+     "font": "Icons32",
+     "touch": false,
+     "bco": "#080c10",
+     "bg": "bg",
+     "fg": "text",
+     "txt": ""
     },
     {
      "name": "t_hlabel",
@@ -5109,6 +5319,20 @@
      "y": 0,
      "w": 75,
      "h": 32,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
+     "txt": ""
+    },
+    {
+     "name": "m_close",
+     "type": "hotspot",
+     "x": 396,
+     "y": 0,
+     "w": 54,
+     "h": 33,
      "font": null,
      "touch": true,
      "bco": null,
@@ -5593,7 +5817,7 @@
      "type": "text",
      "x": 12,
      "y": 6,
-     "w": 170,
+     "w": 160,
      "h": 20,
      "font": "Inter16",
      "touch": false,
@@ -5605,7 +5829,7 @@
     {
      "name": "i_wifi",
      "type": "text",
-     "x": 420,
+     "x": 384,
      "y": 6,
      "w": 24,
      "h": 20,
@@ -5615,6 +5839,20 @@
      "bg": "bg",
      "fg": "muted",
      "txt": ""
+    },
+    {
+     "name": "i_close",
+     "type": "text",
+     "x": 412,
+     "y": 0,
+     "w": 32,
+     "h": 32,
+     "font": "Icons32",
+     "touch": false,
+     "bco": "#080c10",
+     "bg": "bg",
+     "fg": "text",
+     "txt": ""
     },
     {
      "name": "i_mart",
@@ -5819,6 +6057,20 @@
      "y": 0,
      "w": 75,
      "h": 32,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
+     "txt": ""
+    },
+    {
+     "name": "m_close",
+     "type": "hotspot",
+     "x": 396,
+     "y": 0,
+     "w": 54,
+     "h": 33,
      "font": null,
      "touch": true,
      "bco": null,
