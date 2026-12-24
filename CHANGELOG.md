@@ -13,6 +13,7 @@ Not on a real panel yet.
   **Factory reset** button (disabled by default).
 - The screen now dims to 25% after 30 s without a touch. Set **Timeout dimming** to 0 to stop that.
 - After sleep the panel opens home; before, it opened the last page again (**Wake-up page**: Last page).
+- New action `night_now`: the night brightness whatever the time, for dimming with the alarm.
 - What you set on these entities, and on **Temperature offset**, stays when the panel reconnects. The profile of NSPanel
   Control only changes it when its own value changes.
 

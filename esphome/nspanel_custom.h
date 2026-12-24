@@ -236,6 +236,7 @@ struct Settings {
   int night_brightness{20};
   int night_from{0};
   int night_to{0};
+  bool night_now{false};  // night brightness whatever the time, e.g. while the alarm is armed
   // Without a touch: dimmed after dim_s, off after sleep_s; with sleep_brightness the clock instead of off (0 = never)
   uint32_t dim_s{0}, sleep_s{0};
   int dim_brightness{25};
@@ -818,7 +819,7 @@ inline uint16_t display_sleep_s() {
 inline int brightness_now(esphome::ESPTime now) {
   const auto &st = state().settings;
   if (asleep()) return st.sleep_brightness;
-  const int level = std::max(1, std::min(is_night(st, now) ? st.night_brightness : st.brightness, 100));
+  const int level = std::max(1, std::min(st.night_now || is_night(st, now) ? st.night_brightness : st.brightness, 100));
   return untouched_for(st.dim_s) ? std::min(level, st.dim_brightness) : level;
 }
 

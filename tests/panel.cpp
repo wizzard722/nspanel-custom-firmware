@@ -331,6 +331,11 @@ static void test_sleep() {
   st.brightness = 10;
   assert(brightness_now(now) == 10);  // dimmed is never brighter
   st.brightness = 100;
+  s.touched_ms = esphome::now_ms;
+  st.night_now = true;
+  assert(brightness_now(now) == st.night_brightness);
+  st.night_now = false;
+  s.touched_ms = esphome::now_ms - 30000;
   s.timer.running = true;
   assert(brightness_now(now) == 100);
   s.timer.running = false;

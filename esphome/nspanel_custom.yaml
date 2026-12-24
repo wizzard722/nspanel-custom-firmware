@@ -548,6 +548,14 @@ api:
             st.night_to = std::max<int>(0, std::min<int>(to_min, 1439));
             nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
 
+    - action: night_now  # the night brightness whatever the time (on), or by the window of `night` again (off)
+      variables:
+        enabled: bool
+      then:
+        - lambda: |-
+            nspanel_custom::state().settings.night_now = enabled;
+            nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
+
     - action: cleaning  # cleaning mode: touch off for this many seconds, with a countdown on the clock page
       variables:
         seconds: int
