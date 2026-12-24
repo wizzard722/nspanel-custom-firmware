@@ -1776,6 +1776,12 @@ display:
         - lambda: |-
             auto &s = nspanel_custom::state();
             if (!nspanel_custom::page_opened(x)) return;
+            // The theme changed while this page was on its way: open it again, in the right background
+            if (x != nspanel_custom::PAGE_BOOT &&
+                nspanel_custom::display_bg() != s.theme.color[nspanel_custom::THEME_BG]) {
+              nspanel_custom::go_page(id(disp1), x);
+              return;
+            }
             s.missed_draw = id(disp1).is_sleeping();  // then nothing below arrives: awake_tick draws again
             if (x == nspanel_custom::PAGE_NOTIFY) {
               nspanel_custom::apply_theme(id(disp1), x);
