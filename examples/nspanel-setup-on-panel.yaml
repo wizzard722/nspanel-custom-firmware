@@ -9,3 +9,8 @@ substitutions:
 packages:
   nspanel: github://wizzard722/nspanel-custom-firmware/esphome/nspanel_custom.yaml@main
   encryption: github://wizzard722/nspanel-custom-firmware/esphome/addon_encryption.yaml@main
+
+# Accept only updates encrypted with the key above. Remove it together with addon_encryption.yaml
+ota:
+  - id: !extend ota_esphome
+    encryption:

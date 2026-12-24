@@ -1,5 +1,7 @@
-# Optional add-on (recommended): encrypted connection to Home Assistant. ESPHome uses the same key to
-# secure OTA updates, so no separate OTA password is needed.
+# Optional add-on (recommended): encrypted connection to Home Assistant. ESPHome can use the same key to
+# secure OTA updates, instead of an OTA password: that is the "ota:" part below. Without it the panel also accepts
+# updates that are not encrypted, from anyone on the network. It is not in this package, because a panel that still
+# runs firmware from before ESPHome 2026.9 needs one update without it (docs/migration.md).
 # Add it to your device YAML next to the main package, with the key in your secrets:
 #
 #   substitutions:
@@ -7,6 +9,9 @@
 #   packages:
 #     nspanel: github://wizzard722/nspanel-custom-firmware/esphome/nspanel_custom.yaml@main
 #     encryption: github://wizzard722/nspanel-custom-firmware/esphome/addon_encryption.yaml@main
+#   ota:
+#     - id: !extend ota_esphome
+#       encryption:
 #
 # Leave this package out to switch encryption off. Home Assistant then asks for no key.
 

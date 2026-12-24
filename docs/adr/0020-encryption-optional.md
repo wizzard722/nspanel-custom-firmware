@@ -14,7 +14,10 @@ setup without keys.
 - Encryption is an add-on package, `esphome/addon_encryption.yaml`, that sets `api.encryption.key`. The example
   configuration includes it, so new panels are encrypted; removing the line switches it off.
 - ESPHome secures OTA updates with the same key, so there is no separate OTA password (ESPHome advises against it:
-  it costs flash and RAM).
+  it costs flash and RAM). *Changed 2026-12-26:* the key alone only offers encryption; the panel then still accepts
+  updates without it, from anyone on the network. `encryption:` under `ota:` makes it required. The examples set it.
+  The add-on package does not: it would refuse a configuration that still has an OTA password, and the first update
+  of a panel with firmware from before ESPHome 2026.9.
 - The TFT is downloaded over HTTPS when it comes from GitHub, and over the local network from Home Assistant
   when the integration serves it (ADR 0019).
 - CI compiles the firmware with and without encryption.

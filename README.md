@@ -102,8 +102,8 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md). In short:
    (3.3 V serial adapter, GPIO0 to GND at power-on). After that, updates go over the air.
 3. In Home Assistant press **Upload TFT** on the panel's device page. If the first upload from the Sonoff screen
    fails, first upload NSPanel Easy's small `nspanel_blank.tft` (set its URL in `tft_url`), then this one.
-4. Encryption is on in the example (`addon_encryption.yaml`); remove that line to switch it off. Uncomment the
-   Bluetooth proxy line to switch that on.
+4. Encryption is on in the example (`addon_encryption.yaml`); remove that line and the
+   `ota:` part to switch it off. Uncomment the Bluetooth proxy line to switch that on.
 
 ## Wi-Fi
 

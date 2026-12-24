@@ -31,6 +31,10 @@ the panel opens the hotspot `<name>-setup` and shows how to choose a network.
 To stay on one release, set `firmware_ref` to its tag (e.g. `v1.0.3`) and use the same tag after `@` in the
 `packages` lines. With `main` the panel follows the newest build.
 
+Already have a panel with this firmware and `addon_encryption.yaml`, but without `encryption:` under `ota:`? Add the
+`ota:` part of the example, in place of an OTA password if you have one, and install. Coming from NSPanel Easy: see
+[migration](migration.md#after-the-first-update-the-key-instead-of-the-password).
+
 ## 3. First flash
 
 Install over USB from the Device Builder (*Install* > *Plug into this computer*), with GPIO0 held to GND at
