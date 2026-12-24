@@ -47,5 +47,6 @@ set the status to *Proposed* until it is accepted.
 | [0040](0040-display-at-921600-baud.md) | The display runs at 921600 baud | Accepted |
 | [0041](0041-screens-as-the-mockups.md) | Home, buttons, climate and media look like the mockups | Accepted |
 | [0042](0042-swipe-on-every-page.md) | Swipe on every page in the ring | Accepted |
+| [0043](0043-settings-as-entities.md) | Settings of the panel as entities, dimming and sleep | Accepted |
 | [0044](0044-timer-buttons-and-stopwatch.md) | The hardware buttons set the timer, and a stopwatch | Accepted |
 | [0045](0045-alarm-clocks-on-the-panel.md) | Alarm clocks set on the panel | Accepted |

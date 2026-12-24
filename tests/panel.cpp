@@ -12,6 +12,8 @@ static Nextion display;
 static Nextion *const d = &display;
 static esphome::ESPTime now{21, 48, 2, 12, {0, 48, 21, 7, 11, 126, 1, 340, 0}};  // Monday, December 7
 
+static void test_sleep();
+
 static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
   switch (state().display_page) {
     case PAGE_HOME: return draw_home(d, now);
@@ -28,6 +30,7 @@ static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
     case PAGE_WAKEUPS: return draw_wakeups(d);
     case PAGE_WAKEUP: return draw_wakeup(d);
     case PAGE_WAKEUP_OPT: return draw_wakeup_options(d);
+    case PAGE_NOTIFY: return apply_theme(d, PAGE_NOTIFY), draw_notify(d);
   }
 }
 
@@ -146,7 +149,43 @@ static void test_ha_listens() {
   assert(ha_listens());
 }
 
+static Message message(const char *id, const char *title, const std::string &text, int priority = 0) {
+  Message m;
+  m.id = id;
+  m.title = title;
+  m.text = text;
+  m.priority = priority;
+  return m;
+}
+
+static void test_messages() {
+  assert(escaped("a \"b\" \\ c\r\nd") == "a \\\"b\\\" \\\\ c\\rd");
+  assert(shortened("abc", 3) == "abc");
+  assert(shortened("aaaé", 4) == "a…" && shortened("aéaaa", 5) == "a…");  // no half characters
+  assert(shortened("a\nb", 4) == "a\nb" && shortened("a\nbc", 4) == "a…");
+  auto &m = state().messages;
+  // The one message of notification_show is replaced; a message of notify is not, and goes by priority
+  assert(add_message(message(EASY_MESSAGE, "Car", "Full")));
+  assert(add_message(message(EASY_MESSAGE, "Smoke!", "Kitchen")));
+  assert(m.size() == 1 && m.front().title == "Smoke!");
+  assert(add_message(message("bell", "Doorbell", "Front door", 70)));
+  assert(!add_message(message(EASY_MESSAGE, "Car", "Cheap hours")));
+  assert(m.size() == 2 && m.front().id == "bell" && m.back().text == "Cheap hours");
+  m.clear();
+
+  // A message that arrived on the boot screen does not bring it back
+  auto &s = state();
+  s.page_before_notify = PAGE_BOOT;
+  assert(page_after_notify() == PAGE_BOOT);
+  s.boot_done = true;
+  assert(page_after_notify() == PAGE_HOME);
+  s.page_before_notify = PAGE_GRID;
+  assert(page_after_notify() == PAGE_GRID);
+  s.boot_done = false;
+}
+
 int main() {
+  test_messages();
   test_ha_listens();
   test_pump();
   auto &s = state();
@@ -444,4 +483,70 @@ int main() {
   assert(!awake_tick(d) && outbox().page_opening && outbox().page == PAGE_GRID);
   page_opened(PAGE_GRID);
   assert(!awake_tick(d) && !outbox().page_opening);
+  test_sleep();
+
+  // A message of RoomControl with quotes, a line break and more text than fits
+  picture("message");
+  std::string more;
+  while (more.size() < 300) more += " En nog een zin.";
+  add_message(message(EASY_MESSAGE, "Apparaten", "\"Wasmachine\" is klaar.\nVergeet de droger niet." + more));
+  open(PAGE_NOTIFY);
+  while (!outbox().waiting.empty()) pump(d);
+}
+
+// Dimmed and asleep without a touch, and awake again; and settings that Home Assistant sends again and again.
+static void test_sleep() {
+  auto &s = state();
+  auto &st = s.settings;
+  s.boot_done = true;
+  st.dim_s = 30;
+  st.sleep_s = 60;
+  st.dim_brightness = 25;
+  st.sleep_brightness = 5;
+  s.touched_ms = esphome::now_ms;
+  assert(brightness_now(now) == 100 && display_sleep_s() == 0);
+  esphome::now_ms += 30000;
+  assert(brightness_now(now) == 25 && !asleep());
+  st.brightness = 10;
+  assert(brightness_now(now) == 10);  // dimmed is never brighter
+  st.brightness = 100;
+  s.touched_ms = esphome::now_ms;
+  st.night_now = true;
+  assert(brightness_now(now) == 25);  // dimmed, also just after a touch
+  s.notify_shown = true;
+  assert(brightness_now(now) == 100);
+  s.notify_shown = false;
+  st.night_now = false;
+  s.touched_ms = esphome::now_ms - 30000;
+  s.timer.running = true;
+  assert(brightness_now(now) == 100);
+  s.timer.running = false;
+  esphome::now_ms += 30000;
+  assert(brightness_now(now) == 5);
+  sleep_tick(d);
+  assert(outbox().page == PAGE_CLOCK && page_opened(PAGE_CLOCK) && s.last_page == PAGE_GRID);
+  sleep_tick(d);
+  assert(!outbox().page_opening);  // stays on the clock
+  wake(d);
+  assert(brightness_now(now) == 100);
+  sleep_tick(d);
+  assert(outbox().page == PAGE_GRID && page_opened(PAGE_GRID));  // the last page
+  st.wake_page = PAGE_HOME;
+  assert(wake_page() == PAGE_HOME);
+  st.wake_page = PAGE_ENTITIES;
+  s.ent_count = 0;
+  assert(wake_page() == PAGE_HOME);  // no such page
+  st.sleep_brightness = 0;
+  assert(display_sleep_s() == 60 && !asleep());
+
+  assert(page_name(d) == "grid" && detailed_entity(d).empty());
+  s.details.key = "light.desk";
+  s.display_page = PAGE_DETAILS;
+  assert(detailed_entity(d) == "light.desk");
+  d->sleeping = true;
+  assert(page_name(d) == "sleep" && detailed_entity(d).empty());
+  d->sleeping = false;
+
+  assert(ha_changed(HA_BRIGHTNESS, 80) && !ha_changed(HA_BRIGHTNESS, 80) && ha_changed(HA_SLEEP_S, 80));
+  assert(ha_changed(HA_BRIGHTNESS, 70));
 }

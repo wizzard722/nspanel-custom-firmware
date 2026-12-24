@@ -140,6 +140,35 @@ inline bool tft_available(const char *url) {
   return false;
 }
 
+// ---- settings that Home Assistant sends and that are entities too (firmware ADR 0043) ----
+// The integration sends its whole profile at every connection. Only a value that differs from the last one it sent is
+// a change; else it would undo what was set on the entity. Kept in flash, as the entities are.
+enum HaSetting : uint8_t { HA_BRIGHTNESS, HA_SLEEP_S, HA_HOME_AFTER_S, HA_TEMP_OFFSET, HA_SETTINGS };
+struct HaValues {
+  float value[HA_SETTINGS];
+};
+
+inline bool ha_changed(HaSetting setting, float value) {
+  static auto pref = esphome::global_preferences->make_preference<HaValues>(esphome::fnv1_hash("ha_settings"), true);
+  static HaValues last;
+  static bool loaded = false;
+  if (!loaded) {
+    loaded = true;
+    if (!pref.load(&last)) std::fill(std::begin(last.value), std::end(last.value), NAN);
+  }
+  if (last.value[setting] == value) return false;
+  last.value[setting] = value;
+  pref.save(&last);
+  return true;
+}
+
+template<typename Number> void set_from_ha(Number *number, HaSetting setting, float value) {
+  if (!ha_changed(setting, value)) return;
+  auto call = number->make_call();
+  call.set_value(value);
+  call.perform();
+}
+
 struct Slot {
   std::string icon;
   std::string label;
@@ -190,6 +219,8 @@ struct Theme {
   std::string name{"graphite"};
 };
 
+static const int WAKE_LAST = -1;  // the page from before the sleep
+
 struct Settings {
   std::string time_format{"%H:%M"};
   std::string date_format{"%A %e %B"};
@@ -207,6 +238,12 @@ struct Settings {
   int night_brightness{20};
   int night_from{0};
   int night_to{0};
+  bool night_now{false};  // dimmed whatever the time, e.g. while the alarm is armed
+  // Without a touch: dimmed after dim_s, off after sleep_s; with sleep_brightness the clock instead of off (0 = never)
+  uint32_t dim_s{0}, sleep_s{0};
+  int dim_brightness{25};
+  int sleep_brightness{0};
+  int wake_page{WAKE_LAST};  // page after sleep, or WAKE_LAST
 };
 
 struct BootLine {
@@ -369,6 +406,7 @@ struct Message {
   uint32_t seq{0};   // arrival order
 };
 static const uint8_t MAX_MESSAGES = 8;
+static const char *const EASY_MESSAGE = "notification_show";  // id of the one message of notification_show
 
 struct State {
   Slot home[HOME_SLOTS];
@@ -378,6 +416,9 @@ struct State {
   uint8_t grid_shown{1};  // 1-based grid page; 0 = the buttons of page 0
   uint8_t grid_part{0};   // slots 1-6, or 7 and 8 on a page of their own
   uint8_t display_page{PAGE_HOME};
+  uint8_t last_page{PAGE_HOME};  // before the clock
+  uint32_t touched_ms{0};        // the last touch, or wake()
+  bool woken{false};             // by wake(), while the clock stood there as sleep
   uint8_t page_before_notify{PAGE_HOME};
   bool notify_shown{false};
   std::vector<Message> messages;  // sorted: front = the one shown
@@ -570,12 +611,34 @@ template<typename... Args> inline void draw(Nextion *d, const char *format, Args
   send(d, command);
 }
 
+// A text as the display reads it between quotes: a quote in it would end the command.
+inline std::string escaped(const std::string &value) {
+  std::string out;
+  for (char c : value) {
+    if (c == '\n') out += "\\r";  // the display's line break
+    else if (c == '"' || c == '\\') (out += '\\') += c;
+    else if (c != '\r') out += c;
+  }
+  return out;
+}
+
+// At most `max` bytes on the display (txt_maxl of the component), without cutting a character in two.
+inline std::string shortened(const std::string &value, size_t max) {
+  size_t size = 0, end = 0;  // end: where the text is cut to leave room for the ellipsis of 3 bytes
+  for (size_t i = 0; i < value.size(); i++) {
+    if ((value[i] & 0xC0) != 0x80 && size + 3 <= max) end = i;
+    size += value[i] == '\n' ? 2 : 1;  // the display keeps a line break as two bytes
+    if (size > max) return value.substr(0, end) + "…";
+  }
+  return value;
+}
+
 inline void text(Nextion *d, const char *name, const std::string &value) {
   auto &m = sent().text;
   auto it = m.find(name);
   if (it != m.end() && it->second == value) return;
   m[name] = value;
-  send(d, std::string(name) + ".txt=\"" + value + "\"");
+  send(d, std::string(name) + ".txt=\"" + escaped(value) + "\"");
 }
 
 inline void font_color(Nextion *d, const char *name, uint16_t c) {
@@ -622,8 +685,12 @@ inline bool is_dutch() { return state().settings.language == "nl"; }
 // ---- waking ----
 // ESPHome drops every command, also "page", until the display has answered that it is awake. So a page that must
 // open on a sleeping display waits for that (awake_tick).
+inline bool asleep();
+
 inline void wake(Nextion *d) {
   if (d->is_sleeping()) d->sleep(false);
+  if (asleep()) state().woken = true;
+  state().touched_ms = esphome::millis();
 }
 
 inline void go_page(Nextion *d, uint8_t page) {
@@ -648,6 +715,7 @@ inline bool page_opened(uint8_t page) {
   if (page == PAGE_BOOT) display_bg() = DEFAULT_THEME[THEME_BG];
   clear_cache(page);  // the display redrew the page from its defaults
   state().display_page = page;
+  if (page != PAGE_CLOCK && page != PAGE_NOTIFY && page != PAGE_COUNTDOWN && page != PAGE_BOOT) state().last_page = page;
   return true;
 }
 
@@ -839,13 +907,43 @@ inline bool is_night(const Settings &st, esphome::ESPTime now) {
   return minute >= st.night_from || minute < st.night_to;  // over midnight
 }
 
-// Day or night brightness; sent only when it changes.
-inline void apply_brightness(Nextion *d, esphome::ESPTime now) {
+// ---- dimming and sleep (firmware ADR 0043) ----
+inline bool untouched_for(uint32_t seconds) {
+  const auto &s = state();
+  return seconds > 0 && s.boot_done && !screen_in_use() && (esphome::millis() - s.touched_ms) / 1000 >= seconds;
+}
+
+// Sleep with the backlight on: the clock page. With sleep_brightness 0 the display itself goes off (display_sleep_s).
+inline bool asleep() {
   const auto &st = state().settings;
+  return st.sleep_brightness > 0 && untouched_for(st.sleep_s);
+}
+
+inline uint16_t display_sleep_s() {
+  const auto &st = state().settings;
+  return st.sleep_brightness > 0 ? 0 : std::min<uint32_t>(st.sleep_s, 65535);
+}
+
+// Day or night brightness, lower when nobody touches the screen.
+inline int brightness_now(esphome::ESPTime now) {
+  const auto &st = state().settings;
+  if (asleep()) return st.sleep_brightness;
   const int level = std::max(1, std::min(is_night(st, now) ? st.night_brightness : st.brightness, 100));
-  static int sent_level = -1;  // the backlight is not part of a page, so not in the page cache
-  if (level == sent_level || d == nullptr) return;
-  sent_level = level;
+  if (untouched_for(st.dim_s)) return std::min(level, st.dim_brightness);
+  // Never black here: a touch must show something. A message, e.g. of a smoke alarm, is not dimmed.
+  return st.night_now && !state().notify_shown ? std::min(level, std::max(1, st.dim_brightness)) : level;
+}
+
+inline int &sent_brightness() {
+  static int level = -1;  // the backlight is not part of a page, so not in the page cache
+  return level;
+}
+
+// Sent only when it changes.
+inline void apply_brightness(Nextion *d, esphome::ESPTime now) {
+  const int level = brightness_now(now);
+  if (level == sent_brightness() || !d->is_setup() || d->is_sleeping()) return;
+  sent_brightness() = level;
   d->set_backlight_brightness(level / 100.0f);
 }
 
@@ -913,6 +1011,45 @@ inline bool ring_shown(const RingEntry &e) {
     case PAGE_THERMOSTAT: return e.index == s.climate_shown;
     case PAGE_MEDIA: return e.index == s.media_shown;
     default: return true;
+  }
+}
+
+// Makes the entry the one its page shows.
+inline void ring_select(const RingEntry &e) {
+  auto &s = state();
+  if (e.page == PAGE_GRID) { s.grid_shown = e.index; s.grid_part = e.part; }
+  if (e.page == PAGE_ENTITIES) s.ent_shown = e.index;
+  if (e.page == PAGE_THERMOSTAT) s.climate_shown = e.index;
+  if (e.page == PAGE_WAKEUPS) s.wakeups.part = e.index;
+  if (e.page == PAGE_MEDIA) s.media_shown = e.index;
+}
+
+// The page to open after sleep: the chosen one, home when that is not in use.
+inline uint8_t wake_page() {
+  const auto &s = state();
+  const int page = s.settings.wake_page;
+  if (page == WAKE_LAST) return s.last_page;
+  if (page == PAGE_WEATHER) return PAGE_WEATHER;
+  RingEntry ring[RING_MAX];
+  const int total = ring_entries(ring);
+  for (int i = 0; i < total; i++) {
+    if (ring[i].page != page) continue;
+    ring_select(ring[i]);
+    return page;
+  }
+  return PAGE_HOME;
+}
+
+// Every 250 ms: to the clock when the panel falls asleep, away from it when wake() ends that.
+inline void sleep_tick(Nextion *d) {
+  auto &s = state();
+  if (!s.boot_done) s.touched_ms = esphome::millis();
+  if (outbox().page_opening || s.pending_page >= 0) return;
+  if (s.woken) {
+    s.woken = false;
+    if (s.display_page == PAGE_CLOCK && s.cleaning_left == 0) go_page(d, wake_page());
+  } else if (asleep() && s.display_page != PAGE_CLOCK) {
+    go_page(d, PAGE_CLOCK);
   }
 }
 
@@ -1226,14 +1363,21 @@ inline bool add_message(Message msg) {
   return !m.empty() && m.front().seq == msg.seq;
 }
 
+// The page to go back to when the last message is closed.
+inline uint8_t page_after_notify() {
+  auto &s = state();
+  const uint8_t page = s.page_before_notify;
+  return page == PAGE_NOTIFY || (page == PAGE_BOOT && s.boot_done) ? PAGE_HOME : page;
+}
+
 inline void draw_notify(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_NOTIFY || s.messages.empty()) return;
   const auto &msg = s.messages.front();
-  std::string title = msg.title;
-  if (s.messages.size() > 1) title += " (1/" + std::to_string(s.messages.size()) + ")";
-  text(d, "t_ntitle", title);
-  text(d, "t_ntext", msg.text);
+  std::string count;
+  if (s.messages.size() > 1) count = " (1/" + std::to_string(s.messages.size()) + ")";
+  text(d, "t_ntitle", shortened(msg.title, 48 - count.size()) + count);  // sizes: txt_maxl in notify.page.toml
+  text(d, "t_ntext", shortened(msg.text, 255));
   const uint16_t color = msg.level == "alarm"                              ? COLOR_ALARM
                          : msg.level == "warning" || msg.level == "doorbell" ? s.theme.color[THEME_ACCENT]
                                                                            : s.theme.color[THEME_TEXT];
@@ -1354,11 +1498,7 @@ inline bool ring_go(Nextion *d, int dir) {
   const int next = ((pos + dir) % total + total) % total;
   ESP_LOGI("nspanel", "Swipe: page %d of %d%s", next + 1, total, total == 1 ? "; Home Assistant sent no other pages" : "");
   const auto &e = ring[next];
-  if (e.page == PAGE_GRID) { s.grid_shown = e.index; s.grid_part = e.part; }
-  if (e.page == PAGE_ENTITIES) s.ent_shown = e.index;
-  if (e.page == PAGE_THERMOSTAT) s.climate_shown = e.index;
-  if (e.page == PAGE_WAKEUPS) s.wakeups.part = e.index;
-  if (e.page == PAGE_MEDIA) s.media_shown = e.index;
+  ring_select(e);
   if (e.page == s.display_page) {
     if (e.page == PAGE_GRID) draw_grid(d);
     else if (e.page == PAGE_ENTITIES) draw_entities(d);
@@ -1765,7 +1905,10 @@ inline bool awake_tick(Nextion *d) {
     return false;
   }
   // A display that wakes paints its texts again, but not what was drawn on the page: open it again
-  if (s.slept && s.pending_page < 0) s.pending_page = s.display_page;
+  if (s.slept) {
+    s.touched_ms = esphome::millis();
+    if (s.pending_page < 0) s.pending_page = !s.boot_done || screen_in_use() ? s.display_page : wake_page();
+  }
   s.slept = false;
   if (s.pending_page >= 0) {
     const uint8_t page = s.pending_page;
@@ -1875,6 +2018,19 @@ inline void boot_log(Nextion *d, const std::string &msg, char level = 'I') {
   else ESP_LOGI("nspanel.boot", "%s", msg.c_str());
   // Drawn by the boot log interval: lines that come together go to the display in one pass
   s.boot_log_dirty = true;
+}
+
+// For the sensor "Current page": the display's page name, "sleep" while the display is off.
+inline std::string page_name(Nextion *d) { return d->is_sleeping() ? "sleep" : PAGE_NAMES[state().display_page]; }
+
+// For the sensor "Detailed entity": what the open details, climate or media page shows; "" on other pages.
+inline std::string detailed_entity(Nextion *d) {
+  const auto &s = state();
+  if (d->is_sleeping()) return "";
+  if (s.display_page == PAGE_DETAILS) return s.details.key;
+  if (s.display_page == PAGE_THERMOSTAT) return s.climate[s.climate_shown].key;
+  if (s.display_page == PAGE_MEDIA) return s.media[s.media_shown].key;
+  return "";
 }
 
 // Page number as reported in the `page` event: 0 home, 1-4 grid page, 9 notification.
