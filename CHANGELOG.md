@@ -12,6 +12,9 @@ Not released yet. The new screens ran on a simulated display, not on a real pane
 - Swipe left or right to change the page, or tap beside the page dots. Tap the title to go home.
 - A swipe may start anywhere on these pages, also on a text; only on the volume bar the finger sets the volume. The log
   shows each swipe with the number of pages (`Swipe: page 2 of 5`).
+- Fixed: swiping did nothing on a real panel, because the display does not know where a finger is lifted. It now follows
+  the finger, so the page changes while you swipe. A swipe may also start on the frame beside the picture. Moving up or
+  down does nothing any more; it counted as a tap beside the page dots. The volume follows a sliding finger.
 - Home has no buttons any more: they are on the page right after it. Button pages show 6 tiles; slots 7 and 8 follow on
   a page of their own.
 - Every page of the ring except home has a cross at the top right that goes back to home. The panel also goes back by

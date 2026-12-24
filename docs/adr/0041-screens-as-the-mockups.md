@@ -12,13 +12,14 @@ chose to rebuild the panel exactly as the flat dark mockups 1 to 5 (`docs/mockup
 them, an arc for the temperature, page dots, and no buttons on home.
 
 The Discovery display (NX4832F035) has no rounded components, cannot move a component at run time and has no swipe
-event. It does have drawing commands (`fill`, `cirs`, `xstr`) and gives the place of a touch (`tch0`, `tch2`).
+event. It does have drawing commands (`fill`, `cirs`, `xstr`) and gives the place of a touch (`tch0`; on release only
+where the touch began, so a timer of 50 ms follows the finger).
 
 ## Decision
 
 - **Shapes are drawn by the firmware** with drawing commands, under text components: tiles, dots, the arc, bars and
   round buttons. A shape is sent only when its look changed, like every text (ADR 0022).
-- **Touch areas are hotspots.** Their code in the TFT tells a tap from a swipe (30 px) and sends the touch message
+- **Touch areas are hotspots.** Their code in the TFT tells a tap from a swipe (20 px sideways) and sends the touch message
   ESPHome already knows, with component 250 (left) or 251 (right) for a swipe. Mode buttons and the volume bar are one
   hotspot each that reports the zone touched; on the volume bar a slide sets the volume. The display gives a touch only
   to the last component at that place, so the areas for swiping come after all texts. `tools/gen_pages.py` generates this code.

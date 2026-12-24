@@ -598,7 +598,7 @@ name = "m_bg"
 type = "hotspot"
 x = 0
 y = 0
-w = 450
+w = 480
 h = 320
 
 [[component]]
@@ -680,3 +680,9 @@ x = 306
 y = 175
 w = 138
 h = 131
+
+[[component]]
+name = "tm_touch"
+type = "timer"
+tim = 50
+en = 0
