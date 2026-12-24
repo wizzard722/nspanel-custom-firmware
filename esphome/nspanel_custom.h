@@ -497,7 +497,7 @@ struct State {
   WeatherDay weather[WEATHER_DAYS];
   uint32_t idle_s{0};  // seconds without a touch before the clock page; 0 = never
   Details details;
-  std::string qr_title, qr_value, qr_text;  // QR code page; in the page ring while qr_value is set
+  std::string qr_title, qr_value, qr_text;  // QR code page; in the page ring while qr_value is set, unless home has a button for it
   bool qr_button{false};                    // a button for it on home, also only while qr_value is set
   std::string qr_icon, qr_label;            // no icon: the icon of a QR code
   int32_t qr_color{-1};                     // of the icon; -1 = the theme's text colour
@@ -1316,7 +1316,7 @@ inline uint8_t ring_entries(RingEntry *out) {
     for (uint8_t part = 0; part < s.wakeups.parts(); part++) out[n++] = {PAGE_WAKEUPS, part, 0};
   if (!s.media[SOURCE_RING].key.empty()) out[n++] = {PAGE_MEDIA, SOURCE_RING, 0};
   if (s.alarm.defined()) out[n++] = {PAGE_ALARM, 0, 0};
-  if (!s.qr_value.empty()) out[n++] = {PAGE_QRCODE, 0, 0};
+  if (!s.qr_value.empty() && !s.qr_button) out[n++] = {PAGE_QRCODE, 0, 0};
   return n;
 }
 

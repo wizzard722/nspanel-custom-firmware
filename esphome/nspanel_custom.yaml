@@ -38,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.13.7"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.13.8"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -457,6 +457,7 @@ api:
             s.qr_color = color;
             s.qr_label = label;
             nspanel_custom::draw_qr_button(id(disp1));
+            nspanel_custom::draw_dots(id(disp1));  // with the button, the page is not in the ring
 
     - action: utilities  # the utilities page; enabled puts it in the page ring
       variables:
@@ -2166,7 +2167,7 @@ display:
               if (vertical && page_id == nc::PAGE_WAKEUP_OPT) return;  // part of that alarm clock
               if (page_id == nc::PAGE_ALARM) s.alarm.code.clear();  // never kept on the panel
               if (vertical) nc::swipe_vertical(id(disp1), component_id == nc::SWIPE_DOWN);
-              else if (component_id == nc::TOP_CLOSE) nc::go_page(id(disp1), nc::PAGE_HOME);
+              else if (component_id == nc::TOP_CLOSE || (page_id == nc::PAGE_QRCODE && s.qr_button)) nc::go_page(id(disp1), nc::PAGE_HOME);
               else if (page_id == nc::PAGE_DETAILS) nc::go_page(id(disp1), s.details.back_page);
               else if (page_id == nc::PAGE_GRAPH) nc::go_page(id(disp1), s.graph.back_page);
               else if (page_id == nc::PAGE_WAKEUP_OPT) nc::go_page(id(disp1), nc::PAGE_WAKEUP);

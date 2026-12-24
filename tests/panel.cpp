@@ -570,6 +570,9 @@ int main() {
   s.alarm.code_required = true;
   for (int n = 0; n < ALARM_MODES; n++) s.alarm.modes[n] = {"arm", "Arm away"};
   assert(ring_entries(ring) == before + 7);
+  s.qr_button = true;
+  assert(ring_entries(ring) == before + 6);  // the button on home opens it
+  s.qr_button = false;
   s.ent_shown = 1;
   for (const uint8_t page : {PAGE_ENTITIES, PAGE_WEATHER, PAGE_UTILITIES, PAGE_QRCODE, PAGE_TIMER, PAGE_STOPWATCH, PAGE_ALARM}) {
     assert(has_top_bar(page));

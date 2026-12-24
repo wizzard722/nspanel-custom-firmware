@@ -3,6 +3,13 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.8
+
+Not released yet. Not tested on a real panel. Holds 0.13.7 below, and:
+
+- With the QR code button on home, the QR code page is no longer one of the pages you swipe through and has no page dot.
+  Swiping sideways on it, or its cross, goes home. Without the button nothing changes.
+
 ## 0.13.7
 
 Not released yet. Not tested on a real panel. Holds 0.13.6 below, and:
