@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   release:
@@ -32,6 +33,16 @@ jobs:
           grep -q "^## $VERSION" CHANGELOG.md || { echo "CHANGELOG.md has no section $VERSION"; exit 1; }
           test -f hmi/nspanel_custom.tft
           if git ls-remote --exit-code --tags origin "v$VERSION"; then echo "v$VERSION exists"; exit 1; fi
+      - name: Check that main is built
+        # Only main compiles every variant of the firmware
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          built=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?branch=main&head_sha=$sha&status=success" \
+            --jq .total_count)
+          if [ "$built" = "0" ]; then
+            echo "No green Build of $sha on main. Run the Build workflow on main first."; exit 1; fi
       - name: Release notes
         env:
           VERSION: ${{ inputs.version }}

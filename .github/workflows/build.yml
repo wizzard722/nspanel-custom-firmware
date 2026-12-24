@@ -20,6 +20,14 @@ jobs:
           python-version: "3.12"
       - name: Install ESPHome
         run: pip install esphome==2026.12.2
+      # ESPHome uses ccache by itself when it is installed. A branch starts with the cache of main.
+      - name: Install ccache
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ccache
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/esphome/idf/ccache
+          key: ccache-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-
       - name: Check generated IDs are up to date
         run: |
           python3 tools/gen_pages.py
@@ -37,11 +45,14 @@ jobs:
           printf 'wifi_ssid: "ci"\nwifi_password: "cipassword"\nnspanel_woonkamer_api_key: "%s"\n' \
             "$(head -c32 /dev/urandom | base64)" > build/secrets.yaml
           esphome compile build/full.yaml
+      # A branch compiles only the first variant (ADR 0017); run by hand, it compiles them all
       - name: Compile (no add-ons)
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         run: |
           grep -v -e "encryption:" -e "bluetooth_proxy:" -e "api_encryption_key:" build/full.yaml > build/plain.yaml
           esphome compile build/plain.yaml
       - name: Compile (no Wi-Fi settings, setup on the panel)
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         run: |
           sed -e 's|github://wizzard722/nspanel-custom-firmware/esphome/\([a-z_]*\.yaml\)@main|!include \1|' \
             examples/nspanel-setup-on-panel.yaml > build/nowifi.yaml
@@ -107,5 +118,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add hmi/nspanel_custom.tft hmi/nspanel_custom.tft.version hmi/src/nspanel_custom/fonts hmi/src/nspanel_custom/app.toml
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m "build: TFT from hmi/src [skip ci]"
+          # No "[skip ci]": main is fast-forwarded to this commit and must be built. This push itself starts no build,
+          # because GitHub starts none for a push with the workflow's own token.
+          git commit -m "build: TFT from hmi/src"
           git push
