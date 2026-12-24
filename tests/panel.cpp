@@ -111,9 +111,11 @@ static void test_backgrounds() {
   }
   // Everything that can change on home
   picture("wall_home");
+  s.bluetooth = true;
   s.chips[0].icon = s.chips[1].icon = ICON_WIFI;
   s.bar[0] = s.bar[1] = 1;
   open(PAGE_HOME);
+  s.bluetooth = false;
   s.chips[1].icon.clear();
   s.bar[0] = 0;
   s.values[1].value.clear();
@@ -474,6 +476,17 @@ int main() {
   assert(ring_entries(ring) == 7 && ring[1].index == 0 && ring[2].part == 1);
   picture("home_full");
   open(PAGE_HOME);
+  // The icon of the Bluetooth proxy comes and goes, also beside all chips
+  picture("home_bluetooth");
+  s.bluetooth = true;
+  draw_chips(d);
+  picture("home_bluetooth_fresh");
+  open(PAGE_HOME);
+  picture("home_bluetooth_gone");
+  s.bluetooth = false;
+  draw_chips(d);
+  picture("home_bluetooth_gone_fresh");
+  open(PAGE_HOME);
   // The button for the QR code page: only with a code, also beside every tile
   picture("home_qr");
   s.qr_button = true;
@@ -503,9 +516,11 @@ int main() {
   s.values[2].value = "";
   for (int n = 1; n < CHIPS; n++) s.chips[n].icon = "";
   s.bar[0] = 0;
+  s.bluetooth = true;
   draw_page();
   picture("home_less_fresh");
   open(PAGE_HOME);
+  s.bluetooth = false;
   picture("buttons_rest");
   s.grid_shown = 0;
   s.grid_part = 1;

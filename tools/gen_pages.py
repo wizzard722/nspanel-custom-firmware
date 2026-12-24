@@ -50,6 +50,7 @@ WEATHER_DAYS = 5
 DETAIL_BUTTONS = 6
 QR_MAX = 200  # characters of the QR code (a Discovery screen accepts up to 230)
 CHIPS = 7
+CHIP_PLACES = CHIPS + 1  # one more for the Bluetooth icon
 GRID_SLOTS = 8
 UTILITY_GROUPS = 8  # utilities page: grid, 6 groups, home (as the integration's utilities settings)
 GRAPH_POINTS = 288  # graph page: 24 hours of 5-minute means, one pixel each
@@ -80,6 +81,7 @@ ICON_WIFI = "\ue5a8"  # mdi:wifi
 ICON_WIFI_OFF = "\ue5a9"  # mdi:wifi-off
 ICON_VOLUME = "\ue57d"  # mdi:volume-high
 ICON_QRCODE = "\ue431"  # mdi:qrcode
+ICON_BLUETOOTH = "\ue0ae"  # mdi:bluetooth
 ICON_SKIP_PREV = "\ue4ad"  # mdi:skip-previous
 ICON_SKIP_NEXT = "\ue4ac"  # mdi:skip-next
 
@@ -363,7 +365,7 @@ def drawn(comp: dict[str, object]) -> dict[str, object]:
 
 def top_bar(page: Page) -> None:
     """Title, page dots (drawn by the firmware) and Wi-Fi, as in the mockups; a cross to home on the other pages."""
-    page.add(**text("t_top", 12, 6, 160, 20, "Inter16", MUTED, maxl=60))
+    page.add(**text("t_top", 12, 6, 148 if page.name == "home" else 160, 20, "Inter16", MUTED, maxl=60))
     page.add(**text("i_wifi", 420 if page.name == "home" else 384, 6, 24, 20, "Icons16", MUTED, 1, "", 4))
     if page.name != "home":
         page.add(**text("i_close", 412, 0, 32, 32, "Icons32", FG, 1, ICON_CLOSE, 4))
@@ -475,7 +477,7 @@ def build() -> tuple[list[Page], list[str]]:
     home = Page("home")
     home.wallpaper()
     top_bar(home)
-    for n in range(1, CHIPS + 1):  # from the right; the firmware fills them without gaps
+    for n in range(1, CHIP_PLACES + 1):  # from the right; the firmware fills them without gaps
         home.add(**drawn(text(f"c{n}", 384 - (n - 1) * 32, 0, 32, 32, "Icons32", MUTED, 1, "", 4)))
     home.add(**text("t_time", 18, 28, 290, 110, "Inter110", txt="00:00", maxl=8))
     home.add(**text("t_date", 14, 132, 230, 24, "Inter19", MUTED, maxl=40))
@@ -862,7 +864,7 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const char *const ICON_PLAY = {cpp_string(ICON_PLAY)};",
         f"static const char *const ICON_PAUSE = {cpp_string(ICON_PAUSE)};",
         *[f"static const char *const {name} = {cpp_string(globals()[name])};"
-          for name in ("ICON_CLOSE", "ICON_MINUS", "ICON_PLUS", "ICON_WIFI", "ICON_WIFI_OFF", "ICON_MUSIC", "ICON_VOLUME", "ICON_QRCODE", "ICON_SKIP_PREV",
+          for name in ("ICON_CLOSE", "ICON_MINUS", "ICON_PLUS", "ICON_WIFI", "ICON_WIFI_OFF", "ICON_MUSIC", "ICON_VOLUME", "ICON_QRCODE", "ICON_BLUETOOTH", "ICON_SKIP_PREV",
                        "ICON_SKIP_NEXT")],
         f"static const uint8_t UTILITY_GROUPS = {UTILITY_GROUPS};",
         f"static const uint16_t GRAPH_POINTS = {GRAPH_POINTS};",
@@ -879,7 +881,7 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const uint8_t HOME_SLOTS = {HOME_SLOTS};",
         f"static const uint8_t GRID_SLOTS = {GRID_SLOTS};",
         f"static const uint8_t HOME_VALUES = {HOME_VALUES};",
-        f"static const uint8_t CHIPS = {CHIPS};",
+        f"static const uint8_t CHIPS = {CHIPS}, CHIP_PLACES = {CHIP_PLACES};",
         "",
         "// Component IDs that report touches.",
         "// The top bar: the same on every page that has it.",

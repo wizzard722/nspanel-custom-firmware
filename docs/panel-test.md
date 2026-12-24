@@ -93,7 +93,7 @@ saw) so it can be fixed.
 | 5.3 | Start a timer of 25 minutes and switch off Wi-Fi for 20 minutes. | The panel does not restart, the timer runs on; it reconnects by itself. |
 | 5.4 | Power off and on. | Boot screen, then home within about 30 s; relays as before (restore). |
 | 5.5 | Remove `wifi_ssid` from the YAML (example `nspanel-setup-on-panel.yaml`), install. | The panel shows "Wi-Fi setup" with the hotspot name; after choosing a network it connects and keeps it. |
-| 5.6 | Bluetooth proxy add-on on (optional). | BLE devices appear in HA; TFT upload still works. |
+| 5.6 | Bluetooth proxy add-on on (optional). | BLE devices appear in HA; TFT upload still works. Home shows a Bluetooth icon beside Wi-Fi; it goes away when Home Assistant stops. |
 
 ## Report
 

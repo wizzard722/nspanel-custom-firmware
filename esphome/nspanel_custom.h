@@ -31,6 +31,10 @@
 #include "esphome/core/preferences.h"
 #include "esphome/core/time.h"
 #include "esphome/components/time/posix_tz.h"
+#ifdef USE_BLUETOOTH_PROXY
+#include "esphome/components/bluetooth_proxy/bluetooth_proxy.h"
+#include "esphome/components/esp32_ble_tracker/esp32_ble_tracker.h"
+#endif
 #include "nspanel_custom_ids.h"
 
 // Shows in the log of ESPHome while it compiles, so you see which version you are about to install
@@ -479,6 +483,7 @@ struct State {
   std::string temp_out, temp_in, status, weather_icon, room;
   HomeValue values[HOME_VALUES];
   Chip chips[CHIPS];
+  bool bluetooth{false};  // the Bluetooth proxy works: its icon stands before the chips
   // Bars of the hardware buttons: -1 hidden, 0 off, 1 on. They follow the relays until the integration sets them.
   int8_t bar[2]{0, 0};
   bool bar_from_ha[2]{false, false};
@@ -1389,7 +1394,7 @@ inline void sleep_tick(Nextion *d) {
 
 inline uint8_t chips_used() {
   const auto &chips = state().chips;
-  return std::count_if(std::begin(chips), std::end(chips), [](const Chip &c) { return !c.icon.empty(); });
+  return state().bluetooth + std::count_if(std::begin(chips), std::end(chips), [](const Chip &c) { return !c.icon.empty(); });
 }
 
 inline bool has_top_bar(uint8_t page) {
@@ -1526,13 +1531,18 @@ inline void draw_chips(Nextion *d) {
   if (state().display_page != PAGE_HOME) return;
   char name[16];
   int n = 1;
+  if (state().bluetooth) {
+    font_color(d, "c1", theme_color(THEME_MUTED));  // as the Wi-Fi beside it
+    text(d, "c1", ICON_BLUETOOTH);
+    n = 2;
+  }
   for (const auto &c : state().chips) {
     if (c.icon.empty()) continue;
     snprintf(name, sizeof(name), "c%d", n++);
     font_color(d, name, value_color(c.color));
     text(d, name, c.icon);
   }
-  for (; n <= CHIPS; n++) {
+  for (; n <= CHIP_PLACES; n++) {
     snprintf(name, sizeof(name), "c%d", n);
     auto &old = sent().text[name];
     if (old.empty()) continue;
@@ -1542,6 +1552,28 @@ inline void draw_chips(Nextion *d) {
   }
   if (changed_value("chips", chips_used())) sent().value.erase("dots.box");  // they may have stood over the dots
   draw_dots(d);
+}
+
+// Every 250 ms: shows the icon while Home Assistant uses the Bluetooth proxy and it scans. Scanning pauses between two
+// rounds and while the proxy connects to a device, so the icon stays for 30 s after the last scan.
+inline void bluetooth_tick(Nextion *d) {
+#ifdef USE_BLUETOOTH_PROXY
+  static uint32_t scan_ms = 0;
+  static bool scanned = false;
+  const auto *tracker = esphome::esp32_ble_tracker::global_esp32_ble_tracker;
+  auto *proxy = esphome::bluetooth_proxy::global_bluetooth_proxy;
+  if (tracker == nullptr || proxy == nullptr) return;
+  if (tracker->get_scanner_state() == esphome::esp32_ble_tracker::ScannerState::RUNNING) {
+    scan_ms = esphome::millis();
+    scanned = true;
+  } else if (esphome::millis() - scan_ms >= 30000) {
+    scanned = false;
+  }
+  const bool active = scanned && proxy->get_api_connection() != nullptr;
+  if (active == state().bluetooth) return;
+  state().bluetooth = active;
+  draw_chips(d);
+#endif
 }
 
 // The hardware buttons that are on: a line at the bottom, above the button.

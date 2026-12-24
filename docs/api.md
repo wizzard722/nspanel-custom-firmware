@@ -11,7 +11,7 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 
 | Page | What it holds |
 | --- | --- |
-| `home` (0) | Room name, page dots, **7 chips** (status icons) and Wi-Fi in the top bar; clock, date, weather icon, outdoor temperature and a status line; tiles with the indoor temperature and **4 values** (name and text); a button for the QR code page on the sixth place; a line at the bottom for each hardware button that is on |
+| `home` (0) | Room name, page dots, **7 chips** (status icons), a Bluetooth icon while the Bluetooth proxy works, and Wi-Fi in the top bar; clock, date, weather icon, outdoor temperature and a status line; tiles with the indoor temperature and **4 values** (name and text); a button for the QR code page on the sixth place; a line at the bottom for each hardware button that is on |
 | `grid` (1) | A title and **6 tiles** (icon, name, second line). Shown for grid page 1 to 4, and for the 7 slots of page 0 right after home. Slots 7 and 8 come on a second part of the page |
 | `notify` (2) | A notification with a title, text and OK |
 | `entities` (4) | Entity pages 1-4: a title and **8 entities** (icon, name, value) in 2 columns. The page ring runs through home, its buttons, the grid pages, the entity pages, weather, utilities, timer, stopwatch, alarm clocks, media, alarm and QR code, as far as they are in use |

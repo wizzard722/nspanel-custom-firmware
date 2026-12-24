@@ -63,6 +63,7 @@ static const char *const ICON_WIFI_OFF = "\ue5a9";
 static const char *const ICON_MUSIC = "\ue759";
 static const char *const ICON_VOLUME = "\ue57d";
 static const char *const ICON_QRCODE = "\ue431";
+static const char *const ICON_BLUETOOTH = "\ue0ae";
 static const char *const ICON_SKIP_PREV = "\ue4ad";
 static const char *const ICON_SKIP_NEXT = "\ue4ac";
 static const uint8_t UTILITY_GROUPS = 8;
@@ -80,20 +81,20 @@ static const uint8_t BOOT_CARDS = 9;
 static const uint8_t HOME_SLOTS = 7;
 static const uint8_t GRID_SLOTS = 8;
 static const uint8_t HOME_VALUES = 4;
-static const uint8_t CHIPS = 7;
+static const uint8_t CHIPS = 7, CHIP_PLACES = 8;
 
 // Component IDs that report touches.
 // The top bar: the same on every page that has it.
 static const uint8_t TOP_HOME = 247, TOP_PREV = 248, TOP_NEXT = 249, TOP_CLOSE = 245;
 static const uint8_t NOTIFY_OK = 4;
 static const uint8_t NOTIFY_ACTION = 3;
-static const uint8_t HOME_WEATHER = 35;
-static const uint8_t HOME_QR = 41;
+static const uint8_t HOME_WEATHER = 36;
+static const uint8_t HOME_QR = 42;
 static const uint8_t CLOCK_TOUCH = 1;
 static const uint8_t DETAILS_BACK = 18;
 static const uint8_t GRAPH_WAVE = 3;
 static const uint8_t GRAPH_BACK = 14;
-static const uint8_t HOME_CLOCK = 34;
+static const uint8_t HOME_CLOCK = 35;
 static const uint8_t TIMER_START = 28;
 static const uint8_t TIMER_RESET = 29;
 static const uint8_t STOPWATCH_START = 10;
@@ -175,11 +176,11 @@ inline uint8_t entity_row_for(uint8_t component_id) {
 }
 
 inline uint8_t home_tile_for(uint8_t component_id) {
-  if (component_id == 36) return 1;
-  if (component_id == 37) return 2;
-  if (component_id == 38) return 3;
-  if (component_id == 39) return 4;
-  if (component_id == 40) return 5;
+  if (component_id == 37) return 1;
+  if (component_id == 38) return 2;
+  if (component_id == 39) return 3;
+  if (component_id == 40) return 4;
+  if (component_id == 41) return 5;
   return 0;
 }
 
@@ -219,6 +220,7 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {0, "c5", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
     {0, "c6", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
     {0, "c7", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
+    {0, "c8", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
     {0, "t_time", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00:00"},
     {0, "t_date", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {0, "i_weather", THEME_BG, THEME_NONE, 0, 2146, 62756, 2146, 62756, ""},
@@ -681,7 +683,7 @@ struct WallText {
   uint8_t font, xcen;
 };
 static const WallText WALL_TEXTS[] = {
-    {0, "t_top", 12, 6, 160, 20, 0, 0},
+    {0, "t_top", 12, 6, 148, 20, 0, 0},
     {0, "i_wifi", 420, 6, 24, 20, 8, 1},
     {0, "c1", 384, 0, 32, 32, 9, 1},
     {0, "c2", 352, 0, 32, 32, 9, 1},
@@ -690,6 +692,7 @@ static const WallText WALL_TEXTS[] = {
     {0, "c5", 256, 0, 32, 32, 9, 1},
     {0, "c6", 224, 0, 32, 32, 9, 1},
     {0, "c7", 192, 0, 32, 32, 9, 1},
+    {0, "c8", 160, 0, 32, 32, 9, 1},
     {0, "t_time", 18, 28, 290, 110, 7, 0},
     {0, "t_date", 14, 132, 230, 24, 1, 0},
     {0, "i_weather", 388, 48, 48, 48, 10, 1},

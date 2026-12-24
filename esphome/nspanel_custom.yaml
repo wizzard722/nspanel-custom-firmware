@@ -38,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.13.6"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.13.7"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -1064,6 +1064,7 @@ interval:
           const bool offline_changed = nspanel_custom::offline_tick(id(ha_time).now());
           if (nspanel_custom::awake_tick(id(disp1)) || offline_changed) id(redraw).execute();
           nspanel_custom::sleep_tick(id(disp1));
+          nspanel_custom::bluetooth_tick(id(disp1));
           nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
           // The sensors of what is on the screen
           const auto publish = [](text_sensor::TextSensor *sensor, const std::string &value) {

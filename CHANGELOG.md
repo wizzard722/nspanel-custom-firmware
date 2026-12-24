@@ -3,6 +3,13 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.7
+
+Not released yet. Not tested on a real panel. Holds 0.13.6 below, and:
+
+- A Bluetooth icon beside the Wi-Fi icon on home while the Bluetooth proxy works: it is in the firmware, Home Assistant
+  uses it and it scans. The status icons move one place to the left (ADR 0013).
+
 ## 0.13.6
 
 Not released yet. Not tested on a real panel. Holds 0.13.5 below, and:
