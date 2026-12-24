@@ -82,6 +82,11 @@ ICON_WIFI_OFF = "\ue5a9"  # mdi:wifi-off
 ICON_VOLUME = "\ue57d"  # mdi:volume-high
 ICON_QRCODE = "\ue431"  # mdi:qrcode
 ICON_BLUETOOTH = "\ue0ae"  # mdi:bluetooth
+ICON_UP = "\ue05c"  # mdi:arrow-up (a screen; the next three also of the cover page)
+ICON_DOWN = "\ue044"  # mdi:arrow-down
+ICON_APART = "\ue84d"  # mdi:arrow-expand-horizontal (curtains)
+ICON_TOGETHER = "\ue84b"  # mdi:arrow-collapse-horizontal
+ICON_STOP = "\ue4da"  # mdi:stop
 ICON_SKIP_PREV = "\ue4ad"  # mdi:skip-previous
 ICON_SKIP_NEXT = "\ue4ac"  # mdi:skip-next
 
@@ -152,6 +157,7 @@ class Page:
     def __init__(self, name: str) -> None:
         self.name = name
         self.components: list[dict[str, object]] = []
+        self.sliding: list[str] = []  # the zone_code of a hotspot
         self.events: list[str] = []  # touch code of the hotspots, for the page's .nx file
 
     def add(self, **attrs: object) -> int:
@@ -204,7 +210,7 @@ class Page:
 
 
     def hotspot(self, name: str, x: int, y: int, w: int, h: int, zones: tuple[int, int, int] | None = None,
-                touch_id: int = 0, swipe: bool = True, wheel: int | str = 0) -> int:
+                touch_id: int = 0, swipe: bool = True, wheel: int | str = 0, zone_code: list[str] | None = None) -> int:
         """An invisible touch area over what is drawn; a swipe that starts on it changes the page (ADR 0041).
 
         The display's code tells a swipe from a tap and sends the same touch message ESPHome knows (0x65), with
@@ -212,7 +218,8 @@ class Page:
         ID of the zone that is touched, for the mode buttons, the volume bar and the slider of the details page. `touch_id` is reported instead of the
         component's own ID. Without `swipe` the finger may slide over it: those bars. With `wheel` it
         turns when the finger moves up or down: each WHEEL_PX reports that ID (up) or the next one (down). A
-        name is a variable of the display with that ID, or 0.
+        name is a variable of the display with that ID, or 0. `zone_code` puts the zone in sys2 from the finger at tx, ty,
+        and every other zone under the moving finger is reported too, as a press: the window of the cover page.
 
         On release this display only knows where the touch began (tch2), so a timer follows the finger (swipe_timer).
         """
@@ -220,7 +227,11 @@ class Page:
         cid = self.add(name=name, type="hotspot", x=x, y=y, w=w, h=h)
         cid = touch_id or cid
         c = self.components[-1]  # the HMI editor may have moved it
-        if zones:
+        if zone_code:
+            down = ["  ty=tch1", *zone_code, f"  printh 65 {page_id:02x}", "  prints sys2,1", "  printh 01 ff ff ff"]
+            send = [f"  printh 65 {page_id:02x}", "  prints sys2,1", "  printh 00 ff ff ff"]
+            self.sliding = zone_code
+        elif zones:
             first, count, width = zones
             clamp = [f"  if(sys2<{first})", "  {", f"    sys2={first}", "  }",
                      f"  if(sys2>{first + count - 1})", "  {", f"    sys2={first + count - 1}", "  }"]
@@ -275,6 +286,10 @@ class Page:
                 "        prints swipe,1", "        printh 00 ff ff ff", "      }",
                 "    }",
             ]
+        if self.sliding:
+            self.events += ["    if(moved==2)", "    {", "      swipe=sys2", *["    " + line for line in self.sliding],
+                            "      if(sys2!=swipe)", "      {", f"        printh 65 {page_id:02x}", "        prints sys2,1",
+                            "        printh 01 ff ff ff", "      }", "    }"]
         self.events.append("  }")
 
     def wallpaper(self) -> None:
@@ -322,10 +337,12 @@ SWIPE_DOWN_PX = 60  # down and up open the thermostat and the settings: not by a
 MODE_ZONE, MODE_ZONES = 200, 12
 SETTING_ZONE, SETTING_CELLS = 180, 8  # two IDs for each setting: less and more
 VOLUME_ZONE, VOLUME_ZONES = 220, 21
+COVER_ZONE, COVER_ZONES = 200, 21  # how far the window is covered, in steps of 5%
+COVER_X, COVER_Y, COVER_W, COVER_H = 22, 48, 200, 240  # the glass of the window on the cover page
 PAGE_IDS = {name: n for n, name in enumerate((
     "home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph",
     "timer", "alarm", "countdown", "thermostat", "diag", "media", "stopwatch",
-    "wakeups", "wakeup", "wakeup_opt", "settings"))}
+    "wakeups", "wakeup", "wakeup_opt", "settings", "cover"))}
 
 BOOT_STEPS = 6
 BOOT_LOG_LINES = 14
@@ -809,8 +826,28 @@ def build() -> tuple[list[Page], list[str]]:
         pset.hotspot(f"m_nm{n}", x, y + 12, 76, 56, touch_id=SETTING_ZONE + 2 * n)
         pset.hotspot(f"m_np{n}", x + 134, y + 12, 76, 56, touch_id=SETTING_ZONE + 2 * n + 1)
 
+    # ---- page 22: a curtain, screen or awning: a window drawn by the firmware, on which the finger moves it ----
+    cov = Page("cover")
+    top_bar(cov)
+    cov.add(**text("t_cpos", 246, 36, 198, 44, "Inter44", FG, 0, "", 8))
+    cov.add(**text("t_cstate", 248, 80, 196, 20, "Inter16", MUTED, 0, "", 40))
+    rows = [(n, 104 + n * 66) for n in range(3)]
+    for n, y in rows:
+        cov.add(**drawn(text(f"i_c{n}", 262, y + 13, 34, 34, "Icons32", FG, 1, "", 4)))
+        cov.add(**drawn(text(f"t_c{n}", 306, y + 19, 130, 24, "Inter20", FG, 0, "", 20)))
+    swipe_areas(cov)
+    for (n, y), name in zip(rows, ("TOP", "MIDDLE", "BOTTOM")):
+        touch.append((f"COVER_{name}", cov.hotspot(f"m_c{n}", 248, y, 196, 60)))
+    last, step = COVER_ZONE + COVER_ZONES - 1, COVER_H // (COVER_ZONES - 1)
+    cov.hotspot("m_cwin", 12, 38, 220, 260, swipe=False, zone_code=[
+        "  if(cside==0)", "  {", f"    sys2=ty-{COVER_Y - step // 2}", f"    sys2=sys2/{step}", "  }else", "  {",
+        f"    sys2=tx-{COVER_X + COVER_W // 2}", "    if(sys2<0)", "    {", "      sys2=0-sys2", "    }",
+        f"    sys2={COVER_W // 2 + 2}-sys2", f"    sys2=sys2/{COVER_W // 2 // (COVER_ZONES - 1)}", "  }",
+        f"  sys2=sys2+{COVER_ZONE}", f"  if(sys2<{COVER_ZONE})", "  {", f"    sys2={COVER_ZONE}", "  }",
+        f"  if(sys2>{last})", "  {", f"    sys2={last}", "  }"])
+
     pages = [home, grid, notify, boot, ents, weather, clock, det, qr, util, graph, tmr, alarm, cd, th, diag, media, stopw, wake,
-             wedit, wopt, pset]
+             wedit, wopt, pset, cov]
     for page in pages:
         if page.name != "home" and any(c["name"] == "m_home" for c in page.components):
             # Larger than the cross, up to the frame and over the top of what is below it: a corner is hard to hit
@@ -847,6 +884,7 @@ def build() -> tuple[list[Page], list[str]]:
         "static const uint8_t PAGE_WAKEUP = 19;",
         "static const uint8_t PAGE_WAKEUP_OPT = 20;",
         "static const uint8_t PAGE_SETTINGS = 21;",
+        "static const uint8_t PAGE_COVER = 22;",
         "",
         "// Shapes the firmware draws under the components (x, y).",
         "struct Point { uint16_t x, y; };",
@@ -870,6 +908,8 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const uint8_t SETTING_ZONE = {SETTING_ZONE}, SETTING_CELLS = {SETTING_CELLS};",
         f"static const uint8_t MODE_ZONE = {MODE_ZONE}, MODE_ZONES = {MODE_ZONES};",
         f"static const uint8_t VOLUME_ZONE = {VOLUME_ZONE}, VOLUME_ZONES = {VOLUME_ZONES};",
+        f"static const uint8_t COVER_ZONE = {COVER_ZONE}, COVER_ZONES = {COVER_ZONES};",
+        f"static const int COVER_X = {COVER_X}, COVER_Y = {COVER_Y}, COVER_W = {COVER_W}, COVER_H = {COVER_H};",
         "",
         f"static const uint8_t ALARM_MODES = {ALARM_MODES};",
         f"static const uint8_t DIAG_ROWS = {DIAG_ROWS};",
@@ -878,7 +918,8 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const char *const ICON_PLAY = {cpp_string(ICON_PLAY)};",
         f"static const char *const ICON_PAUSE = {cpp_string(ICON_PAUSE)};",
         *[f"static const char *const {name} = {cpp_string(globals()[name])};"
-          for name in ("ICON_CLOSE", "ICON_MINUS", "ICON_PLUS", "ICON_WIFI", "ICON_WIFI_OFF", "ICON_MUSIC", "ICON_VOLUME", "ICON_QRCODE", "ICON_BLUETOOTH", "ICON_SKIP_PREV",
+          for name in ("ICON_CLOSE", "ICON_MINUS", "ICON_PLUS", "ICON_WIFI", "ICON_WIFI_OFF", "ICON_MUSIC", "ICON_VOLUME", "ICON_QRCODE", "ICON_BLUETOOTH", "ICON_UP", "ICON_DOWN", "ICON_APART",
+                       "ICON_TOGETHER", "ICON_STOP", "ICON_SKIP_PREV",
                        "ICON_SKIP_NEXT")],
         f"static const uint8_t UTILITY_GROUPS = {UTILITY_GROUPS};",
         f"static const uint16_t GRAPH_POINTS = {GRAPH_POINTS};",

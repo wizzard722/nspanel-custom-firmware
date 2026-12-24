@@ -67,6 +67,7 @@ static const uint8_t PAGE_EVENT_MEDIA = 39;
 static const uint8_t PAGE_EVENT_STOPWATCH = 41;  // 40 is a tap on a value of home
 static const uint8_t PAGE_EVENT_WAKEUPS = 42;  // + 1: one alarm clock, + 2: its light, music or curtains
 static const uint8_t PAGE_EVENT_SETTINGS = 45;
+static const uint8_t PAGE_EVENT_COVER = 46;
 static const uint8_t TAP_PAGE_VALUES = 40;  // `tap` event page for a tap on a home value (slot 1-4)
 
 // Does Home Assistant receive our events? It subscribes to them, together with the states, a moment after it connects.
@@ -224,6 +225,30 @@ template<typename Number> void set_from_ha(Number *number, HaSetting setting, fl
   call.perform();
 }
 
+// ---- curtains, screens and awnings (firmware ADR 0052) ----
+enum CoverStyle : uint8_t { COVER_SCREEN, COVER_CURTAIN, COVER_AWNING };  // from the top, from the sides, and one that is out when open
+
+inline CoverStyle cover_style(const std::string &name) {
+  return name == "curtain" ? COVER_CURTAIN : name == "awning" ? COVER_AWNING : COVER_SCREEN;
+}
+
+// How much is covered at a position, and the position at which that much is: 0-100.
+constexpr int covered(int position, CoverStyle style) { return style == COVER_AWNING ? position : 100 - position; }
+
+struct Cover {
+  static constexpr uint32_t KEEP_MS = 2500;  // the position chosen is shown this long after the finger has left
+  std::string key, title, state;
+  int position{-1};    // 0-100, 100 = open; -1 = not known
+  int chosen{-1};      // by the finger on the window; -1 = none
+  CoverStyle style{COVER_SCREEN};
+  uint8_t active{0};   // the button that is lit while it moves: 1 open, 3 close; 0 = none
+  uint8_t buttons{7};  // what it can do: 1 open + 2 stop + 4 close
+  bool slide{false};   // it can be moved to a position
+  bool held{false}, stale{false};  // the finger is on the window; the position is not on the display yet
+  uint32_t ms{0};      // of the last movement of the finger
+  int shown() const { return chosen >= 0 ? chosen : position; }
+};
+
 struct Slot {
   std::string icon;
   std::string label;
@@ -234,12 +259,18 @@ struct Slot {
   uint16_t color_on{0xFD20};   // amber
   uint16_t color_off{0xFFFF};  // white
   int8_t dim{-1};         // brightness of the light, 0 = off; -1: a finger moving up or down does not dim this
+  int8_t cover{-1};       // position of a curtain or screen, 100 = open; -1: not one, or not known
+  CoverStyle style{COVER_SCREEN};
+  bool slide{false};      // a finger moving up or down moves that curtain or screen
   bool empty() const { return icon.empty() && label.empty(); }
+  bool slides() const { return cover >= 0 ? slide : dim >= 0; }
+  int level() const { return cover >= 0 ? cover : dim; }
 };
 
-// The light a finger dims by moving up or down on its tile (firmware ADR 0050).
+// The light a finger dims by moving up or down on its tile (firmware ADR 0050), or the curtain or screen it moves (0052).
 struct Dimming {
   static constexpr uint32_t KEEP_MS = 2500;  // shown this long after the last step, until Home Assistant has reported it
+  static constexpr uint32_t REST_MS = 600;   // a curtain or screen moves once the finger has rested this long
   const Slot *slot{nullptr};                 // none
   uint8_t page{0}, n{0};
   int value{0}, sent{0};
@@ -530,6 +561,7 @@ struct State {
   uint8_t climate_shown{SOURCE_RING};
   Media media[SOURCES];
   uint8_t media_shown{SOURCE_RING};
+  Cover cover;  // of the cover page, always opened from a tile
   bool pulled{false};  // pulled_page was opened with a finger moving down or up, over pulled_from
   uint8_t pulled_page{PAGE_HOME}, pulled_from{PAGE_HOME};
   uint8_t opened_from{PAGE_HOME};  // page to go back to from an opened climate or media page
@@ -1116,6 +1148,9 @@ static const int TILE_R = 9;                   // corners of a tile
 static const uint16_t BAR_ON_DARK = 0x7B27;    // 127, 102, 60
 static const uint16_t BAR_ON_LIGHT = 0xFE8C;   // 251, 209, 101
 
+// A curtain or screen that is down, on a tile and on the cover page: hangs from the top edge.
+inline uint16_t fabric_color() { return mix(theme_color(THEME_TILE), theme_color(THEME_TEXT), 25); }
+
 inline uint16_t dim_bar_color() { return luma(theme_color(THEME_TILE)) > 313 ? BAR_ON_LIGHT : BAR_ON_DARK; }
 
 // Pixels of a tile's height, from its bottom edge; 1% still shows.
@@ -1139,7 +1174,7 @@ inline void fill_tile_rows(Nextion *d, const Point &at, int from, int to, uint16
   }
 }
 
-// A text on a tile, of which the rows from `top` on have the colour `bar`. Drawn, never given to its component: that has
+// A text on a tile, of which the rows from `top` on have the colour `bar` and those above it `bg`. Drawn, never given to its component: that has
 // one background, and the display would paint it later, over the bar.
 inline void tile_text(Nextion *d, const char *name, const std::string &value, uint16_t color, uint16_t bg, uint16_t bar,
                       int top) {
@@ -1179,26 +1214,31 @@ inline void draw_tile(Nextion *d, int n, const Slot &slot) {
   // Without Home Assistant only a tile of a relay of the panel works; it then shows that relay
   const bool offline = state().offline;
   const auto &dimming = state().dimming;
-  const bool dims = dimming.slot == &slot && dimming.value > 0 && !offline;
-  const int8_t now = dims ? 1 : !offline ? slot.state : slot.relay > 0 ? state().relay[slot.relay - 1] : -1;
+  const bool cover = slot.cover >= 0;
+  const bool dims = dimming.slot == &slot && (dimming.value > 0 || cover) && !offline;
+  const int8_t now = dims ? dimming.value > 0 : !offline ? slot.state : slot.relay > 0 ? state().relay[slot.relay - 1] : -1;
   const bool on = now > 0;
   const uint16_t bg = theme_color(on ? THEME_TILE_PRESSED : THEME_TILE);
   const uint16_t border = theme_color(on ? THEME_ACCENT : THEME_NAV);
   if (changed_value(std::string(name) + ".centered", slot.centered)) sent().value.erase(std::string(name) + ".box");
-  const uint16_t bar = dim_bar_color();
+  const uint16_t bar = cover ? fabric_color() : dim_bar_color();
   uint32_t &shown = sent().value[std::string(name) + ".bar"];  // colour and height
   if (shown >> 16 != bar) sent().value.erase(std::string(name) + ".box");
   const bool redrawn = draw_box(d, name, at.x, at.y, TILE_W, TILE_H, TILE_R, bg, border);
   // The bar: only the rows that change
-  const int height = on && !offline ? dim_bar_height(dims ? dimming.value : slot.dim) : 0;
-  const int bottom = at.y + TILE_H, top = bottom - height;
-  const int old_top = bottom - (redrawn ? 0 : (int) (shown & 0xFFFF));
-  if (top > old_top) fill_tile_rows(d, at, old_top, top, bg);
-  else fill_tile_rows(d, at, top, old_top, bar);
+  const int level = dims ? dimming.value : slot.level();
+  const int height = offline || now < 0 ? 0 : cover ? dim_bar_height(covered(level, slot.style)) : on ? dim_bar_height(level) : 0;
+  // A curtain or screen hangs from the top, a light fills from the bottom: `top` is where the colours meet
+  const uint16_t above = cover ? bar : bg, below = cover ? bg : bar;
+  const auto edge = [&](int h) { return cover ? at.y + h : at.y + TILE_H - h; };
+  const int top = edge(height), old_top = edge(redrawn ? 0 : (int) (shown & 0xFFFF));
+  if (top > old_top) fill_tile_rows(d, at, old_top, top, above);
+  else fill_tile_rows(d, at, top, old_top, below);
   shown = (uint32_t) bar << 16 | height;
   const uint16_t dimmed = mix(theme_color(THEME_MUTED), bg, 40);  // unavailable
   const uint16_t label = now < 0 ? dimmed : theme_color(THEME_TEXT);
   const uint16_t info = offline && now < 0 ? dimmed
+                        : cover && height > 0 ? mix(theme_color(THEME_TEXT), theme_color(THEME_MUTED), 35)
                         : on ? mix(theme_color(THEME_ACCENT), theme_color(THEME_TEXT), height > 0 ? 85 : 50)
                              : theme_color(THEME_MUTED);
   const std::string own = dims ? std::to_string(dimming.value) + "%" : offline && slot.relay > 0 && !slot.info.empty() ? is_dutch() ? on ? "Aan" : "Uit" : on ? "On" : "Off"
@@ -1206,17 +1246,18 @@ inline void draw_tile(Nextion *d, int n, const Slot &slot) {
   const auto put = [&](char part, const std::string &value, uint16_t color) {
     snprintf(name, sizeof(name), "g%d%c", n, part);
     if (redrawn) sent().text.erase(name);
-    tile_text(d, name, value, color, bg, bar, top);
+    tile_text(d, name, value, color, above, below, top);
   };
   snprintf(name, sizeof(name), "g%d%c", n, slot.centered ? 'j' : 'i');
   const WallText *place = page_text(PAGE_GRID, name);
-  const bool reached = height > 0 && place != nullptr && top < place->y + place->h;  // the accent is hard to see on the bar
+  // The accent is hard to see on the bar of a light, and the colour of "off" on a curtain
+  const bool reached = height > 0 && place != nullptr && (cover ? !on && top > place->y : top < place->y + place->h);
   put(slot.centered ? 'j' : 'i', slot.icon, now < 0 ? dimmed : reached ? label : on ? slot.color_on : slot.color_off);
   put(slot.centered ? 'm' : 'n', slot.label, label);
   put(slot.centered ? 'k' : 's', own, info);
   // Tells the display what to do with a finger moving up or down on this tile
   snprintf(name, sizeof(name), "dt%d", n);
-  const int zone = slot.dim < 0 ? 0 : DIM_ZONE + 2 * (n - 1);
+  const int zone = !slot.slides() ? 0 : DIM_ZONE + 2 * (n - 1);
   if (changed_value(name, zone)) draw(d, "%s=%d", name, zone);
 }
 
@@ -1498,7 +1539,7 @@ inline bool has_top_bar(uint8_t page) {
   return page == PAGE_HOME || page == PAGE_GRID || page == PAGE_THERMOSTAT || page == PAGE_MEDIA ||
          page == PAGE_ENTITIES || page == PAGE_WEATHER || page == PAGE_UTILITIES || page == PAGE_QRCODE ||
          page == PAGE_TIMER || page == PAGE_STOPWATCH || page == PAGE_ALARM ||
-         page == PAGE_WAKEUPS || page == PAGE_SETTINGS;
+         page == PAGE_WAKEUPS || page == PAGE_SETTINGS || page == PAGE_COVER;
 }
 
 // The page dots in the top bar, one for each page in the ring. Many pages: "3/12". An opened page has none.
@@ -1778,21 +1819,23 @@ inline void draw_slot(Nextion *d, int page, int n) {
   else draw_dots(d);
 }
 
-// The finger moved a step on a tile. From 1%: sliding never turns a light off, and sliding down leaves one that is off.
-inline void dim_step(Nextion *d, int tile, bool more) {
+// The finger moved a step up or down on a tile. A light from 1%: sliding never turns it off, and sliding down leaves one
+// that is off. A curtain or screen follows the finger: down covers more.
+inline void dim_step(Nextion *d, int tile, bool up) {
   static const int STEP = 2;
   auto &s = state();
   auto &m = s.dimming;
   const int n = s.grid_part * TILES + tile;
   const auto *slot = slot_at(s.grid_shown, n);
-  if (slot == nullptr || slot->empty() || slot->dim < 0) return;
+  if (slot == nullptr || slot->empty() || !slot->slides()) return;
   if (m.slot != slot) {
     const auto old = m;
-    m = {slot, s.grid_shown, (uint8_t) n, slot->dim, slot->dim, 0};
+    m = {slot, s.grid_shown, (uint8_t) n, slot->level(), slot->level(), 0};
     if (old.slot != nullptr) draw_slot(d, old.page, old.n);
   }
   m.ms = esphome::millis();
-  if (more) m.value = std::min(100, m.value + STEP);
+  if (slot->cover >= 0) m.value = std::max(0, std::min(100, m.value + (up == (slot->style != COVER_AWNING) ? STEP : -STEP)));
+  else if (up) m.value = std::min(100, m.value + STEP);
   else if (m.value > 0) m.value = std::max(1, m.value - STEP);
   m.stale = true;
 }
@@ -1806,11 +1849,13 @@ inline void dim_draw(Nextion *d) {
   if (m.slot != nullptr) draw_slot(d, m.page, m.n);
 }
 
-// Every 250 ms. True: Home Assistant has to hear the new brightness.
+// Every 250 ms. True: Home Assistant has to hear the new brightness or position. A position only once the finger rests:
+// a motor would start again for every step.
 inline bool dim_tick(Nextion *d) {
   auto &m = state().dimming;
   if (m.slot == nullptr) return false;
   if (m.value != m.sent) {
+    if (m.slot->cover >= 0 && esphome::millis() - m.ms < Dimming::REST_MS) return false;
     m.sent = m.value;
     return true;
   }
@@ -2528,24 +2573,138 @@ inline void draw_media(Nextion *d) {
   else hide_box(d, "volume", 244, 272, 167, 7);
 }
 
-// A climate or media page opened from a tile (not the one in the ring) is shown.
+// ---- cover page: a window with its curtain or screen, and three buttons (firmware ADR 0052) ----
+// Fabric and glass from `from` to `to` pixels: down from the top for a screen, inwards from both sides for a curtain.
+inline void fill_window(Nextion *d, bool sides, int from, int to, uint16_t color) {
+  if (from >= to) return;
+  if (!sides) return draw(d, "fill %d,%d,%d,%d,%u", COVER_X, COVER_Y + from, COVER_W, to - from, color);
+  draw(d, "fill %d,%d,%d,%d,%u", COVER_X + from, COVER_Y, to - from, COVER_H, color);
+  draw(d, "fill %d,%d,%d,%d,%u", COVER_X + COVER_W - to, COVER_Y, to - from, COVER_H, color);
+}
+
+inline void draw_window(Nextion *d, const Cover &c) {
+  static const int HEM = 4, FOLD = 10, BUNCH = 14, BAR = 4;  // BUNCH: an open curtain hangs beside the glass
+  const bool sides = c.style == COVER_CURTAIN;
+  const uint16_t frame = mix(theme_color(THEME_NAV), theme_color(THEME_TEXT), 15);
+  const bool known = c.shown() >= 0;  // else an empty window in grey: neither open nor closed
+  const uint16_t glass = known ? mix(value_color(COLOR_ART), theme_color(THEME_BG), 45) : theme_color(THEME_TILE);
+  const uint16_t fabric = fabric_color(), fold = mix(fabric, theme_color(THEME_TEXT), 15);
+  const uint16_t hem = mix(fabric, theme_color(THEME_TEXT), 50);
+  auto &m = sent().value;
+  if (changed_value("window.glass", (uint32_t) glass << 16 | c.style)) m.erase("window.box");
+  if (draw_box(d, "window", COVER_X - 6, COVER_Y - 6, COVER_W + 12, COVER_H + 12, 6, frame, frame)) m.erase("window.part");
+  const int size = sides ? COVER_W / 2 : COVER_H, least = sides ? BUNCH : HEM;
+  const int part = known ? least + (size - least) * covered(c.shown(), c.style) / 100 : 0;
+  const auto it = m.find("window.part");
+  const int before = it == m.end() ? -1 : (int) it->second;
+  if (!changed_value("window.part", part)) return;
+  // The glass that came free, with the bars of the window in it
+  const int to = before < 0 ? size : before;
+  if (to > part) {
+    fill_window(d, sides, part, to, glass);
+    const int x = sides ? COVER_X + part : COVER_X, w = sides ? COVER_W - 2 * part : COVER_W;
+    const int y = sides ? COVER_Y : COVER_Y + part, end = COVER_Y + (sides ? COVER_H : to);
+    const int middle = COVER_Y + COVER_H / 2 - BAR / 2;
+    if (w > 0) draw(d, "fill %d,%d,%d,%d,%u", COVER_X + COVER_W / 2 - BAR / 2, y, BAR, end - y, frame);
+    const int top = std::max(middle, y), bottom = std::min(middle + BAR, end);
+    if (w > 0 && top < bottom) draw(d, "fill %d,%d,%d,%d,%u", x, top, w, bottom - top, frame);
+  }
+  if (!known) return;
+  // The fabric that came, over the old hem
+  const int from = before < 0 ? 0 : before - HEM;
+  if (part - HEM > from) {
+    fill_window(d, sides, from, part - HEM, fabric);
+    if (sides)
+      for (int x = from / (2 * FOLD) * 2 * FOLD; x < part - HEM; x += 2 * FOLD)
+        fill_window(d, sides, std::max(from, x), std::min(part - HEM, x + FOLD / 2), fold);
+  }
+  fill_window(d, sides, part - HEM, part, hem);
+}
+
+// What the upper (0), middle and lower button do: 1 open, 2 stop, 3 close.
+inline uint8_t cover_button(int n) { return state().cover.style == COVER_AWNING ? 3 - n : n + 1; }
+inline bool cover_can(int n) { return state().cover.buttons >> (cover_button(n) - 1) & 1; }
+
+inline void draw_cover(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_COVER) return;
+  const auto &c = s.cover;
+  const bool nl = is_dutch(), sides = c.style == COVER_CURTAIN, awning = c.style == COVER_AWNING;
+  apply_theme(d, PAGE_COVER);
+  draw_top(d, c.title);
+  // Tells the display how the finger moves it
+  if (changed_value("cside", sides)) draw(d, "cside=%d", sides);
+  draw_window(d, c);
+  font_color(d, "t_cpos", value_color(theme_color(THEME_TEXT)));
+  text(d, "t_cpos", c.shown() < 0 ? "" : std::to_string(c.shown()) + "%");
+  text(d, "t_cstate", c.state);
+  // The upper button always takes the fabric away: it opens a curtain or screen, and closes an awning
+  const char *const labels[] = {awning ? nl ? "Oprollen" : "Retract" : "Open", "Stop",
+                                awning ? nl ? "Uitrollen" : "Extend" : nl ? "Dicht" : "Close"};
+  const char *const icons[] = {sides ? ICON_APART : ICON_UP, ICON_STOP, sides ? ICON_TOGETHER : ICON_DOWN};
+  char name[8];
+  for (int n = 0; n < 3; n++) {
+    static const int X = 248, W = 196, H = 60;
+    const int y = 104 + n * 66;
+    snprintf(name, sizeof(name), "c%d", n);
+    const bool used = cover_can(n), lit = used && c.active == cover_button(n) && !s.offline;
+    const uint16_t bg = !used ? theme_color(THEME_BG) : theme_color(lit ? THEME_TILE_PRESSED : THEME_TILE);
+    bool redrawn = false;
+    if (used) redrawn = draw_box(d, name, X, y, W, H, 9, bg, theme_color(lit ? THEME_ACCENT : THEME_NAV));
+    else hide_box(d, name, X, y, W, H);
+    snprintf(name, sizeof(name), "i_c%d", n);
+    text_on(d, name, used ? icons[n] : "", control_color(theme_color(lit ? THEME_ACCENT : THEME_TEXT), bg), bg, redrawn);
+    snprintf(name, sizeof(name), "t_c%d", n);
+    text_on(d, name, used ? labels[n] : "", control_color(theme_color(THEME_TEXT), bg), bg, redrawn);
+  }
+}
+
+// The finger is on the window, in this zone.
+inline void cover_slide(uint8_t zone) {
+  auto &c = state().cover;
+  if (!c.slide || state().offline) return;
+  c.chosen = covered(zone * 100 / (COVER_ZONES - 1), c.style);
+  c.held = c.stale = true;
+  c.ms = esphome::millis();
+}
+
+// Every 10 ms: as dim_draw, once the display has taken what was drawn before.
+inline void cover_draw(Nextion *d) {
+  auto &c = state().cover;
+  if (!c.stale || !outbox().waiting.empty()) return;
+  c.stale = false;
+  draw_cover(d);
+}
+
+// Every 250 ms: back to what Home Assistant says, some time after the finger has left.
+inline void cover_tick() {
+  auto &s = state();
+  auto &c = s.cover;
+  if (s.display_page != PAGE_COVER) c.held = false;
+  if (c.chosen < 0 || c.held || esphome::millis() - c.ms < Cover::KEEP_MS) return;
+  c.chosen = -1;
+  c.stale = true;
+}
+
+// A climate, media or cover page opened from a tile (not the one in the ring) is shown.
 inline bool opened_shown() {
   const auto &s = state();
   return (s.display_page == PAGE_THERMOSTAT && s.climate_shown == SOURCE_OPENED) ||
-         (s.display_page == PAGE_MEDIA && s.media_shown == SOURCE_OPENED);
+         (s.display_page == PAGE_MEDIA && s.media_shown == SOURCE_OPENED) || s.display_page == PAGE_COVER;
 }
 
 inline void open_source(Nextion *d, uint8_t page) {
   auto &s = state();
   const bool was_open = opened_shown();
   s.pulled = false;
-  (page == PAGE_MEDIA ? s.media_shown : s.climate_shown) = SOURCE_OPENED;
+  if (page != PAGE_COVER) (page == PAGE_MEDIA ? s.media_shown : s.climate_shown) = SOURCE_OPENED;
   if (s.display_page != page) {
     if (!was_open) s.opened_from = s.display_page;
     go_page(d, page);
   } else {
     if (!was_open) s.opened_from = PAGE_HOME;  // opened over the same page of the ring
-    if (page == PAGE_MEDIA) draw_media(d);
+    if (page == PAGE_COVER) draw_cover(d);
+    else if (page == PAGE_MEDIA) draw_media(d);
     else draw_climate(d);
   }
 }
@@ -2707,7 +2866,7 @@ inline void boot_log(Nextion *d, const std::string &msg, char level = 'I') {
 // For the sensor "Current page": the display's page name, "sleep" while the display is off.
 inline std::string page_name(Nextion *d) { return d->is_sleeping() ? "sleep" : PAGE_NAMES[state().display_page]; }
 
-// For the sensor "Detailed entity": what the open details, graph, climate or media page shows; "" on other pages.
+// For the sensor "Detailed entity": what the open details, graph, climate, media or cover page shows; "" on other pages.
 inline std::string detailed_entity(Nextion *d) {
   const auto &s = state();
   if (d->is_sleeping()) return "";
@@ -2715,6 +2874,7 @@ inline std::string detailed_entity(Nextion *d) {
   if (s.display_page == PAGE_GRAPH) return s.graph.key;
   if (s.display_page == PAGE_THERMOSTAT) return s.climate[s.climate_shown].key;
   if (s.display_page == PAGE_MEDIA) return s.media[s.media_shown].key;
+  if (s.display_page == PAGE_COVER) return s.cover.key;
   return "";
 }
 
@@ -2743,6 +2903,9 @@ inline bool needs_ha(uint8_t page, uint8_t component) {
     case PAGE_MEDIA:
       return component == MEDIA_PREV || component == MEDIA_PLAY || component == MEDIA_NEXT ||
              (component >= VOLUME_ZONE && component < VOLUME_ZONE + VOLUME_ZONES);
+    case PAGE_COVER:
+      return (component >= COVER_TOP && component <= COVER_BOTTOM) ||
+             (component >= COVER_ZONE && component < COVER_ZONE + COVER_ZONES);
     case PAGE_ALARM: return component >= ALARM_KEY_1 && component <= ALARM_MODE4;
     case PAGE_NOTIFY: return component == NOTIFY_ACTION;
     case PAGE_WAKEUPS: return component >= WAKEUP_ROW1 && component <= WAKEUP_NEW;
@@ -2775,6 +2938,7 @@ inline int event_page() {
   if (s.display_page >= PAGE_WAKEUPS && s.display_page <= PAGE_WAKEUP_OPT)
     return PAGE_EVENT_WAKEUPS + s.display_page - PAGE_WAKEUPS;
   if (s.display_page == PAGE_SETTINGS) return PAGE_EVENT_SETTINGS;
+  if (s.display_page == PAGE_COVER) return PAGE_EVENT_COVER;
   return 0;
 }
 

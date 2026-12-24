@@ -26,6 +26,7 @@ static const uint8_t PAGE_WAKEUPS = 18;
 static const uint8_t PAGE_WAKEUP = 19;
 static const uint8_t PAGE_WAKEUP_OPT = 20;
 static const uint8_t PAGE_SETTINGS = 21;
+static const uint8_t PAGE_COVER = 22;
 
 // Shapes the firmware draws under the components (x, y).
 struct Point { uint16_t x, y; };
@@ -49,6 +50,8 @@ static const uint8_t SWIPE_DOWN = 252, SWIPE_UP = 253;
 static const uint8_t SETTING_ZONE = 180, SETTING_CELLS = 8;
 static const uint8_t MODE_ZONE = 200, MODE_ZONES = 12;
 static const uint8_t VOLUME_ZONE = 220, VOLUME_ZONES = 21;
+static const uint8_t COVER_ZONE = 200, COVER_ZONES = 21;
+static const int COVER_X = 22, COVER_Y = 48, COVER_W = 200, COVER_H = 240;
 
 static const uint8_t ALARM_MODES = 4;
 static const uint8_t DIAG_ROWS = 14;
@@ -65,6 +68,11 @@ static const char *const ICON_MUSIC = "\ue759";
 static const char *const ICON_VOLUME = "\ue57d";
 static const char *const ICON_QRCODE = "\ue431";
 static const char *const ICON_BLUETOOTH = "\ue0ae";
+static const char *const ICON_UP = "\ue05c";
+static const char *const ICON_DOWN = "\ue044";
+static const char *const ICON_APART = "\ue84d";
+static const char *const ICON_TOGETHER = "\ue84b";
+static const char *const ICON_STOP = "\ue4da";
 static const char *const ICON_SKIP_PREV = "\ue4ad";
 static const char *const ICON_SKIP_NEXT = "\ue4ac";
 static const uint8_t UTILITY_GROUPS = 8;
@@ -152,6 +160,9 @@ static const uint8_t DIAG_HOME = 30;
 static const uint8_t MEDIA_PREV = 19;
 static const uint8_t MEDIA_PLAY = 20;
 static const uint8_t MEDIA_NEXT = 21;
+static const uint8_t COVER_TOP = 16;
+static const uint8_t COVER_MIDDLE = 17;
+static const uint8_t COVER_BOTTOM = 18;
 
 // Tile (1-based) of the grid page for a touched component ID, 0 if it is none.
 inline uint8_t tile_for(uint8_t component_id) {
@@ -672,9 +683,20 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {21, "t_nm7", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
     {21, "t_nv7", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
     {21, "t_np7", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {22, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {22, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {22, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {22, "t_cpos", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {22, "t_cstate", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {22, "i_c0", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {22, "t_c0", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {22, "i_c1", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {22, "t_c1", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {22, "i_c2", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {22, "t_c2", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
 };
 
-static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph", "timer", "alarm", "countdown", "thermostat", "diag", "media", "stopwatch", "wakeups", "wakeup", "wakeup_opt", "settings"};
+static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph", "timer", "alarm", "countdown", "thermostat", "diag", "media", "stopwatch", "wakeups", "wakeup", "wakeup_opt", "settings", "cover"};
 
 // Background pictures, in the order of their picture IDs; also the names of their themes.
 static const char *const BACKGROUNDS[] = {"canal-houses", "polder", "horizon", "dunes", "contours"};

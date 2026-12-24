@@ -15,6 +15,7 @@ static esphome::ESPTime now{21, 48, 2, 12, {0, 48, 21, 7, 11, 126, 1, 340, 0}}; 
 static void test_sleep();
 static void test_offline();
 static void test_detail_slider();
+static void test_covers();
 
 static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
   switch (state().display_page) {
@@ -22,6 +23,7 @@ static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
     case PAGE_GRID: return draw_grid(d);
     case PAGE_THERMOSTAT: return draw_climate(d);
     case PAGE_MEDIA: return draw_media(d);
+    case PAGE_COVER: return draw_cover(d);
     case PAGE_ENTITIES: return draw_entities(d);
     case PAGE_WEATHER: return draw_weather(d);
     case PAGE_UTILITIES: return draw_utilities(d);
@@ -48,6 +50,7 @@ static void open(uint8_t page) {
 static void picture(const char *name) {
   while (!outbox().waiting.empty()) pump(d);
   dim_draw(d);
+  cover_draw(d);
   while (!outbox().waiting.empty()) pump(d);  // the last picture; this display is always done at once
   printf("# %s\n", name);
 }
@@ -621,6 +624,8 @@ int main() {
   s.grid_part = 1;
   open(PAGE_GRID);
 
+  test_covers();
+
   // The other pages with the top bar; each is in the ring once it has something to show
   const uint8_t before = ring_entries(ring);
   s.ent_count = 1;
@@ -795,6 +800,146 @@ int main() {
   while (!outbox().waiting.empty()) pump(d);
 }
 
+// Curtains, screens and awnings (ADR 0052): in the tiles, by sliding on a tile, and on their own page.
+static void test_covers() {
+  auto &s = state();
+  const State before = s;
+  s.grid_shown = 1;
+  s.grid_part = 0;
+  s.grid_title[0] = "Curtains and screens";
+  const auto cover = [&](int i, const char *icon, const char *name, const char *info, int position, CoverStyle style) {
+    auto &x = s.grid[0][i] = slot(icon, name, info, position != 0);
+    x.cover = position;
+    x.style = style;
+    x.slide = true;
+  };
+  const auto all = [&] {
+    cover(0, "\uf845", "Curtains", "Open", 100, COVER_CURTAIN);
+    cover(1, "\ufa6a", "Screen south", "Open · 45%", 45, COVER_SCREEN);
+    cover(2, "\ufa6b", "Screen west", "Closed", 0, COVER_SCREEN);
+    cover(3, "\ufb87", "Awning", "Open · 30%", 30, COVER_AWNING);
+    cover(4, "\uf845", "Bedroom", "Open · 80%", 80, COVER_CURTAIN);
+    s.grid[0][5] = slot("\ue335", "Lamp", "On · 45%", 1);
+    s.grid[0][5].dim = 45;
+  };
+  all();
+  picture("cover_tiles");
+  open(PAGE_GRID);
+  // Over what was there: a lamp becomes a screen and back, and every height
+  picture("cover_tiles_moved");
+  cover(5, "\ufa6a", "Screen", "", 70, COVER_SCREEN);
+  for (int i = 0; i < 5; i++) s.grid[0][i] = slot("\ue335", "Lamp", "", 1), s.grid[0][i].dim = 60;
+  draw_page();
+  for (int p = 0; p <= 100; p += 9) {
+    cover(1, "\ufa6a", "Screen south", "", p, COVER_SCREEN);
+    cover(3, "\ufb87", "Awning", "", p, COVER_AWNING);
+    draw_page();
+  }
+  all();
+  draw_page();
+  picture("cover_tiles_moved_fresh");
+  open(PAGE_GRID);
+  picture("cover_tiles_offline");
+  s.offline = true;
+  draw_page();
+  assert((sent().value["g2.bar"] & 0xFFFF) == 0);
+  picture("cover_tiles_offline_fresh");
+  open(PAGE_GRID);
+  s.offline = false;
+  picture("cover_tiles_slide");
+  // Sliding: down covers more. One event, once the finger rests
+  dim_step(d, 2, false);
+  dim_step(d, 2, false);
+  assert(s.dimming.value == 41 && !dim_tick(d));
+  esphome::now_ms += Dimming::REST_MS;
+  assert(dim_tick(d) && !dim_tick(d));
+  for (int i = 0; i < 60; i++) dim_step(d, 2, false);
+  assert(s.dimming.value == 0);  // unlike a light it can go to 0
+  for (int i = 0; i < 60; i++) dim_step(d, 2, true);
+  assert(s.dimming.value == 100);
+  dim_step(d, 4, false);
+  assert(s.dimming.value == 32);  // an awning comes out
+  s.grid[0][0].slide = false;
+  dim_step(d, 1, false);
+  assert(s.dimming.n == 4);  // only open and close
+  esphome::now_ms += Dimming::KEEP_MS;
+  dim_tick(d), dim_tick(d);
+  assert(s.dimming.slot == nullptr);
+
+  auto &c = s.cover;
+  c.key = "cover.south";
+  c.title = "Screen south";
+  c.state = "Closing";
+  c.position = 45;
+  c.active = 3;
+  c.slide = true;
+  picture("cover_screen");
+  open_source(d, PAGE_COVER);
+  page_opened(PAGE_COVER);
+  draw_page();
+  assert(opened_shown() && s.opened_from == PAGE_GRID && detailed_entity(d) == "cover.south" && event_page() == 46);
+  assert(needs_ha(PAGE_COVER, COVER_TOP) && needs_ha(PAGE_COVER, COVER_ZONE) && !needs_ha(PAGE_COVER, TOP_CLOSE));
+  for (int style = 0; style < 3; style++) {  // every position over every other one
+    static const char *const NAMES[][2] = {{"cover_moved", "cover_moved_fresh"}, {"cover_curtain", "cover_curtain_fresh"},
+                                           {"cover_awning", "cover_awning_fresh"}};
+    picture(NAMES[style][0]);
+    c.style = (CoverStyle) style;
+    draw_page();
+    for (int p : {100, 0, 5, 95, 50, 55, 45, 0, 100, 60, 25}) c.position = p, draw_page();
+    picture(NAMES[style][1]);
+    open(PAGE_COVER);
+  }
+  assert(cover_button(0) == 3 && cover_button(2) == 1);  // an awning: up is in, which is closed
+  picture("cover_no_stop");
+  c.style = COVER_SCREEN;
+  c.buttons = 5;
+  draw_page();
+  picture("cover_no_stop_fresh");
+  open(PAGE_COVER);
+  // The finger on the window: shown at once, also when Home Assistant still says something else
+  picture("cover_finger");
+  cover_slide(14);
+  assert(c.shown() == 30 && c.held);
+  c.position = 90;
+  esphome::now_ms += 5000;
+  cover_tick();
+  assert(c.shown() == 30);  // still held
+  c.held = false;
+  c.ms = esphome::now_ms;
+  cover_tick();
+  assert(c.shown() == 30);
+  picture("cover_finger_fresh");
+  open(PAGE_COVER);
+  picture("cover_finger_end");
+  esphome::now_ms += Cover::KEEP_MS;
+  cover_tick();
+  assert(c.shown() == 90 && c.stale);
+  c.slide = false;
+  cover_slide(3);
+  assert(c.shown() == 90);
+  picture("cover_unknown");
+  c.position = -1;
+  c.state = "Unknown";
+  draw_page();
+  picture("cover_unknown_fresh");
+  open(PAGE_COVER);
+  picture("cover_known");
+  c.position = 25;
+  c.style = COVER_CURTAIN;
+  c.buttons = 7;
+  draw_page();
+  picture("cover_known_fresh");
+  open(PAGE_COVER);
+  picture("cover_light");
+  light_theme();
+  picture("cover_tiles_light");
+  for (auto &x : s.grid[0]) x.color_on = theme_color(THEME_ACCENT), x.color_off = theme_color(THEME_MUTED);
+  open(PAGE_GRID);
+  picture("cover_end");
+  s = before;
+  open(PAGE_GRID);
+}
+
 // Dimmed and asleep without a touch, and awake again; and settings that Home Assistant sends again and again.
 static void test_sleep() {
   auto &s = state();
@@ -931,11 +1076,14 @@ static void test_offline() {
   auto m = message("bell", "Doorbell", "Front door");
   m.action = "Open door";
   s.messages = {m};
+  s.cover.key = "cover.living_room";
+  s.cover.title = "Curtains";
+  s.cover.position = 60;
   s.graph.title = "Humidity";
   s.graph.now = "54%";
   s.graph.points = std::vector<uint8_t>(GRAPH_POINTS, 90);
   for (const uint8_t page : {PAGE_HOME, PAGE_GRID, PAGE_ENTITIES, PAGE_WEATHER, PAGE_UTILITIES, PAGE_THERMOSTAT, PAGE_MEDIA,
-                             PAGE_ALARM, PAGE_DETAILS, PAGE_NOTIFY, PAGE_WAKEUPS, PAGE_WAKEUP, PAGE_WAKEUP_OPT, PAGE_GRAPH}) {
+                             PAGE_ALARM, PAGE_DETAILS, PAGE_NOTIFY, PAGE_WAKEUPS, PAGE_WAKEUP, PAGE_WAKEUP_OPT, PAGE_GRAPH, PAGE_COVER}) {
     const std::string name = PAGE_NAMES[page];
     api->clients = {&ha};
     api->states = true;

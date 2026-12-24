@@ -187,6 +187,27 @@ class TouchTest(unittest.TestCase):
         app.release()
         self.assertIn(bytes((0x65, 7, 251, 0)), app.line.read(1000))
 
+    def test_window(self):
+        def slide(side, *points):
+            app = AppSimulation(str(APP), page="cover")
+            app.send(f"cside={side}")
+            app.line.timeout = 0.2
+            app.line.read(1000)
+            app.press_at(*points[0])
+            for point in points[1:]:
+                app.move(*point)
+                app.wait(0.06)
+            app.release()
+            return [(m[2] - 200, m[3]) for m in app.line.read(2000).split(b"\xff\xff\xff") if len(m) == 4]
+        # A screen follows the finger down, in 20 steps; the same place is reported once
+        self.assertEqual(slide(0, (100, 48), (100, 168), (150, 169), (100, 295)), [(0, 1), (10, 1), (20, 1), (20, 0)])
+        self.assertEqual(slide(0, (100, 40)), [(0, 1), (0, 0)])
+        # Curtains: from both sides to the middle, and no swipe to the side
+        self.assertEqual(slide(1, (20, 100), (72, 100), (122, 100)), [(0, 1), (10, 1), (20, 1), (20, 0)])
+        self.assertEqual(slide(1, (224, 100), (172, 200)), [(0, 1), (10, 1), (10, 0)])
+        self.assertEqual(self.touch("cover", (340, 130), (340, 130))[-1], (22, 16, 0))
+        self.assertEqual(self.touch("cover", (400, 200), (300, 200))[-1], (22, 250, 0))
+
     def test_zones(self):
         self.assertEqual(self.touch("media", (247, 275), (247, 275))[-1], (16, 220, 0))
         self.assertEqual(self.touch("media", (247, 275), (350, 275))[-1], (16, 233, 0))  # slides, no swipe
