@@ -3,6 +3,13 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.5
+
+Not released yet. Not tested on a real panel. Holds 0.13.4 below, and:
+
+- A button on home opens the QR code page: an icon with a name, on the sixth place above the tiles (action
+  `qrcode_button`, ADR 0049). It also works while Home Assistant is away.
+
 ## 0.13.4
 
 Not released yet. Not tested on a real panel. Holds 0.13.3 below, and:

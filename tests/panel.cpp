@@ -94,6 +94,9 @@ static void test_backgrounds() {
   s.tft_current = false;
   named_theme("polder", colors[1]);
   assert(display_wall() == -1);  // a TFT without the pictures
+  state().qr_button = true;  // on a picture as well
+  state().qr_label = "Wifi gasten";
+  state().qr_value = "x";
   s.tft_current = true;
   assert(background_changed());
   for (int i = 0; i < 5; i++) {
@@ -466,7 +469,31 @@ int main() {
   assert(ring_entries(ring) == 8 && ring[1].index == 0 && ring[2].part == 1);
   picture("home_full");
   open(PAGE_HOME);
+  // The button for the QR code page: only with a code, also beside every tile
+  picture("home_qr");
+  s.qr_button = true;
+  s.qr_label = "Guest network";
+  assert(!qr_button_shown());
+  s.qr_value = "x";
+  assert(fit_inter20("Wifi gasten", QR_LABEL_W) == "Wifi gasten" && fit_inter20("", QR_LABEL_W).empty());
+  assert(fit_inter20("Gast netwerk", 60) == "Gast…");
+  assert(fit_inter20("ëëëëëëëëëëëë", 80) == "ëëëëëë…");
+  draw_page();
+  picture("home_qr_fresh");
+  open(PAGE_HOME);
+  picture("home_qr_short");
+  s.qr_label = "Wifi gasten";
+  s.qr_color = s.theme.color[THEME_ACCENT];
+  draw_page();
+  picture("home_qr_short_fresh");
+  open(PAGE_HOME);
+  picture("home_qr_gone");
+  s.qr_value = "";
+  draw_page();
+  picture("home_qr_gone_fresh");
+  open(PAGE_HOME);
   picture("home_less");
+  s.qr_button = false;
   s.values[3].value = "";
   s.values[2].value = "";
   for (int n = 1; n < CHIPS; n++) s.chips[n].icon = "";

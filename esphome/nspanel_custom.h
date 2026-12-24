@@ -493,6 +493,9 @@ struct State {
   uint32_t idle_s{0};  // seconds without a touch before the clock page; 0 = never
   Details details;
   std::string qr_title, qr_value, qr_text;  // QR code page; in the page ring while qr_value is set
+  bool qr_button{false};                    // a button for it on home, also only while qr_value is set
+  std::string qr_icon, qr_label;            // no icon: the icon of a QR code
+  int32_t qr_color{-1};                     // of the icon; -1 = the theme's text colour
   // Utilities page; in the page ring while utilities_on
   bool utilities_on{false};
   std::string utilities_title;
@@ -1461,6 +1464,46 @@ inline void draw_home_tiles(Nextion *d) {
   }
 }
 
+// The start of a text in Inter20 that fits in `width` pixels, with an ellipsis when it is cut.
+inline std::string fit_inter20(const std::string &value, int width) {
+  const auto advance = [&value](size_t at, size_t &next) {
+    const uint8_t a = value[at];
+    next = at + 1;
+    while (next < value.size() && (value[next] & 0xC0) == 0x80) next++;
+    const int code = a < 0x80 ? a : next == at + 2 ? (a & 0x1F) << 6 | (value[at + 1] & 0x3F) : 0xFFFF;
+    const int n = code - 0x20;
+    return n < 0 ? 0 : n < (int) sizeof(INTER20_WIDTH) ? (int) INTER20_WIDTH[n] : 29;  // others: as wide as they get
+  };
+  int used = 0;
+  size_t end = 0;  // where it is cut to leave room for the ellipsis
+  for (size_t at = 0, next; at < value.size(); at = next) {
+    if (used + ELLIPSIS_W <= width) end = at;
+    used += advance(at, next);
+    if (used > width) {
+      while (end > 0 && value[end - 1] == ' ') end--;
+      return value.substr(0, end) + "…";
+    }
+  }
+  return value;
+}
+
+inline bool qr_button_shown() { return state().qr_button && !state().qr_value.empty(); }
+
+// The button that opens the QR code page; it works without Home Assistant, so it is never grey.
+inline void draw_qr_button(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_HOME) return;
+  if (!qr_button_shown()) {
+    hide_box(d, "qr", QR_AT.x, QR_AT.y, HOME_TILE_W, HOME_TILE_H);
+    return;
+  }
+  const uint16_t bg = theme_color(THEME_TILE);
+  const bool redrawn = draw_box(d, "qr", QR_AT.x, QR_AT.y, HOME_TILE_W, HOME_TILE_H, 8, bg, theme_color(THEME_NAV));
+  text_on(d, "qr_icon", s.qr_icon.empty() ? ICON_QRCODE : s.qr_icon, s.qr_color >= 0 ? s.qr_color : theme_color(THEME_TEXT),
+          bg, redrawn);
+  text_on(d, "qr_label", fit_inter20(s.qr_label, QR_LABEL_W), theme_color(THEME_TEXT), bg, redrawn);
+}
+
 // The status icons, from the right without gaps.
 inline void draw_chips(Nextion *d) {
   if (state().display_page != PAGE_HOME) return;
@@ -1544,6 +1587,7 @@ inline void draw_home(Nextion *d, esphome::ESPTime now) {
   text(d, "t_status", status_text());
   text(d, "i_weather", s.weather_icon);
   draw_home_tiles(d);
+  draw_qr_button(d);
   draw_top(d, s.room);
   draw_chips(d);
   draw_bars(d);

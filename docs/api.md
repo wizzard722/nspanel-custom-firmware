@@ -11,7 +11,7 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 
 | Page | What it holds |
 | --- | --- |
-| `home` (0) | Room name, page dots, **7 chips** (status icons) and Wi-Fi in the top bar; clock, date, weather icon, outdoor temperature and a status line; tiles with the indoor temperature and **4 values** (name and text); a line at the bottom for each hardware button that is on |
+| `home` (0) | Room name, page dots, **7 chips** (status icons) and Wi-Fi in the top bar; clock, date, weather icon, outdoor temperature and a status line; tiles with the indoor temperature and **4 values** (name and text); a button for the QR code page on the sixth place; a line at the bottom for each hardware button that is on |
 | `grid` (1) | A title and **6 tiles** (icon, name, second line). Shown for grid page 1 to 4, and for the 7 slots of page 0 right after home. Slots 7 and 8 come on a second part of the page |
 | `notify` (2) | A notification with a title, text and OK |
 | `entities` (4) | Entity pages 1-4: a title and **8 entities** (icon, name, value) in 2 columns. The page ring runs through home, its buttons, the grid pages, the entity pages, weather, utilities, timer, stopwatch, alarm clocks, climate, media, alarm and QR code, as far as they are in use |
@@ -93,6 +93,7 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `details_update` | `key` string, `icon` string, `color` int, `state` string, `info` string | New state while the page shows `key`. |
 | `details_button` | `key` string, `index` int (1-6), `icon` string, `label` string, `active` bool | One control button; `active` shows it in the accent colour. Empty icon and label hide it. |
 | `qrcode` | `title` string, `value` string, `message` string | The QR code page. An empty `value` takes the page out of the ring. |
+| `qrcode_button` | `enabled` bool, `icon` string, `color` int, `label` string | A button on home that opens the QR code page (firmware 0.13.5, ADR 0049); the `page` event (31) follows, no `tap`. It shows only while `qrcode` has a `value`. An empty `icon` is the icon of a QR code; `color` is for the icon, -1 = the theme's text colour. `label` has 90 pixels (10 to 11 letters), a longer one is cut with "…". |
 | `utilities` | `enabled` bool, `title` string | The utilities page: `enabled` puts it in the page ring. |
 | `utility` | `index` int (1-8), `icon` string, `color` int, `label` string, `value1` string, `value2` string, `flow` int | One group of the utilities page. `flow`: 1 flowing in, -1 flowing out, 0 none (no arrow). All texts empty hide it. |
 | `graph` | `title` string, `icon` string, `color` int, `now` string, `high` string, `low` string, `mean` string, `points` string | Opens the graph page (or refreshes it). `points`: up to 288 numbers 0-255, comma separated, oldest first; 0 is the bottom of the graph, 255 the top. The integration scales the values and fills gaps. |

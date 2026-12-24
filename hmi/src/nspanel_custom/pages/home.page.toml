@@ -378,6 +378,36 @@ txt = ""
 txt_maxl = 16
 
 [[component]]
+name = "qr_icon"
+type = "text"
+x = 302
+y = 192
+w = 34
+h = 34
+sta = 1
+font = "Icons32"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
+name = "qr_label"
+type = "text"
+x = 338
+y = 197
+w = 90
+h = 24
+sta = 1
+font = "Inter20"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 0
+txt = ""
+txt_maxl = 64
+
+[[component]]
 name = "t_hwl"
 type = "text"
 x = 14
@@ -491,6 +521,14 @@ h = 59
 name = "m_v5"
 type = "hotspot"
 x = 156
+y = 179
+w = 134
+h = 59
+
+[[component]]
+name = "m_qr"
+type = "hotspot"
+x = 298
 y = 179
 w = 134
 h = 59

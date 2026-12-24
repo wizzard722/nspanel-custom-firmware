@@ -61,6 +61,7 @@ saw) so it can be fixed.
 | 3.6b | Choose each theme with a background picture, then a plain one. | The picture is behind home and the button pages; all texts stay readable and none has a block of one colour around it. With the plain theme it is gone. |
 | 3.6c | With a picture: switch lights, let a minute pass, use a long room name. | Only what changed is drawn, no remains of the old text; the long name ends before the page dots, on one line. |
 | 3.6d | Set `log_level: DEBUG` and swipe between home and the button pages, with a picture and with a plain theme. | Lines such as "Page home drawn in 150 ms, background polder"; note both times. |
+| 3.6e | Turn on the QR code button (action `qrcode_button`) and tap it on home, also with Home Assistant stopped. | The QR code opens; the cross goes back. Without a QR code there is no button. |
 | 3.7 | Set housing colour White. | The live preview shows a white panel. |
 | 3.8 | Turn on the utilities page with a grid and a solar group. | 8 tiles at most; values follow; the arrow turns with the power direction. |
 | 3.9 | Tap a home value that has a graph. | Graph page: the 24-hour line fills the chart at once (no stray points), with now/highest/lowest/mean. Back returns home. |

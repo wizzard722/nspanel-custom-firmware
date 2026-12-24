@@ -32,6 +32,10 @@ struct Point { uint16_t x, y; };
 static const uint8_t HOME_TILES = 5;
 static const uint16_t HOME_TILE_W = 134, HOME_TILE_H = 59;
 static const Point HOME_TILE_AT[] = {{14, 246}, {156, 246}, {298, 246}, {14, 179}, {156, 179}};
+static const Point QR_AT = {298, 179};
+static const int QR_LABEL_W = 90;
+static const int ELLIPSIS_W = 16;  // in Inter20
+static const uint8_t INTER20_WIDTH[] = {4, 5, 9, 11, 11, 17, 11, 5, 6, 6, 9, 11, 5, 8, 5, 6, 11, 7, 10, 11, 11, 10, 11, 10, 11, 11, 5, 5, 11, 11, 11, 9, 17, 12, 11, 12, 12, 10, 10, 12, 12, 5, 10, 12, 9, 15, 13, 13, 11, 13, 11, 11, 11, 12, 12, 17, 12, 12, 11, 6, 6, 6, 8, 8, 6, 9, 10, 10, 10, 10, 6, 10, 10, 4, 4, 9, 4, 15, 10, 10, 10, 10, 7, 9, 6, 10, 10, 14, 9, 10, 9, 8, 6, 8, 11, 1, 11, 11, 11, 11, 11, 1, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 4, 5, 10, 10, 12, 9, 5, 9, 10, 15, 8, 10, 11, 1, 11, 7, 8, 11, 7, 8, 6, 10, 10, 5, 5, 5, 8, 10, 14, 14, 15, 9, 12, 12, 12, 12, 12, 12, 17, 12, 10, 10, 10, 10, 5, 5, 5, 5, 12, 13, 13, 13, 13, 13, 13, 11, 13, 12, 12, 12, 12, 12, 11, 11, 9, 9, 9, 9, 9, 9, 15, 10, 10, 10, 10, 10, 4, 4, 4, 4, 10, 10, 10, 10, 10, 10, 10, 11, 10, 10, 10, 10, 10, 10, 10, 10, 12, 9, 12, 9, 12, 9, 12, 10, 12, 10, 12, 10, 12, 10, 12, 12, 12, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 12, 10, 12, 10, 12, 10, 12, 10, 12, 10, 13, 10, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 14, 9, 10, 4, 12, 9, 9, 9, 4, 9, 4, 9, 6, 9, 7, 10, 4, 13, 10, 13, 10, 13, 10, 4, 13, 10, 13, 10, 13, 10, 13, 10, 17, 16, 11, 7, 11, 7, 11, 7, 11, 9, 11, 9, 11, 9, 11, 9, 11, 6, 11, 7, 11, 6, 12, 10, 12, 10, 12, 10, 12, 10, 12, 10, 12, 10, 17, 14, 12, 10, 12, 11, 9, 11, 9, 11, 9, 6};  // from U+0020
 static const uint8_t TILES = 6;
 static const uint16_t TILE_W = 138, TILE_H = 131;
 static const Point TILE_AT[] = {{12, 33}, {159, 33}, {306, 33}, {12, 175}, {159, 175}, {306, 175}};
@@ -58,6 +62,7 @@ static const char *const ICON_WIFI = "\ue5a8";
 static const char *const ICON_WIFI_OFF = "\ue5a9";
 static const char *const ICON_MUSIC = "\ue759";
 static const char *const ICON_VOLUME = "\ue57d";
+static const char *const ICON_QRCODE = "\ue431";
 static const char *const ICON_SKIP_PREV = "\ue4ad";
 static const char *const ICON_SKIP_NEXT = "\ue4ac";
 static const uint8_t UTILITY_GROUPS = 8;
@@ -82,12 +87,13 @@ static const uint8_t CHIPS = 7;
 static const uint8_t TOP_HOME = 247, TOP_PREV = 248, TOP_NEXT = 249, TOP_CLOSE = 245;
 static const uint8_t NOTIFY_OK = 4;
 static const uint8_t NOTIFY_ACTION = 3;
-static const uint8_t HOME_WEATHER = 33;
+static const uint8_t HOME_WEATHER = 35;
+static const uint8_t HOME_QR = 41;
 static const uint8_t CLOCK_TOUCH = 1;
 static const uint8_t DETAILS_BACK = 18;
 static const uint8_t GRAPH_WAVE = 3;
 static const uint8_t GRAPH_BACK = 14;
-static const uint8_t HOME_CLOCK = 32;
+static const uint8_t HOME_CLOCK = 34;
 static const uint8_t TIMER_START = 28;
 static const uint8_t TIMER_RESET = 29;
 static const uint8_t STOPWATCH_START = 10;
@@ -169,11 +175,11 @@ inline uint8_t entity_row_for(uint8_t component_id) {
 }
 
 inline uint8_t home_tile_for(uint8_t component_id) {
-  if (component_id == 34) return 1;
-  if (component_id == 35) return 2;
-  if (component_id == 36) return 3;
-  if (component_id == 37) return 4;
-  if (component_id == 38) return 5;
+  if (component_id == 36) return 1;
+  if (component_id == 37) return 2;
+  if (component_id == 38) return 3;
+  if (component_id == 39) return 4;
+  if (component_id == 40) return 5;
   return 0;
 }
 
@@ -228,6 +234,8 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {0, "v4t", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
     {0, "v5l", THEME_NONE, THEME_NONE, 0, 2146, 36053, 2146, 36053, ""},
     {0, "v5t", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {0, "qr_icon", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {0, "qr_label", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
     {0, "t_hwl", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
     {0, "t_hwr", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
     {1, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
@@ -697,6 +705,8 @@ static const WallText WALL_TEXTS[] = {
     {0, "v4t", 24, 204, 120, 28, 4, 0},
     {0, "v5l", 166, 185, 120, 18, 0, 0},
     {0, "v5t", 166, 204, 120, 28, 4, 0},
+    {0, "qr_icon", 302, 192, 34, 34, 9, 1},
+    {0, "qr_label", 338, 197, 90, 24, 2, 0},
     {0, "t_hwl", 14, 314, 205, 4, 0, 0},
     {0, "t_hwr", 227, 314, 205, 4, 0, 0},
     {1, "t_top", 12, 6, 160, 20, 0, 0},

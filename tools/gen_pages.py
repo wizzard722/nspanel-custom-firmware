@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+import struct
 import tomllib
 from pathlib import Path
 
@@ -78,6 +79,7 @@ ICON_MUSIC = "\ue759"  # mdi:music
 ICON_WIFI = "\ue5a8"  # mdi:wifi
 ICON_WIFI_OFF = "\ue5a9"  # mdi:wifi-off
 ICON_VOLUME = "\ue57d"  # mdi:volume-high
+ICON_QRCODE = "\ue431"  # mdi:qrcode
 ICON_SKIP_PREV = "\ue4ad"  # mdi:skip-previous
 ICON_SKIP_NEXT = "\ue4ac"  # mdi:skip-next
 
@@ -132,6 +134,8 @@ def firmware_version() -> str:
 # before the bezel. Home fills the lower row first.
 HOME_TILE_W, HOME_TILE_H = 134, 59
 HOME_TILE_AT = [(14 + n % 3 * 142, 246 - n // 3 * 67) for n in range(HOME_TILES)]
+QR_AT = (298, 179)  # the QR code button: the sixth place, which no tile uses
+QR_LABEL_X, QR_LABEL_W = 40, 90  # from the left of the button
 TILE_W, TILE_H = 138, 131
 TILE_AT = [(12 + n % 3 * 147, 33 + n // 3 * 142) for n in range(TILES)]
 
@@ -340,6 +344,16 @@ def button(name: str, x: int, y: int, w: int, h: int, font: str, txt: str = "", 
     }
 
 
+def advances(font: str, count: int, first: int = 0x20) -> list[int]:
+    """Width in pixels of the characters from `first` on, read from the .zi file."""
+    data = (ROOT / f"hmi/src/nspanel_custom/fonts/{font}.zi").read_bytes()
+    start = data.index(b"utf-8") + 5
+    glyphs = struct.unpack_from("<I", data, 12)[0]
+    widths = dict(struct.unpack_from("<HB", data, start + n * 10) for n in range(glyphs))
+    assert 0x20 in widths and first in widths, f"{font}.zi has another format"
+    return [widths.get(code, widths[0x20]) for code in range(first, first + count)]  # a missing one shows a space
+
+
 def drawn(comp: dict[str, object]) -> dict[str, object]:
     """A component on a shape: the firmware sets its colours with the shape's state, not with the theme."""
     return {**comp, "drawn": True}
@@ -470,6 +484,9 @@ def build() -> tuple[list[Page], list[str]]:
         x, y = HOME_TILE_AT[n - 1]
         home.add(**drawn(text(f"v{n}l", x + 10, y + 6, HOME_TILE_W - 14, 18, "Inter16", MUTED, 0, "", 24)))
         home.add(**drawn(text(f"v{n}t", x + 10, y + 25, HOME_TILE_W - 14, 28, "Inter26", FG, 0, "", 16)))
+    x, y = QR_AT
+    home.add(**drawn(text("qr_icon", x + 4, y + 13, 34, 34, "Icons32", FG, 1, "", 4)))
+    home.add(**drawn(text("qr_label", x + QR_LABEL_X, y + 18, QR_LABEL_W, 24, "Inter20", FG, 0, "", 64)))
     home.add(**drawn(text("t_hwl", 14, 314, 205, 4, "Inter16", FG, maxl=1)))
     home.add(**drawn(text("t_hwr", 227, 314, 205, 4, "Inter16", FG, maxl=1)))
     swipe_areas(home)
@@ -477,6 +494,7 @@ def build() -> tuple[list[Page], list[str]]:
     h_weather = home.hotspot("m_weather", 306, 34, 138, 134)
     value_ids = [home.hotspot(f"m_v{n}", *HOME_TILE_AT[n - 1], HOME_TILE_W, HOME_TILE_H)
                  for n in range(1, HOME_TILES + 1)]
+    h_qr = home.hotspot("m_qr", *QR_AT, HOME_TILE_W, HOME_TILE_H)
 
     # ---- page 1: grid (mockups 2 and 4): 6 tiles, filled per part of a button page by the firmware ----
     grid = Page("grid")
@@ -818,6 +836,10 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const uint8_t HOME_TILES = {HOME_TILES};",
         f"static const uint16_t HOME_TILE_W = {HOME_TILE_W}, HOME_TILE_H = {HOME_TILE_H};",
         "static const Point HOME_TILE_AT[] = {" + ", ".join(f"{{{x}, {y}}}" for x, y in HOME_TILE_AT) + "};",
+        f"static const Point QR_AT = {{{QR_AT[0]}, {QR_AT[1]}}};",
+        f"static const int QR_LABEL_W = {QR_LABEL_W};",
+        f"static const int ELLIPSIS_W = {advances('Inter20', 1, 0x2026)[0]};  // in Inter20",
+        f"static const uint8_t INTER20_WIDTH[] = {{{', '.join(map(str, advances('Inter20', 0x160)))}}};  // from U+0020",
         f"static const uint8_t TILES = {TILES};",
         f"static const uint16_t TILE_W = {TILE_W}, TILE_H = {TILE_H};",
         "static const Point TILE_AT[] = {" + ", ".join(f"{{{x}, {y}}}" for x, y in TILE_AT) + "};",
@@ -838,7 +860,7 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const char *const ICON_PLAY = {cpp_string(ICON_PLAY)};",
         f"static const char *const ICON_PAUSE = {cpp_string(ICON_PAUSE)};",
         *[f"static const char *const {name} = {cpp_string(globals()[name])};"
-          for name in ("ICON_CLOSE", "ICON_MINUS", "ICON_PLUS", "ICON_WIFI", "ICON_WIFI_OFF", "ICON_MUSIC", "ICON_VOLUME", "ICON_SKIP_PREV",
+          for name in ("ICON_CLOSE", "ICON_MINUS", "ICON_PLUS", "ICON_WIFI", "ICON_WIFI_OFF", "ICON_MUSIC", "ICON_VOLUME", "ICON_QRCODE", "ICON_SKIP_PREV",
                        "ICON_SKIP_NEXT")],
         f"static const uint8_t UTILITY_GROUPS = {UTILITY_GROUPS};",
         f"static const uint16_t GRAPH_POINTS = {GRAPH_POINTS};",
@@ -864,6 +886,7 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const uint8_t NOTIFY_OK = {n_ok};",
         f"static const uint8_t NOTIFY_ACTION = {n_action};",
         f"static const uint8_t HOME_WEATHER = {h_weather};",
+        f"static const uint8_t HOME_QR = {h_qr};",
         f"static const uint8_t CLOCK_TOUCH = {k_touch};",
         f"static const uint8_t DETAILS_BACK = {d_back};",
         f"static const uint8_t GRAPH_WAVE = {wave};",
@@ -929,6 +952,7 @@ def layout_json(pages: list[Page]) -> str:
             "version": 1,
             "tiles": {
                 "home": [[*at, HOME_TILE_W, HOME_TILE_H] for at in HOME_TILE_AT],
+                "qr": [*QR_AT, HOME_TILE_W, HOME_TILE_H],
                 "grid": [[*at, TILE_W, TILE_H] for at in TILE_AT],
             },
             "screen": {"w": SCREEN_W, "h": SCREEN_H, "usable_w": USABLE_W},
