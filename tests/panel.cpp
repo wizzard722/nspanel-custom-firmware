@@ -14,6 +14,7 @@ static esphome::ESPTime now{21, 48, 2, 12, {0, 48, 21, 7, 11, 126, 1, 340, 0}}; 
 
 static void test_sleep();
 static void test_offline();
+static void test_detail_slider();
 
 static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
   switch (state().display_page) {
@@ -649,6 +650,7 @@ int main() {
   limits.turn(3600, -1);
   limits.turn(1, 5);
   assert(limits.left_s == 23 * 3600 + 9 * 60 + 5);
+  test_detail_slider();
   test_offline();
   s.stopwatch.toggle();
   esphome::now_ms += 61000;
@@ -862,6 +864,41 @@ static void test_sleep() {
   assert(ha_changed(HA_BRIGHTNESS, 70));
 }
 
+// The details page of a fan (ADR 0054), and what is left when an entity without a slider takes its place.
+static void test_detail_slider() {
+  auto &s = state();
+  const Details old = s.details;
+  const uint8_t old_page = s.display_page;
+  s.details = {};
+  s.details.key = "fan.bathroom";
+  s.details.title = "Badkamer ventilator";
+  s.details.icon = "\ue20f";
+  s.details.color = theme_color(THEME_ACCENT);
+  s.details.state = "Aan";
+  s.details.info = "Snelheid 65 %";
+  const char *names[DETAIL_BUTTONS] = {"Aan/uit", "Lager", "Hoger", "Draaien", "Richting", "Stand"};
+  const char *icons[DETAIL_BUTTONS] = {"\ue424", "\uf46f", "\uf46e", "\ufc90", "\ue4e0", "\uf541"};
+  for (int n = 0; n < DETAIL_BUTTONS; n++) s.details.buttons[n] = {icons[n], names[n], n == 0 || n == 3};
+  s.details.slider = 0;
+  s.details.slider_label = "Snelheid";
+  picture("details_fan");
+  open(PAGE_DETAILS);
+  s.details.slider = 100;
+  draw_detail_slider(d);
+  s.details.slider = 65;
+  draw_detail_slider(d);
+  picture("details_fan_fresh");
+  open(PAGE_DETAILS);
+  picture("details_plain");
+  s.details.slider = -1;
+  draw_detail_slider(d);
+  picture("details_plain_fresh");
+  open(PAGE_DETAILS);
+  picture("details_done");
+  s.details = old;
+  open(old_page);
+}
+
 // Home Assistant goes away and comes back while each page is open.
 static void test_offline() {
   auto &s = state();
@@ -883,6 +920,8 @@ static void test_offline() {
   s.details.title = s.details.key = "Ceiling";
   s.details.state = "On";
   for (auto &b : s.details.buttons) b = {"\ue335", "On", true};
+  s.details.slider = 40;
+  s.details.slider_label = "Speed";
   s.wakeups.on = true;
   s.wakeups.has = 7;
   s.wakeups.list = {{"w1", "Work days", "Mo Tu We Th Fr", 7 * 60, 0x1F, false, true}};

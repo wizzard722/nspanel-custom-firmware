@@ -283,6 +283,44 @@ txt = ""
 txt_maxl = 12
 
 [[component]]
+name = "t_dsl"
+type = "text"
+x = 15
+y = 240
+w = 100
+h = 26
+sta = 1
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 20
+
+[[component]]
+name = "t_dsv"
+type = "text"
+x = 380
+y = 240
+w = 58
+h = 26
+sta = 1
+font = "Inter16"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 2
+txt = ""
+txt_maxl = 5
+
+[[component]]
+name = "m_dslide"
+type = "hotspot"
+x = 118
+y = 233
+w = 252
+h = 39
+
+[[component]]
 name = "b_dback"
 type = "button"
 sendkey = 3

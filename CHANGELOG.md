@@ -3,6 +3,12 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.17
+
+Not released yet. Not tested on a real panel. Holds 0.13.14 below, and:
+
+- The details page can have a slider, for the speed of a fan (action `details_slider`, ADR 0054).
+
 ## 0.13.14
 
 Not released yet. Not tested on a real panel. Holds 0.13.13 below, and:

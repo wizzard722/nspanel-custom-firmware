@@ -209,8 +209,8 @@ class Page:
 
         The display's code tells a swipe from a tap and sends the same touch message ESPHome knows (0x65), with
         SWIPE_LEFT or SWIPE_RIGHT as the component. `zones` is (first ID, number, width): the area then reports the
-        ID of the zone that is touched, for the mode buttons and the volume bar. `touch_id` is reported instead of the
-        component's own ID. Without `swipe` the finger may slide over it: the volume bar. With `wheel` it
+        ID of the zone that is touched, for the mode buttons, the volume bar and the slider of the details page. `touch_id` is reported instead of the
+        component's own ID. Without `swipe` the finger may slide over it: those bars. With `wheel` it
         turns when the finger moves up or down: each WHEEL_PX reports that ID (up) or the next one (down). A
         name is a variable of the display with that ID, or 0.
 
@@ -597,6 +597,9 @@ def build() -> tuple[list[Page], list[str]]:
         icon = det.add(**button(f"d{n}i", x, 140, 66, 64, "Icons32", ""))
         label = det.add(**text(f"d{n}l", x, 204, 66, 26, "Inter16", MUTED, 1, "", 12, touch=True, bco=TILE))
         det_ids.append((icon, label))
+    det.add(**text("t_dsl", 15, 240, 100, 26, "Inter16", MUTED, 0, "", 20))
+    det.add(**text("t_dsv", 380, 240, 58, 26, "Inter16", FG, 2, "", 5))
+    det.hotspot("m_dslide", 118, 233, 252, 39, (VOLUME_ZONE, VOLUME_ZONES, 252 // VOLUME_ZONES), swipe=False)
     d_back = det.add(**button("b_dback", 15, 274, 420, 44, "Icons32", ICON_PREV, bco=NAV))
 
     # ---- page 8: QR code (e.g. guest Wi-Fi): title, the code and a line of text; in the page ring ----

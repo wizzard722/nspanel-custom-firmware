@@ -38,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.13.14"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.13.17"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -403,6 +403,7 @@ api:
             dt.state = state;
             dt.info = info;
             for (auto &b : dt.buttons) b = nspanel_custom::DetailButton{};
+            dt.slider = -1;
             if (s.display_page != nspanel_custom::PAGE_DETAILS) {
               dt.back_page = s.display_page;
               nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_DETAILS);
@@ -440,6 +441,19 @@ api:
             if (dt.key != std::string(key) || index < 1 || index > nspanel_custom::DETAIL_BUTTONS) return;
             dt.buttons[index - 1] = {std::string(icon), std::string(label), active};
             nspanel_custom::draw_detail_button(id(disp1), index);
+
+    - action: details_slider  # a percentage to set on the details page, such as the speed of a fan
+      variables:
+        key: string
+        label: string
+        value: int  # 0-100; -1 = no slider
+      then:
+        - lambda: |-
+            auto &dt = nspanel_custom::state().details;
+            if (dt.key != std::string(key)) return;
+            dt.slider_label = label;
+            dt.slider = std::max<int>(-1, std::min<int>(value, 100));
+            nspanel_custom::draw_detail_slider(id(disp1));
 
     - action: qrcode  # the QR code page; an empty value takes it out of the page ring
       variables:
@@ -2237,6 +2251,16 @@ display:
               m.volume = (component_id - nc::VOLUME_ZONE) * 5;
               nc::draw_media(id(disp1));
               id(ev_detail).execute(m.key, 0, "set", to_string(m.volume));
+              return;
+            }
+            if (page_id == nc::PAGE_DETAILS && component_id >= nc::VOLUME_ZONE &&
+                component_id < nc::VOLUME_ZONE + nc::VOLUME_ZONES && touched >= nc::VOLUME_ZONE) {
+              auto &dt = s.details;
+              if (dt.slider < 0) return;
+              if (s.offline) { nc::show_hint(); id(redraw).execute(); return; }
+              dt.slider = (component_id - nc::VOLUME_ZONE) * 5;
+              nc::draw_detail_slider(id(disp1));
+              id(ev_detail).execute(dt.key, 0, "set", to_string(dt.slider));
               return;
             }
             if (component_id != touched) return;  // released somewhere else

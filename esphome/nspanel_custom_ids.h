@@ -92,7 +92,7 @@ static const uint8_t NOTIFY_ACTION = 3;
 static const uint8_t HOME_WEATHER = 37;
 static const uint8_t HOME_QR = 43;
 static const uint8_t CLOCK_TOUCH = 1;
-static const uint8_t DETAILS_BACK = 18;
+static const uint8_t DETAILS_BACK = 21;
 static const uint8_t GRAPH_WAVE = 3;
 static const uint8_t GRAPH_BACK = 14;
 static const uint8_t HOME_CLOCK = 36;
@@ -405,6 +405,8 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {7, "d5l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
     {7, "d6i", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
     {7, "d6l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {7, "t_dsl", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {7, "t_dsv", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
     {7, "b_dback", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue140"},
     {8, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {8, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},

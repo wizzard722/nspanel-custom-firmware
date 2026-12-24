@@ -3451,6 +3451,48 @@
      "txt": ""
     },
     {
+     "name": "t_dsl",
+     "type": "text",
+     "x": 15,
+     "y": 240,
+     "w": 100,
+     "h": 26,
+     "font": "Inter16",
+     "touch": false,
+     "bco": "#080c10",
+     "bg": "bg",
+     "fg": "muted",
+     "txt": ""
+    },
+    {
+     "name": "t_dsv",
+     "type": "text",
+     "x": 380,
+     "y": 240,
+     "w": 58,
+     "h": 26,
+     "font": "Inter16",
+     "touch": false,
+     "bco": "#080c10",
+     "bg": "bg",
+     "fg": "text",
+     "txt": ""
+    },
+    {
+     "name": "m_dslide",
+     "type": "hotspot",
+     "x": 118,
+     "y": 233,
+     "w": 252,
+     "h": 39,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
+     "txt": ""
+    },
+    {
      "name": "b_dback",
      "type": "button",
      "x": 15,

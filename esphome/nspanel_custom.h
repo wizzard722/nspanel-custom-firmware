@@ -271,6 +271,8 @@ struct Details {
   std::string title, icon, state, info, key;  // key: what the integration shows, comes back in the tap event
   uint16_t color{0xFFFF};
   DetailButton buttons[DETAIL_BUTTONS];
+  std::string slider_label;
+  int8_t slider{-1};  // 0-100, such as the speed of a fan; -1 = no slider
   uint8_t back_page{PAGE_HOME};
 };
 
@@ -1889,6 +1891,19 @@ inline void draw_detail_button(Nextion *d, int n) {
   font_color(d, label, control_color(s.theme.color[THEME_MUTED], s.theme.color[THEME_TILE]));
 }
 
+inline void draw_detail_slider(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_DETAILS) return;
+  const int value = s.details.slider;
+  const bool used = value >= 0;
+  visible(d, "m_dslide", used);
+  text(d, "t_dsl", used ? s.details.slider_label : "");
+  font_color(d, "t_dsv", value_color(s.theme.color[THEME_TEXT]));
+  text(d, "t_dsv", used ? std::to_string(value) + "%" : "");
+  if (used) draw_bar(d, "slider", 124, 249, 240, value * 12 / 5, control_color(theme_color(THEME_ACCENT), theme_color(THEME_BG)));
+  else hide_box(d, "slider", 121, 249, 247, 7);
+}
+
 inline void draw_details(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_DETAILS) return;
@@ -1900,6 +1915,7 @@ inline void draw_details(Nextion *d) {
   text(d, "t_dstate", s.details.state);
   text(d, "t_dinfo", s.details.info);
   for (int n = 1; n <= DETAIL_BUTTONS; n++) draw_detail_button(d, n);
+  draw_detail_slider(d);
 }
 
 // ---- QR code page ----

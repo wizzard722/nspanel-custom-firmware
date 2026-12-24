@@ -173,6 +173,20 @@ class TouchTest(unittest.TestCase):
         self.assertEqual(slide("grid", (210, 150), (210, 60)), [253])  # a tile that does not dim
         self.assertEqual(slide("timer", (70, 190), (70, 154), (170, 154)), [212] * 3 + [0])
 
+    def test_detail_slider(self):
+        self.assertEqual(self.touch("details", (124, 252), (124, 252))[-1], (7, 220, 0))
+        self.assertEqual(self.touch("details", (124, 252), (244, 252))[-1], (7, 230, 0))  # slides to 50%, no swipe
+        self.assertEqual(self.touch("details", (300, 252), (470, 252))[-1], (7, 240, 0))
+        app = AppSimulation(str(APP), page="details")
+        app.send("vis m_dslide,0")  # without a slider: a swipe, as elsewhere
+        app.line.timeout = 0.2
+        app.line.read(1000)
+        app.press_at(150, 252)
+        app.move(280, 252)
+        app.wait(0.06)
+        app.release()
+        self.assertIn(bytes((0x65, 7, 251, 0)), app.line.read(1000))
+
     def test_zones(self):
         self.assertEqual(self.touch("media", (247, 275), (247, 275))[-1], (16, 220, 0))
         self.assertEqual(self.touch("media", (247, 275), (350, 275))[-1], (16, 233, 0))  # slides, no swipe

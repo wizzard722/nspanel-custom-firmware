@@ -7,6 +7,8 @@ on details.load:
   i_dicon.bco=bgc
   t_dstate.bco=bgc
   t_dinfo.bco=bgc
+  t_dsl.bco=bgc
+  t_dsv.bco=bgc
 on details.loadend:
   sendme
 on m_bg.down:
@@ -25,6 +27,42 @@ on m_bg.up:
   {
     printh 65 07 00 00 ff ff ff
   }
+on m_dslide.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=2
+  tm_touch.en=1
+  sys2=tx-118
+  sys2=sys2/12
+  sys2=sys2+220
+  if(sys2<220)
+  {
+    sys2=220
+  }
+  if(sys2>240)
+  {
+    sys2=240
+  }
+  printh 65 07
+  prints sys2,1
+  printh 01 ff ff ff
+on m_dslide.up:
+  tm_touch.en=0
+  sys2=tx-118
+  sys2=sys2/12
+  sys2=sys2+220
+  if(sys2<220)
+  {
+    sys2=220
+  }
+  if(sys2>240)
+  {
+    sys2=240
+  }
+  printh 65 07
+  prints sys2,1
+  printh 00 ff ff ff
 on tm_touch.timer:
   ty=tch1
   dx=tch0
