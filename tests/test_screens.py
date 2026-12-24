@@ -15,6 +15,7 @@ from nxwright.testing import AppSimulation
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "hmi/src/nspanel_custom"
 HEADERS = (
+    "esphome/components/api/api_server.h",
     "esphome/components/nextion/nextion.h", "esphome/components/uart/uart_component.h",
     "esphome/components/watchdog/watchdog.h", "esphome/core/application.h", "esphome/core/hal.h",
     "esphome/core/helpers.h", "esphome/core/defines.h", "esphome/core/version.h", "esphome/core/log.h",

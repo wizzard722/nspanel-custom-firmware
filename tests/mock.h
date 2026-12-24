@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <ctime>
 #include <string>
+#include <vector>
 
 #define ESPHOME_PROJECT_VERSION "test"
 #define ESP_LOGE(...)
@@ -22,11 +23,9 @@ inline void esp_http_client_cleanup(void *) {}
 inline const char *esp_err_to_name(int) { return ""; }
 
 namespace esphome {
-inline uint32_t millis() { return 0; }
-struct Application { void feed_wdt() {} };
-static Application App;
-inline void (*on_delay)() = nullptr;  // what the display does in 1 ms
-inline void delay(uint32_t) { if (on_delay) on_delay(); }
+inline uint32_t now_ms = 0;
+inline uint32_t millis() { return now_ms; }
+inline void delay(uint32_t) {}
 inline uint32_t fnv1_hash(const char *) { return 0; }
 struct ESPPreferenceObject {
   template<typename T> bool load(T *) { return false; }
@@ -58,11 +57,29 @@ struct ESPTime {
     return std::string(out, ::strftime(out, sizeof(out), format.c_str(), &t));
   }
 };
+namespace api {
+struct APIConnection {
+  const char *name;
+  const char *get_name() const { return name; }
+};
+struct APIServer {
+  std::vector<APIConnection *> clients;
+  bool states{false};  // a client subscribed to the states
+  bool is_connected(bool) const { return states; }
+  const std::vector<APIConnection *> &active_clients() const { return clients; }
+};
+inline APIServer *global_api_server = new APIServer;
+}  // namespace api
 namespace nextion {
 struct Nextion {
   bool sleeping{false};
+  void (*on_command)(Nextion *){nullptr};
   bool send_command_printf(const char *format, ...) {
     if (sleeping) return false;  // as ESPHome does
+    if (on_command) {
+      on_command(this);
+      return true;
+    }
     va_list args;
     va_start(args, format);
     vprintf(format, args);
@@ -82,6 +99,7 @@ struct Nextion {
   void goto_page(const char *page) { send_command_printf("page %s", page); }
   void sleep(bool on) { if (!on) puts("sleep=0"); }
   bool is_sleeping() { return sleeping; }
+  bool is_setup() { return true; }
   void set_backlight_brightness(float) {}
   size_t queued{0}, answers{0};
   size_t queue_size() { return queued; }
