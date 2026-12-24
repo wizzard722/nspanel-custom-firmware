@@ -155,6 +155,24 @@ class TouchTest(unittest.TestCase):
         clock = [m[1] for m in self.touch("wakeup", (70, 160), (70, 100)) if not m[2]]
         self.assertEqual(clock[:5], [212] * 5)
 
+    def test_dim(self):
+        def slide(page, *points):
+            app = AppSimulation(str(APP), page=page)
+            app.send("dt1=200")  # the first tile dims
+            app.line.timeout = 0.2
+            app.line.read(1000)
+            app.press_at(*points[0])
+            for point in points[1:]:
+                app.move(*point)
+                app.wait(0.06)
+            app.release()
+            return [m[2] for m in app.line.read(2000).split(b"\xff\xff\xff") if len(m) == 4 and not m[3]]
+        self.assertEqual(slide("grid", (60, 150), (60, 125), (60, 85)), [200] * 10 + [0])  # 40 pixels: 10 steps up
+        self.assertEqual(slide("grid", (60, 60), (60, 85), (160, 93)), [201] * 2 + [0])  # drifts to the side
+        self.assertEqual(slide("grid", (60, 150), (90, 145)), [251])
+        self.assertEqual(slide("grid", (210, 150), (210, 60)), [253])  # a tile that does not dim
+        self.assertEqual(slide("timer", (70, 190), (70, 154), (170, 154)), [212] * 3 + [0])
+
     def test_zones(self):
         self.assertEqual(self.touch("media", (247, 275), (247, 275))[-1], (16, 220, 0))
         self.assertEqual(self.touch("media", (247, 275), (350, 275))[-1], (16, 233, 0))  # slides, no swipe

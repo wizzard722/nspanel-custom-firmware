@@ -82,7 +82,7 @@ on m_bg.up:
   if(moved==0)
   {
     printh 65 00 f6 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 00 00 00 ff ff ff
   }
@@ -98,7 +98,7 @@ on m_home.up:
   if(moved==0)
   {
     printh 65 00 f7 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 00 00 00 ff ff ff
   }
@@ -114,7 +114,7 @@ on m_prev.up:
   if(moved==0)
   {
     printh 65 00 f8 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 00 00 00 ff ff ff
   }
@@ -130,7 +130,7 @@ on m_next.up:
   if(moved==0)
   {
     printh 65 00 f9 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 00 00 00 ff ff ff
   }
@@ -146,7 +146,7 @@ on m_clock.up:
   if(moved==0)
   {
     printh 65 00 23 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 00 00 00 ff ff ff
   }
@@ -162,7 +162,7 @@ on m_weather.up:
   if(moved==0)
   {
     printh 65 00 24 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 00 00 00 ff ff ff
   }
@@ -178,7 +178,7 @@ on m_v1.up:
   if(moved==0)
   {
     printh 65 00 25 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 00 00 00 ff ff ff
   }
@@ -194,7 +194,7 @@ on m_v2.up:
   if(moved==0)
   {
     printh 65 00 26 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 00 00 00 ff ff ff
   }
@@ -210,7 +210,7 @@ on m_v3.up:
   if(moved==0)
   {
     printh 65 00 27 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 00 00 00 ff ff ff
   }
@@ -226,7 +226,7 @@ on m_v4.up:
   if(moved==0)
   {
     printh 65 00 28 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 00 00 00 ff ff ff
   }
@@ -242,7 +242,7 @@ on m_v5.up:
   if(moved==0)
   {
     printh 65 00 29 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 00 00 00 ff ff ff
   }
@@ -258,7 +258,7 @@ on m_qr.up:
   if(moved==0)
   {
     printh 65 00 2a 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 00 00 00 ff ff ff
   }

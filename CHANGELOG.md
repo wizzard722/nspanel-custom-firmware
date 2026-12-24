@@ -3,6 +3,15 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.11
+
+Not released yet. Not tested on a real panel. Holds 0.13.10 below, and:
+
+- Moving a finger up or down on the tile of a light on the button pages makes it brighter or dimmer; the tile shows the
+  percentage (action `slot_dim`, event `dim`, ADR 0050). On other tiles up and down work as before.
+- A number of the timer or an alarm clock that turns with the finger no longer changes the page when the finger drifts to
+  the side.
+
 ## 0.13.10
 
 Not released yet. Not tested on a real panel. Holds 0.13.9 below and test build 0.13.8, and:

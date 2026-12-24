@@ -32,7 +32,7 @@ on m_bg.up:
   if(moved==0)
   {
     printh 65 0b f6 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0b 00 00 ff ff ff
   }
@@ -49,7 +49,7 @@ on m_home.up:
   if(moved==0)
   {
     printh 65 0b f7 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0b 00 00 ff ff ff
   }
@@ -66,7 +66,7 @@ on m_prev.up:
   if(moved==0)
   {
     printh 65 0b f8 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0b 00 00 ff ff ff
   }
@@ -83,7 +83,7 @@ on m_next.up:
   if(moved==0)
   {
     printh 65 0b f9 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0b 00 00 ff ff ff
   }
@@ -100,7 +100,7 @@ on m_th0.up:
   if(moved==0)
   {
     printh 65 0b d5 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0b 00 00 ff ff ff
   }
@@ -117,7 +117,7 @@ on m_th.up:
   if(moved==0)
   {
     printh 65 0b 14 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0b 00 00 ff ff ff
   }
@@ -134,7 +134,7 @@ on m_th2.up:
   if(moved==0)
   {
     printh 65 0b d4 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0b 00 00 ff ff ff
   }
@@ -151,7 +151,7 @@ on m_tm0.up:
   if(moved==0)
   {
     printh 65 0b d7 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0b 00 00 ff ff ff
   }
@@ -168,7 +168,7 @@ on m_tm.up:
   if(moved==0)
   {
     printh 65 0b 17 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0b 00 00 ff ff ff
   }
@@ -185,7 +185,7 @@ on m_tm2.up:
   if(moved==0)
   {
     printh 65 0b d6 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0b 00 00 ff ff ff
   }
@@ -202,7 +202,7 @@ on m_ts0.up:
   if(moved==0)
   {
     printh 65 0b d9 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0b 00 00 ff ff ff
   }
@@ -219,7 +219,7 @@ on m_ts.up:
   if(moved==0)
   {
     printh 65 0b 1a 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0b 00 00 ff ff ff
   }
@@ -236,7 +236,7 @@ on m_ts2.up:
   if(moved==0)
   {
     printh 65 0b d8 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0b 00 00 ff ff ff
   }
@@ -253,7 +253,7 @@ on m_close.up:
   if(moved==0)
   {
     printh 65 0b f5 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0b 00 00 ff ff ff
   }
@@ -285,9 +285,13 @@ on tm_touch.timer:
     if(moved==0&&dy>20)
     {
       moved=1
+      if(wheel>0)
+      {
+        moved=4
+      }
     }
     dx=dx*2
-    if(moved==1&&dy>60&&dy>dx&&wheel==0)
+    if(moved==1&&dy>60&&dy>dx)
     {
       moved=3
       swipe=253
@@ -299,7 +303,7 @@ on tm_touch.timer:
       prints swipe,1
       printh 00 ff ff ff
     }
-    if(moved==1&&wheel>0)
+    if(moved==4)
     {
       dx=sys1-ty
       while(dx>=12)

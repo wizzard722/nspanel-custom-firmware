@@ -233,7 +233,17 @@ struct Slot {
   uint8_t relay{0};       // 1 or 2: this tile switches that relay of the panel, also without Home Assistant
   uint16_t color_on{0xFD20};   // amber
   uint16_t color_off{0xFFFF};  // white
+  int8_t dim{-1};         // brightness of the light, 0 = off; -1: a finger moving up or down does not dim this
   bool empty() const { return icon.empty() && label.empty(); }
+};
+
+// The light a finger dims by moving up or down on its tile (firmware ADR 0050).
+struct Dimming {
+  static constexpr uint32_t KEEP_MS = 2500;  // shown this long after the last step, until Home Assistant has reported it
+  const Slot *slot{nullptr};                 // none
+  uint8_t page{0}, n{0};
+  int value{0}, sent{0};
+  uint32_t ms{0};
 };
 
 struct HomeValue {
@@ -483,6 +493,7 @@ struct State {
   std::string temp_out, temp_in, status, weather_icon, room;
   HomeValue values[HOME_VALUES];
   Chip chips[CHIPS];
+  Dimming dimming;
   bool bluetooth{false};  // the Bluetooth proxy works: its icon stands before the chips
   // Bars of the hardware buttons: -1 hidden, 0 off, 1 on. They follow the relays until the integration sets them.
   int8_t bar[2]{0, 0};
@@ -1099,11 +1110,14 @@ inline void draw_tile(Nextion *d, int n, const Slot &slot) {
   snprintf(name, sizeof(name), "g%d", n);
   if (slot.empty()) {
     hide_box(d, name, at.x, at.y, TILE_W, TILE_H);
+    if (changed_value("dt" + std::to_string(n), 0)) draw(d, "dt%d=0", n);
     return;
   }
   // Without Home Assistant only a tile of a relay of the panel works; it then shows that relay
   const bool offline = state().offline;
-  const int8_t now = !offline ? slot.state : slot.relay > 0 ? state().relay[slot.relay - 1] : -1;
+  const auto &dimming = state().dimming;
+  const bool dims = dimming.slot == &slot && dimming.value > 0 && !offline;
+  const int8_t now = dims ? 1 : !offline ? slot.state : slot.relay > 0 ? state().relay[slot.relay - 1] : -1;
   const bool on = now > 0;
   const uint16_t bg = theme_color(on ? THEME_TILE_PRESSED : THEME_TILE);
   const uint16_t border = theme_color(on ? THEME_ACCENT : THEME_NAV);
@@ -1118,9 +1132,13 @@ inline void draw_tile(Nextion *d, int n, const Slot &slot) {
   snprintf(name, sizeof(name), "g%d%c", n, slot.centered ? 'm' : 'n');
   text_on(d, name, slot.label, label, bg, redrawn);
   snprintf(name, sizeof(name), "g%d%c", n, slot.centered ? 'k' : 's');
-  const std::string own = offline && slot.relay > 0 && !slot.info.empty() ? is_dutch() ? on ? "Aan" : "Uit" : on ? "On" : "Off"
+  const std::string own = dims ? std::to_string(dimming.value) + "%" : offline && slot.relay > 0 && !slot.info.empty() ? is_dutch() ? on ? "Aan" : "Uit" : on ? "On" : "Off"
                                                                          : slot.info;
   text_on(d, name, own, info, bg, redrawn);
+  // Tells the display what to do with a finger moving up or down on this tile
+  snprintf(name, sizeof(name), "dt%d", n);
+  const int zone = slot.dim < 0 ? 0 : DIM_ZONE + 2 * (n - 1);
+  if (changed_value(name, zone)) draw(d, "%s=%d", name, zone);
 }
 
 // Pages with nothing but data of Home Assistant.
@@ -1675,6 +1693,39 @@ inline void draw_slot(Nextion *d, int page, int n) {
   if (slot_visible(page, n)) draw_tile(d, (n - 1) % TILES + 1, *slot_at(page, n));
   if (state().display_page == PAGE_GRID && state().grid_shown == page) draw_grid_title(d);
   else draw_dots(d);
+}
+
+// The finger moved a step on a tile. From 1%: sliding never turns a light off, and sliding down leaves one that is off.
+inline void dim_step(Nextion *d, int tile, bool more) {
+  static const int STEP = 2;
+  auto &s = state();
+  auto &m = s.dimming;
+  const int n = s.grid_part * TILES + tile;
+  const auto *slot = slot_at(s.grid_shown, n);
+  if (slot == nullptr || slot->empty() || slot->dim < 0) return;
+  if (m.slot != slot) {
+    const auto old = m;
+    m = {slot, s.grid_shown, (uint8_t) n, slot->dim, slot->dim, 0};
+    if (old.slot != nullptr) draw_slot(d, old.page, old.n);
+  }
+  m.ms = esphome::millis();
+  if (more) m.value = std::min(100, m.value + STEP);
+  else if (m.value > 0) m.value = std::max(1, m.value - STEP);
+  draw_slot(d, m.page, m.n);
+}
+
+// Every 250 ms. True: Home Assistant has to hear the new brightness.
+inline bool dim_tick(Nextion *d) {
+  auto &m = state().dimming;
+  if (m.slot == nullptr) return false;
+  if (m.value != m.sent) {
+    m.sent = m.value;
+    return true;
+  }
+  if (esphome::millis() - m.ms < Dimming::KEEP_MS) return false;
+  m.slot = nullptr;
+  draw_slot(d, m.page, m.n);
+  return false;
 }
 
 // ---- entity pages ----

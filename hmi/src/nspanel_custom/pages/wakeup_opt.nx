@@ -18,7 +18,7 @@ on m_o1.up:
   if(moved==0)
   {
     printh 65 14 14 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 14 00 00 ff ff ff
   }
@@ -34,7 +34,7 @@ on m_o2.up:
   if(moved==0)
   {
     printh 65 14 15 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 14 00 00 ff ff ff
   }
@@ -50,7 +50,7 @@ on m_o3.up:
   if(moved==0)
   {
     printh 65 14 16 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 14 00 00 ff ff ff
   }
@@ -66,7 +66,7 @@ on m_o4.up:
   if(moved==0)
   {
     printh 65 14 17 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 14 00 00 ff ff ff
   }
@@ -82,7 +82,7 @@ on m_o5.up:
   if(moved==0)
   {
     printh 65 14 18 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 14 00 00 ff ff ff
   }
@@ -98,7 +98,7 @@ on m_o6.up:
   if(moved==0)
   {
     printh 65 14 19 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 14 00 00 ff ff ff
   }

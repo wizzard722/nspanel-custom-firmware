@@ -44,6 +44,7 @@ static const uint8_t CLIMATE_ROWS = 3;
 // Touches that are no component: swipes, and zones of the mode buttons and the volume bar.
 static const uint8_t SWIPE_LEFT = 250, SWIPE_RIGHT = 251;
 static const uint8_t WHEEL_HOUR = 212, WHEEL_MINUTE = 214, WHEEL_SECOND = 216;
+static const uint8_t DIM_ZONE = 200;
 static const uint8_t SWIPE_DOWN = 252, SWIPE_UP = 253;
 static const uint8_t SETTING_ZONE = 180, SETTING_CELLS = 8;
 static const uint8_t MODE_ZONE = 200, MODE_ZONES = 12;

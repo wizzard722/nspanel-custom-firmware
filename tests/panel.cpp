@@ -526,6 +526,38 @@ int main() {
   s.grid_part = 1;
   open(PAGE_GRID);
 
+  // Dimming by sliding on a tile
+  s.grid_shown = 1;
+  s.grid_part = 0;
+  picture("dim");
+  open(PAGE_GRID);
+  dim_step(d, 1, true);
+  assert(s.dimming.slot == nullptr);  // not a light that dims
+  s.grid[0][0].dim = 80;
+  s.grid[0][1].dim = 0;
+  draw_page();
+  dim_step(d, 1, false);
+  assert(s.dimming.value == 78 && dim_tick(d) && !dim_tick(d));
+  for (int i = 0; i < 60; i++) dim_step(d, 1, false);
+  assert(s.dimming.value == 1 && dim_tick(d));  // never off
+  picture("dim_fresh");
+  open(PAGE_GRID);
+  picture("dim_more");
+  dim_step(d, 2, false);
+  assert(s.dimming.value == 0 && !dim_tick(d));
+  for (int i = 0; i < 17; i++) dim_step(d, 2, true);
+  assert(s.dimming.value == 34 && s.dimming.page == 1 && s.dimming.n == 2 && dim_tick(d));
+  picture("dim_done");
+  esphome::now_ms += Dimming::KEEP_MS;
+  assert(!dim_tick(d) && s.dimming.slot == nullptr);
+  picture("dim_done_fresh");
+  open(PAGE_GRID);
+  picture("dim_end");
+  s.grid[0][0].dim = s.grid[0][1].dim = -1;
+  s.grid_shown = 0;
+  s.grid_part = 1;
+  open(PAGE_GRID);
+
   // The other pages with the top bar; each is in the ring once it has something to show
   const uint8_t before = ring_entries(ring);
   s.ent_count = 1;

@@ -54,6 +54,7 @@ saw) so it can be fixed.
 | 3.3g | Stopwatch page (action `stopwatch_page`): right button, wait, right button, left button; do the same on the screen. | It starts, stops and goes to zero; no relay switches. On home both buttons switch their relay again. |
 | 3.3i | Alarm clocks page: switch a clock off and on, change its time with the wheels and the hardware buttons, its days, light, music and curtains, save. Make a new one. | RoomControl shows the same at once. Cancel changes nothing. No relay switches while a clock is open. |
 | 3.3t | On home and a button page: move a finger from the top down, then up. | The thermostat opens and closes, back on the page where you were. A tap still works as before. |
+| 3.3w | On a button page: move a finger slowly up and down on the tile of a light, also on one that is off, and one that cannot dim. | The percentage follows the finger, the light a moment later; down stops at 1%. The tile that cannot dim opens the settings or the thermostat. A tap still switches. |
 | 3.3v | On home: swipe sideways through all pages, twice, also a little slantwise. | The thermostat and the settings never show. |
 | 3.3u | On home: move a finger from the bottom up. Change the brightness and a time, then move down. | The settings open; the brightness changes at once; both show in Home Assistant; back on home. |
 | 3.4 | Tap the weather icon. | Weather page with 5 days. |

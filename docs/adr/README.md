@@ -54,3 +54,4 @@ set the status to *Proposed* until it is accepted.
 | [0047](0047-keep-working-without-home-assistant.md) | Keep working without Home Assistant | Accepted |
 | [0048](0048-background-pictures.md) | Background pictures, chosen as a theme | Accepted |
 | [0049](0049-qr-code-button-on-home.md) | A button for the QR code on home | Accepted |
+| [0050](0050-dim-by-sliding-on-a-tile.md) | Dim a light by sliding on its tile | Accepted |

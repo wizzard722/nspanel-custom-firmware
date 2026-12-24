@@ -38,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.13.10"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.13.11"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -189,6 +189,18 @@ api:
             auto *s = nspanel_custom::slot_at(page, slot);
             if (s == nullptr) return;
             s->relay = relay == 1 || relay == 2 ? relay : 0;
+            nspanel_custom::draw_slot(id(disp1), page, slot);
+
+    - action: slot_dim  # a finger moving up or down on the tile dims the light (ADR 0050)
+      variables:
+        page: int
+        slot: int
+        brightness: int  # 0-100, 0 = off; -1: this slot does not dim
+      then:
+        - lambda: |-
+            auto *s = nspanel_custom::slot_at(page, slot);
+            if (s == nullptr) return;
+            s->dim = std::max(-1, std::min(100, (int) brightness));
             nspanel_custom::draw_slot(id(disp1), page, slot);
 
     - action: slot_state
@@ -1067,6 +1079,10 @@ interval:
           if (nspanel_custom::awake_tick(id(disp1)) || offline_changed) id(redraw).execute();
           nspanel_custom::sleep_tick(id(disp1));
           nspanel_custom::bluetooth_tick(id(disp1));
+          if (nspanel_custom::dim_tick(id(disp1))) {
+            const auto &dimming = nspanel_custom::state().dimming;
+            id(ev_dim).execute(dimming.page, dimming.n, dimming.value);
+          }
           nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
           // The sensors of what is on the screen
           const auto publish = [](text_sensor::TextSensor *sensor, const std::string &value) {
@@ -1284,6 +1300,28 @@ script:
                   page: !lambda return to_string(page);
                   slot: !lambda return to_string(slot);
                   action: !lambda return action;
+
+  - id: ev_dim  # the brightness chosen by sliding on a tile; every 250 ms while it changes
+    mode: queued
+    parameters:
+      page: int
+      slot: int
+      value: int
+    then:
+      - if:
+          condition:
+            lambda: return nspanel_custom::ha_listens();
+          then:
+            - homeassistant.event:
+                event: esphome.nspanel_custom
+                data:
+                  device_name: ${name}
+                  type: dim
+                  api_version: !lambda return nspanel_custom::API_VERSION;
+                  firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
+                  page: !lambda return to_string(page);
+                  slot: !lambda return to_string(slot);
+                  value: !lambda return to_string(value);
 
   - id: ev_detail  # a control button on the details page
     mode: queued
@@ -2133,6 +2171,17 @@ display:
               s.timer.turn(unit, (component_id - nc::WHEEL_HOUR) % 2 ? -1 : 1);
               nc::draw_timer(id(disp1));
               id(timer_changed).execute();
+              return;
+            }
+            if (page_id == nc::PAGE_GRID && component_id >= nc::DIM_ZONE && component_id < nc::DIM_ZONE + 2 * nc::TILES) {
+              if (id(touch_component) == 0) return;
+              if (s.offline) {  // the title says why, once
+                id(touch_component) = 0;
+                nc::show_hint();
+                id(redraw).execute();
+                return;
+              }
+              nc::dim_step(id(disp1), (component_id - nc::DIM_ZONE) / 2 + 1, (component_id - nc::DIM_ZONE) % 2 == 0);
               return;
             }
             if (page_id == nc::PAGE_WAKEUP && component_id >= nc::WHEEL_HOUR && component_id <= nc::WHEEL_MINUTE + 1) {

@@ -31,7 +31,7 @@ on m_bg.up:
   if(moved==0)
   {
     printh 65 10 f6 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 10 00 00 ff ff ff
   }
@@ -47,7 +47,7 @@ on m_home.up:
   if(moved==0)
   {
     printh 65 10 f7 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 10 00 00 ff ff ff
   }
@@ -63,7 +63,7 @@ on m_prev.up:
   if(moved==0)
   {
     printh 65 10 f8 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 10 00 00 ff ff ff
   }
@@ -79,7 +79,7 @@ on m_next.up:
   if(moved==0)
   {
     printh 65 10 f9 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 10 00 00 ff ff ff
   }
@@ -95,7 +95,7 @@ on m_mprev.up:
   if(moved==0)
   {
     printh 65 10 13 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 10 00 00 ff ff ff
   }
@@ -111,7 +111,7 @@ on m_mplay.up:
   if(moved==0)
   {
     printh 65 10 14 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 10 00 00 ff ff ff
   }
@@ -127,7 +127,7 @@ on m_mnext.up:
   if(moved==0)
   {
     printh 65 10 15 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 10 00 00 ff ff ff
   }
@@ -179,7 +179,7 @@ on m_close.up:
   if(moved==0)
   {
     printh 65 10 f5 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 10 00 00 ff ff ff
   }

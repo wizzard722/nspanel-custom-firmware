@@ -31,7 +31,7 @@ on m_bg.up:
   if(moved==0)
   {
     printh 65 0e f6 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0e 00 00 ff ff ff
   }
@@ -47,7 +47,7 @@ on m_home.up:
   if(moved==0)
   {
     printh 65 0e f7 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0e 00 00 ff ff ff
   }
@@ -63,7 +63,7 @@ on m_prev.up:
   if(moved==0)
   {
     printh 65 0e f8 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0e 00 00 ff ff ff
   }
@@ -79,7 +79,7 @@ on m_next.up:
   if(moved==0)
   {
     printh 65 0e f9 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0e 00 00 ff ff ff
   }
@@ -95,7 +95,7 @@ on m_hdown.up:
   if(moved==0)
   {
     printh 65 0e 13 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0e 00 00 ff ff ff
   }
@@ -111,7 +111,7 @@ on m_hup.up:
   if(moved==0)
   {
     printh 65 0e 14 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0e 00 00 ff ff ff
   }
@@ -153,7 +153,7 @@ on m_hmodes.up:
     printh 65 0e
     prints sys2,1
     printh 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0e 00 00 ff ff ff
   }
@@ -169,7 +169,7 @@ on m_close.up:
   if(moved==0)
   {
     printh 65 0e f5 00 ff ff ff
-  }else if(moved==1)
+  }else if(moved!=3)
   {
     printh 65 0e 00 00 ff ff ff
   }

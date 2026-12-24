@@ -204,14 +204,15 @@ class Page:
 
 
     def hotspot(self, name: str, x: int, y: int, w: int, h: int, zones: tuple[int, int, int] | None = None,
-                touch_id: int = 0, swipe: bool = True, wheel: int = 0) -> int:
+                touch_id: int = 0, swipe: bool = True, wheel: int | str = 0) -> int:
         """An invisible touch area over what is drawn; a swipe that starts on it changes the page (ADR 0041).
 
         The display's code tells a swipe from a tap and sends the same touch message ESPHome knows (0x65), with
         SWIPE_LEFT or SWIPE_RIGHT as the component. `zones` is (first ID, number, width): the area then reports the
         ID of the zone that is touched, for the mode buttons and the volume bar. `touch_id` is reported instead of the
         component's own ID. Without `swipe` the finger may slide over it: the volume bar. With `wheel` it
-        turns when the finger moves up or down: each WHEEL_PX reports that ID (up) or the next one (down).
+        turns when the finger moves up or down: each WHEEL_PX reports that ID (up) or the next one (down). A
+        name is a variable of the display with that ID, or 0.
 
         On release this display only knows where the touch began (tch2), so a timer follows the finger (swipe_timer).
         """
@@ -233,7 +234,7 @@ class Page:
             f"on {name}.down:", "  sys0=tch0", "  sys1=tch1", "  tx=tch0", f"  moved={0 if swipe else 2}",
             *([f"  wheel={wheel}"] if self.name in WHEEL_PAGES else []), "  tm_touch.en=1", *down,
             f"on {name}.up:", "  tm_touch.en=0",
-            *(["  if(moved==0)", "  {", *["  " + line for line in send], "  }else if(moved==1)", "  {",
+            *(["  if(moved==0)", "  {", *["  " + line for line in send], "  }else if(moved!=3)", "  {",
                f"    printh 65 {page_id:02x} 00 00 ff ff ff", "  }"] if swipe else send),
         ]
         return cid
@@ -241,11 +242,15 @@ class Page:
     def swipe_timer(self) -> None:
         """Follows the finger while a hotspot is touched: a swipe is reported as soon as it is long enough.
 
-        `moved` is 0 for a tap, 1 when the finger moved up or down, 2 on an area where it may slide, 3 after a swipe.
+        `moved` is 0 for a tap, 1 when the finger moved up or down, 2 on an area where it may slide, 3 after a swipe,
+        4 while it turns a number: then it may also drift to the side.
         `tx`, `ty` is where the finger is. Both are 0 without a touch, and it can end between reading the two: a tap
         would then be a swipe to the top. So y is read first, and a half touch is skipped.
         """
         page_id = PAGE_IDS[self.name]
+        px = DIM_PX if self.name == "grid" else WHEEL_PX
+        turning = ["      if(wheel>0)", "      {", "        moved=4",
+                   *(["        sys1=ty"] if self.name == "grid" else []), "      }"]
         self.add(name="tm_touch", type="timer", tim=50, en=0)
         self.events += [
             "on tm_touch.timer:", "  ty=tch1", "  dx=tch0", "  if(dx>0&&ty>0)", "  {", "    tx=dx", "    dy=ty-sys1", "    if(dy<0)", "    {",
@@ -253,20 +258,20 @@ class Page:
             "      dx=0-dx", f"      swipe={SWIPE_LEFT}", "    }",
             f"    if(moved<2&&dx>{SWIPE_PX}&&dx>dy)", "    {", "      moved=3", f"      printh 65 {page_id:02x}",
             "      prints swipe,1", "      printh 00 ff ff ff", "    }",
-            f"    if(moved==0&&dy>{SWIPE_PX})", "    {", "      moved=1", "    }",
+            f"    if(moved==0&&dy>{SWIPE_PX})", "    {", "      moved=1", *(turning if self.name in WHEEL_PAGES else []), "    }",
             "    dx=dx*2",  # clearly up or down, so that a slanting swipe to the side opens nothing
-            f"    if(moved==1&&dy>{SWIPE_DOWN_PX}&&dy>dx{'&&wheel==0' if self.name in WHEEL_PAGES else ''})", "    {", "      moved=3", f"      swipe={SWIPE_UP}",
+            f"    if(moved==1&&dy>{SWIPE_DOWN_PX}&&dy>dx)", "    {", "      moved=3", f"      swipe={SWIPE_UP}",
             "      if(ty>sys1)", "      {", f"        swipe={SWIPE_DOWN}", "      }",
             f"      printh 65 {page_id:02x}", "      prints swipe,1", "      printh 00 ff ff ff", "    }",
         ]
         if self.name in WHEEL_PAGES:
             self.events += [
-                "    if(moved==1&&wheel>0)", "    {",
-                "      dx=sys1-ty", f"      while(dx>={WHEEL_PX})", "      {", f"        dx=dx-{WHEEL_PX}",
-                f"        sys1=sys1-{WHEEL_PX}", f"        printh 65 {page_id:02x}", "        prints wheel,1",
+                "    if(moved==4)", "    {",
+                "      dx=sys1-ty", f"      while(dx>={px})", "      {", f"        dx=dx-{px}",
+                f"        sys1=sys1-{px}", f"        printh 65 {page_id:02x}", "        prints wheel,1",
                 "        printh 00 ff ff ff", "      }",
-                "      dx=ty-sys1", "      swipe=wheel+1", f"      while(dx>={WHEEL_PX})", "      {",
-                f"        dx=dx-{WHEEL_PX}", f"        sys1=sys1+{WHEEL_PX}", f"        printh 65 {page_id:02x}",
+                "      dx=ty-sys1", "      swipe=wheel+1", f"      while(dx>={px})", "      {",
+                f"        dx=dx-{px}", f"        sys1=sys1+{px}", f"        printh 65 {page_id:02x}",
                 "        prints swipe,1", "        printh 00 ff ff ff", "      }",
                 "    }",
             ]
@@ -308,8 +313,10 @@ class Page:
 SWIPE_LEFT, SWIPE_RIGHT, SWIPE_DOWN, SWIPE_UP = 250, 251, 252, 253
 TOP_CLOSE, TOP_BG, TOP_HOME, TOP_PREV, TOP_NEXT = 245, 246, 247, 248, 249
 SWIPE_PX = 20
-WHEEL_PAGES = ("timer", "wakeup")
+WHEEL_PAGES = ("timer", "wakeup", "grid")
 WHEEL_PX = 12  # one hour, minute or second
+DIM_PX = 4  # one step of a light's brightness, on a tile of the button pages
+DIM_ZONE = 200  # two IDs for each tile: brighter and dimmer
 WHEEL_HOUR, WHEEL_MINUTE, WHEEL_SECOND = 212, 214, 216  # finger up; the next ID is finger down
 SWIPE_DOWN_PX = 60  # down and up open the thermostat and the settings: not by a tap that slides
 MODE_ZONE, MODE_ZONES = 200, 12
@@ -515,7 +522,7 @@ def build() -> tuple[list[Page], list[str]]:
         grid.add(**drawn(text(f"g{n}m", x + 12, y + 74, w, 22, "Inter20", FG, 1, "", 40)))
         grid.add(**drawn(text(f"g{n}k", x + 12, y + 96, w, 18, "Inter16", MUTED, 1, "", 40)))
     swipe_areas(grid)
-    tile_ids = [grid.hotspot(f"m_g{n}", *TILE_AT[n - 1], TILE_W, TILE_H) for n in range(1, TILES + 1)]
+    tile_ids = [grid.hotspot(f"m_g{n}", *TILE_AT[n - 1], TILE_W, TILE_H, wheel=f"dt{n}") for n in range(1, TILES + 1)]
 
     # ---- page 2: notification ----
     notify = Page("notify")
@@ -852,6 +859,7 @@ def build() -> tuple[list[Page], list[str]]:
         "// Touches that are no component: swipes, and zones of the mode buttons and the volume bar.",
         f"static const uint8_t SWIPE_LEFT = {SWIPE_LEFT}, SWIPE_RIGHT = {SWIPE_RIGHT};",
         f"static const uint8_t WHEEL_HOUR = {WHEEL_HOUR}, WHEEL_MINUTE = {WHEEL_MINUTE}, WHEEL_SECOND = {WHEEL_SECOND};",
+        f"static const uint8_t DIM_ZONE = {DIM_ZONE};",
         f"static const uint8_t SWIPE_DOWN = {SWIPE_DOWN}, SWIPE_UP = {SWIPE_UP};",
         f"static const uint8_t SETTING_ZONE = {SETTING_ZONE}, SETTING_CELLS = {SETTING_CELLS};",
         f"static const uint8_t MODE_ZONE = {MODE_ZONE}, MODE_ZONES = {MODE_ZONES};",
