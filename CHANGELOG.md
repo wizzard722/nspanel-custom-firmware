@@ -3,6 +3,13 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.13
+
+Not released yet. Not tested on a real panel. Holds 0.13.12 below, and:
+
+- The tile of a light that dims shows its brightness as a soft yellow bar from the bottom edge, also while a finger slides
+  on it (ADR 0051). Not when the light is off or Home Assistant is away.
+
 ## 0.13.12
 
 Not released yet. Not tested on a real panel. Holds 0.13.11 below, and:

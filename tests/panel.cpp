@@ -45,6 +45,8 @@ static void open(uint8_t page) {
 }
 
 static void picture(const char *name) {
+  while (!outbox().waiting.empty()) pump(d);
+  dim_draw(d);
   while (!outbox().waiting.empty()) pump(d);  // the last picture; this display is always done at once
   printf("# %s\n", name);
 }
@@ -526,6 +528,63 @@ int main() {
   s.grid_part = 1;
   open(PAGE_GRID);
 
+  // The brightness of a light as a bar in its tile (ADR 0051)
+  static_assert(dim_bar_height(0) == 0 && dim_bar_height(1) == 4 && dim_bar_height(12) == 16 && dim_bar_height(50) == 66);
+  static_assert(dim_bar_height(66) == 86 && dim_bar_height(67) == 88 && dim_bar_height(100) == TILE_H);
+  {
+    const State before = s;
+    s.grid_shown = 1;
+    s.grid_part = 0;
+    const int levels[] = {1, 12, 30, 66, 67, 100};
+    const auto light = [&](int i, int8_t on, int dim) {
+      auto &x = s.grid[0][i] = slot("\ue335", "Lamp", "", on);
+      x.dim = dim;
+      x.info = !on ? "Off" : dim < 0 ? "On" : std::to_string(dim) + "%";
+    };
+    picture("bar");
+    for (int i = 0; i < TILES; i++) light(i, 1, levels[i]);
+    open(PAGE_GRID);
+    // Every change over the old bar must equal a page drawn anew: higher and lower, over texts and corners
+    const int from[] = {100, 2, 67, 5, 98, 28};
+    picture("bar_moved");
+    for (int i = 0; i < TILES; i++) light(i, 1, from[i]);
+    open(PAGE_GRID);
+    for (int step = 0; step < 100; step += 7)
+      for (int i = 0; i < TILES; i++) light(i, 1, (from[i] + step) % 100 + 1), draw_slot(d, 1, i + 1);
+    for (int i = 0; i < TILES; i++) light(i, 1, levels[i]), draw_slot(d, 1, i + 1);
+    picture("bar_moved_fresh");
+    open(PAGE_GRID);
+    // Off, unavailable, not a light that dims, and off with an old number: no bar
+    picture("bar_none");
+    light(0, 0, 0);
+    light(1, -1, 40);
+    light(2, 1, -1);
+    light(3, 0, 40);
+    draw_page();
+    assert((sent().value["g1.bar"] & 0xFFFF) == 0 && (sent().value["g2.bar"] & 0xFFFF) == 0);
+    assert((sent().value["g3.bar"] & 0xFFFF) == 0 && (sent().value["g4.bar"] & 0xFFFF) == 0);
+    assert((sent().value["g5.bar"] & 0xFFFF) == 88);
+    picture("bar_none_fresh");
+    open(PAGE_GRID);
+    // Without Home Assistant the number may be old: hidden, and back after it
+    picture("bar_offline");
+    s.offline = true;
+    draw_page();
+    assert((sent().value["g5.bar"] & 0xFFFF) == 0 && s.grid[0][4].dim == 67);
+    picture("bar_offline_fresh");
+    open(PAGE_GRID);
+    s.offline = false;
+    picture("bar_light");
+    for (int i = 0; i < TILES; i++) light(i, 1, levels[i]);
+    light_theme();
+    for (auto &x : s.grid[0]) x.color_on = theme_color(THEME_ACCENT);
+    draw_page();
+    assert(dim_bar_color() == BAR_ON_LIGHT);
+    picture("bar_end");
+    s = before;
+    open(PAGE_GRID);
+  }
+
   // Dimming by sliding on a tile
   s.grid_shown = 1;
   s.grid_part = 0;
@@ -540,6 +599,9 @@ int main() {
   assert(s.dimming.value == 78 && dim_tick(d) && !dim_tick(d));
   for (int i = 0; i < 60; i++) dim_step(d, 1, false);
   assert(s.dimming.value == 1 && dim_tick(d));  // never off
+  while (!outbox().waiting.empty()) pump(d);
+  dim_draw(d);  // 61 steps are drawn once
+  assert(outbox().waiting.size() < 12 && !s.dimming.stale);
   picture("dim_fresh");
   open(PAGE_GRID);
   picture("dim_more");
