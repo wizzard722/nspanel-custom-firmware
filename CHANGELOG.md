@@ -5,7 +5,7 @@ Versions follow [Semantic Versioning](https://semver.org): the major number chan
 
 ## 1.0.0
 
-Pre-release: CI compiles it and draws its screens on a simulated display. Only parts of it ran on a real panel so far;
+The first main release. CI compiles it and draws its screens on a simulated display. Only parts of it ran on a real panel so far;
 the list to go through is
 [docs/panel-test.md](https://github.com/wizzard722/nspanel-custom-firmware/blob/v1.0.0/docs/panel-test.md). It is everything of test builds 0.12.2 to 0.13.23
 below, which were never released, so this is the update from 0.11.0.

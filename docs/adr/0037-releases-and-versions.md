@@ -39,5 +39,5 @@ belongs to its firmware. Until now everything followed `main`.
 
 ## Amendment (2026-12-24): 1.0.0 before the panel tests
 
-- 1.0.0 holds all test builds since 0.11.0. Paul chose the number before the tests in `docs/panel-test.md` were done, so it
-  is published as a pre-release. It becomes a normal release after those tests; fixes until then are 1.0.x.
+- 1.0.0 holds all test builds since 0.11.0. Paul chose the number before the tests in `docs/panel-test.md` were done, and
+  chose to publish it as a normal release, not a pre-release. What those tests find is fixed in 1.0.x.

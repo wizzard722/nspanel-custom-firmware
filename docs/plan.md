@@ -124,7 +124,7 @@ integration can pin a firmware release.
 
 Done (ADR 0037): `CHANGELOG.md`, [install.md](install.md), [migration.md](migration.md), the *Release* workflow
 (tag + GitHub release with the TFT), `firmware_ref` for a fixed release. Left: pictures in the install guide (need
-a real panel), and the panel tests, after which pre-release v1.0.0 becomes a normal release.
+a real panel), and the panel tests. v1.0.0 is a normal release before those tests, at Paul's choice.
 
 ## Total
 
