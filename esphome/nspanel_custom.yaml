@@ -47,6 +47,7 @@ esphome:
       then:
         - switch.turn_on: screen_power
         - lambda: |-
+            nspanel_custom::load_kept_config();
             char line[64];
             snprintf(line, sizeof(line), "app: Firmware %s, ESPHome %s", nspanel_custom::FIRMWARE_VERSION, ESPHOME_VERSION);
             nspanel_custom::boot_log(nullptr, line);
@@ -128,8 +129,6 @@ api:
             - lambda: |-
                 auto &s = nspanel_custom::state();
                 if (!s.boot_done) nspanel_custom::boot_log(id(disp1), "api: Home Assistant client disconnected", 'W');
-                s.offline = true;
-                nspanel_custom::draw_status(id(disp1));
   on_client_connected:
     then:
       - lambda: |-
@@ -138,8 +137,7 @@ api:
             nspanel_custom::boot_log(id(disp1), "api: Home Assistant client connected");
             nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_API);
           }
-          s.offline = false;
-          nspanel_custom::draw_status(id(disp1));
+          if (client_info.rfind("Home Assistant", 0) == 0) nspanel_custom::ha_connected();
       - script.execute: ask_config_on_connect
       # The start-up log is over before a log viewer can connect, so report versions and configuration to each one
       - delay: 1s
@@ -178,6 +176,18 @@ api:
             s->state = state < 0 ? -1 : (state > 0 ? 1 : 0);
             s->color_on = color_on;
             s->color_off = color_off;
+            nspanel_custom::draw_slot(id(disp1), page, slot);
+
+    - action: slot_relay  # the relay of the panel that a slot switches (1 or 2, 0 = none): works without Home Assistant
+      variables:
+        page: int
+        slot: int
+        relay: int
+      then:
+        - lambda: |-
+            auto *s = nspanel_custom::slot_at(page, slot);
+            if (s == nullptr) return;
+            s->relay = relay == 1 || relay == 2 ? relay : 0;
             nspanel_custom::draw_slot(id(disp1), page, slot);
 
     - action: slot_state
@@ -602,6 +612,7 @@ api:
       then:
         - lambda: |-
             nspanel_custom::state().config_done = true;
+            nspanel_custom::state().refreshing = false;
             id(config_version).publish_state(version);
         - script.stop: ask_config
         - lambda: |-
@@ -609,6 +620,7 @@ api:
             nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_CONFIG);
         - script.execute: boot_finish
         - script.execute: redraw
+        - script.execute: keep_config
 
     - action: notify  # a message; messages queue by priority (firmware ADR 0036)
       variables:
@@ -986,8 +998,9 @@ ota:
     id: ota_esphome
 
 wifi:
-  # Reboot only when Wi-Fi itself stays gone this long; a reboot then often clears a stuck radio
-  reboot_timeout: 15min
+  # Never reboot for Wi-Fi from here: that would stop a timer and blink the relays. The interval of a minute below
+  # restarts only the radio (firmware ADR 0047).
+  reboot_timeout: 0s
   # No power saving: the radio stays awake, so the connection is steadier and replies come faster
   power_save_mode: none
   # Wi-Fi network and password: from the device YAML (normally !secret wifi_ssid / wifi_password).
@@ -1006,6 +1019,7 @@ wifi:
           if (!addrs.empty()) nspanel_custom::boot_log(id(disp1), std::string("wifi: IP ") + addrs[0].str_to(ipbuf));
         }
         nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_WIFI);
+        nspanel_custom::state().wifi_seen = true;
     - script.execute: update_boot_info
   on_disconnect:
     - lambda: |-
@@ -1024,7 +1038,8 @@ interval:
     then:
       - lambda: |-
           if (nspanel_custom::state().boot_log_dirty) nspanel_custom::draw_boot_log(id(disp1));
-          if (nspanel_custom::awake_tick(id(disp1))) id(redraw).execute();
+          const bool offline_changed = nspanel_custom::offline_tick(id(ha_time).now());
+          if (nspanel_custom::awake_tick(id(disp1)) || offline_changed) id(redraw).execute();
           nspanel_custom::sleep_tick(id(disp1));
           nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
           // The sensors of what is on the screen
@@ -1077,7 +1092,7 @@ interval:
           }
           if (s.stopwatch.running) nspanel_custom::draw_status(id(disp1));
           for (auto &m : s.media)
-            if (m.playing && m.position < m.duration) m.position++;
+            if (m.playing && !s.offline && m.position < m.duration) m.position++;
           nspanel_custom::draw_media_position(id(disp1));
           auto &c = s.countdown;
           if (c.left > 0) {
@@ -1106,13 +1121,24 @@ interval:
             lambda: return nspanel_custom::state().display_page == nspanel_custom::PAGE_BOOT && id(display_ready);
           then:
             - script.execute: update_boot_info
-  # Show Wi-Fi setup instructions on the screen while the setup hotspot is open
+  # No Wi-Fi: restart the radio every 15 minutes, in case it hangs. Only after a day the panel itself, once nothing runs.
+  - interval: 60s
+    then:
+      - lambda: |-
+          static uint32_t minutes = 0;
+          if (wifi::global_wifi_component->is_connected()) minutes = 0;
+          if (wifi::global_wifi_component->is_connected() || nspanel_custom::hotspot_in_use()) return;
+          minutes++;
+          if (minutes >= 24 * 60 && !nspanel_custom::screen_in_use()) App.safe_reboot();
+          else if (minutes % 15 == 0) id(restart_radio).execute();
+  # Show Wi-Fi setup instructions on the screen while the setup hotspot is open. Not when the panel was connected
+  # since its start: then the network is only away for a while, and the screen stays as it is.
   - interval: 5s
     then:
       - lambda: |-
           auto &s = nspanel_custom::state();
           const bool ap = wifi::global_wifi_component->is_ap_active();
-          if (ap && id(display_ready) && !s.wifi_setup_shown) {
+          if (ap && id(display_ready) && !s.wifi_setup_shown && !s.wifi_seen) {
             nspanel_custom::boot_log(id(disp1), "wifi: Setup hotspot ${name}-setup open", 'W');
             s.boot_done = true;
             s.wifi_setup_shown = true;
@@ -1157,6 +1183,16 @@ time:
               lambda: return !nspanel_custom::state().boot_done && !nspanel_custom::state().config_done;
             then:
               - script.execute: boot_wait_config
+
+  # Keeps the clock right without Home Assistant, also after a restart, as long as there is internet
+  - platform: sntp
+    id: internet_time
+    on_time_sync:
+      then:
+        - lambda: |-
+            if (!nspanel_custom::state().boot_done)
+              nspanel_custom::boot_log(id(disp1), "time: Synced with the internet");
+            nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
 
 globals:
   - id: thermostat_relay  # relay the thermostat switches: 0 none, 1 or 2; kept over restarts
@@ -1539,17 +1575,36 @@ script:
                 nspanel_custom::boot_log(id(disp1), "api: No configuration yet, starting; it applies when it comes", 'W');
             - script.execute: boot_finish
 
-  - id: boot_timeout  # without Home Assistant, go to home after 90 s anyway: the panel works without it
+  # Without Home Assistant, go to home anyway: the panel works without it. Sooner with the configuration in flash
+  - id: boot_timeout
     then:
-      - delay: 90s
+      - delay: !lambda 'return nspanel_custom::state().config_kept ? 30000 : 90000;'
       - if:
           condition:
             lambda: return !nspanel_custom::state().boot_done;
           then:
             - lambda: |-
-                nspanel_custom::boot_log(id(disp1), "api: No configuration, starting without HA", 'W');
+                nspanel_custom::boot_log(id(disp1), nspanel_custom::state().config_kept
+                                             ? "api: No Home Assistant, starting with the last configuration"
+                                             : "api: No configuration, starting without HA", 'W');
             - delay: 3s
             - script.execute: boot_finish
+
+  - id: keep_config  # in flash, for a start without Home Assistant; once after several changes in a row
+    mode: restart
+    then:
+      - delay: 10s
+      - lambda: |-
+          nspanel_custom::keep_config();
+          nspanel_custom::keep_timezone();
+
+  - id: restart_radio
+    mode: single
+    then:
+      - logger.log: "No Wi-Fi for 15 minutes, restarting the radio"
+      - wifi.disable:
+      - delay: 2s
+      - wifi.enable:
 
   # ---- display watchdog ----
   # If the display has not answered 45 s after boot (or after a restart of it), switch its power off and on,
@@ -2085,6 +2140,7 @@ display:
                 component_id < nc::VOLUME_ZONE + nc::VOLUME_ZONES && touched >= nc::VOLUME_ZONE) {
               auto &m = s.media[s.media_shown];
               if (m.volume < 0) return;
+              if (s.offline) { nc::show_hint(); id(redraw).execute(); return; }
               m.volume = (component_id - nc::VOLUME_ZONE) * 5;
               nc::draw_media(id(disp1));
               id(ev_detail).execute(m.key, 0, "set", to_string(m.volume));
@@ -2093,6 +2149,11 @@ display:
             if (component_id != touched) return;  // released somewhere else
             const bool long_press = millis() - id(touch_started_ms) >= ${long_press_ms};
             const std::string action = long_press ? "long" : "short";
+            if (s.offline && nc::needs_ha(page_id, component_id)) {  // grey: the title says why (firmware ADR 0047)
+              nc::show_hint();
+              id(redraw).execute();
+              return;
+            }
 
             if (page_id == nc::PAGE_CLOCK) { nc::go_page(id(disp1), nc::wake_page()); return; }
             if (page_id == nc::PAGE_HOME) {
@@ -2109,7 +2170,11 @@ display:
               const uint8_t tile = nc::tile_for(component_id);
               const int n = s.grid_part * nc::TILES + tile;
               const auto *slot = nc::slot_at(s.grid_shown, n);
-              if (tile > 0 && slot != nullptr && !slot->empty()) id(ev_tap).execute(s.grid_shown, n, action);
+              if (s.offline && slot != nullptr && slot->relay > 0) {  // as the hardware buttons
+                if (long_press || id(thermostat_relay) == slot->relay) return;
+                if (slot->relay == 2) id(relay2).toggle();
+                else id(relay1).toggle();
+              } else if (tile > 0 && slot != nullptr && !slot->empty()) id(ev_tap).execute(s.grid_shown, n, action);
             } else if (page_id == nc::PAGE_ENTITIES) {
               uint8_t row = nc::entity_row_for(component_id);
               if (row > 0 && !s.ent[s.ent_shown - 1][row - 1].empty())
@@ -2149,12 +2214,11 @@ display:
               while (n < nc::WAKEUP_ROWS && component_id != ROWS[n] && component_id != ON[n]) n++;
               const size_t i = w.part * nc::WAKEUP_ROWS + n;
               if (!add && (n == nc::WAKEUP_ROWS || i >= w.list.size())) return;
-              w.note.clear();
               if (add || component_id == ROWS[n]) {
                 w.edit = add ? nc::Wakeup{} : w.list[i];
                 id(ev_wakeup).execute("edit", 0, 0);  // Home Assistant keeps its light, music and curtains until Save
                 nc::go_page(id(disp1), nc::PAGE_WAKEUP);
-              } else if (nc::ha_listens()) {
+              } else {
                 w.list[i].enabled = !w.list[i].enabled;
                 w.edit = w.list[i];
                 id(ev_wakeup).execute("enabled", 0, 0);
@@ -2163,13 +2227,10 @@ display:
             } else if (page_id == nc::PAGE_WAKEUP) {
               auto &w = s.wakeups;
               auto &c = w.edit;
-              w.note.clear();
               if (component_id == nc::WAKEUP_CANCEL) { nc::go_page(id(disp1), nc::PAGE_WAKEUPS); return; }
               const bool part = component_id == nc::WAKEUP_LIGHT || component_id == nc::WAKEUP_MUSIC || component_id == nc::WAKEUP_COVERS;
               if (part || component_id == nc::WAKEUP_SAVE) {
-                if (!nc::ha_listens()) {
-                  w.note = nc::is_dutch() ? "Geen verbinding met Home Assistant" : "No connection to Home Assistant";
-                } else if (part) {
+                if (part) {
                   id(ev_wakeup).execute(component_id == nc::WAKEUP_LIGHT ? "light" : component_id == nc::WAKEUP_MUSIC ? "music" : "covers", 0, 0);
                 } else {
                   id(ev_wakeup).execute("save", 0, 0);
@@ -2296,7 +2357,10 @@ switch:
     on_state:
       - lambda: |-
           auto &s = nspanel_custom::state();
-          if (!s.bar_from_ha[0]) { s.bar[0] = x ? 1 : 0; nspanel_custom::draw_bars(id(disp1)); }
+          s.relay[0] = x;
+          if (!s.bar_from_ha[0]) s.bar[0] = x ? 1 : 0;
+          nspanel_custom::draw_bars(id(disp1));
+          if (s.offline && s.display_page == nspanel_custom::PAGE_GRID) nspanel_custom::draw_grid(id(disp1));
   - platform: gpio
     id: relay2
     name: Relay 2
@@ -2305,7 +2369,10 @@ switch:
     on_state:
       - lambda: |-
           auto &s = nspanel_custom::state();
-          if (!s.bar_from_ha[1]) { s.bar[1] = x ? 1 : 0; nspanel_custom::draw_bars(id(disp1)); }
+          s.relay[1] = x;
+          if (!s.bar_from_ha[1]) s.bar[1] = x ? 1 : 0;
+          nspanel_custom::draw_bars(id(disp1));
+          if (s.offline && s.display_page == nspanel_custom::PAGE_GRID) nspanel_custom::draw_grid(id(disp1));
 
 text_sensor:
   - platform: template

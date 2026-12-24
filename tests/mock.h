@@ -3,7 +3,9 @@
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <ctime>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -21,6 +23,27 @@ inline int esp_http_client_perform(void *) { return 0; }
 inline int esp_http_client_get_status_code(void *) { return 0; }
 inline void esp_http_client_cleanup(void *) {}
 inline const char *esp_err_to_name(int) { return ""; }
+struct wifi_sta_list_t { int num; };
+inline int esp_wifi_ap_get_sta_list(wifi_sta_list_t *) { return 1; }
+// Flash with one value per key
+enum { NVS_READONLY, NVS_READWRITE };
+typedef int nvs_handle_t;
+inline std::map<std::string, std::string> flash;
+inline int flash_writes = 0;
+inline int nvs_open(const char *, int, nvs_handle_t *) { return ESP_OK; }
+inline int nvs_get_blob(nvs_handle_t, const char *key, void *out, size_t *size) {
+  if (!flash.count(key)) return 1;
+  if (out) memcpy(out, flash[key].data(), *size);
+  *size = flash[key].size();
+  return ESP_OK;
+}
+inline int nvs_set_blob(nvs_handle_t, const char *key, const void *data, size_t size) {
+  flash[key].assign(static_cast<const char *>(data), size);
+  flash_writes++;
+  return ESP_OK;
+}
+inline int nvs_commit(nvs_handle_t) { return ESP_OK; }
+inline void nvs_close(nvs_handle_t) {}
 
 namespace esphome {
 inline uint32_t now_ms = 0;
@@ -36,6 +59,12 @@ struct Preferences {
   bool sync() { return true; }
 };
 static Preferences *global_preferences = nullptr;
+namespace time {
+struct ParsedTimezone { int32_t std_offset_seconds; };
+inline ParsedTimezone global_tz{};
+inline void set_global_tz(const ParsedTimezone &tz) { global_tz = tz; }
+inline const ParsedTimezone &get_global_tz() { return global_tz; }
+}  // namespace time
 namespace watchdog { struct WatchdogManager { explicit WatchdogManager(uint32_t) {} }; }
 namespace uart {
 struct UARTComponent {

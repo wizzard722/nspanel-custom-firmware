@@ -13,6 +13,7 @@ static Nextion *const d = &display;
 static esphome::ESPTime now{21, 48, 2, 12, {0, 48, 21, 7, 11, 126, 1, 340, 0}};  // Monday, December 7
 
 static void test_sleep();
+static void test_offline();
 
 static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
   switch (state().display_page) {
@@ -27,6 +28,8 @@ static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
     case PAGE_TIMER: return draw_timer(d);
     case PAGE_STOPWATCH: return draw_stopwatch(d);
     case PAGE_ALARM: return draw_alarm(d);
+    case PAGE_DETAILS: return draw_details(d);
+    case PAGE_GRAPH: return draw_graph(d);
     case PAGE_WAKEUPS: return draw_wakeups(d);
     case PAGE_WAKEUP: return draw_wakeup(d);
     case PAGE_WAKEUP_OPT: return draw_wakeup_options(d);
@@ -147,6 +150,7 @@ static void test_ha_listens() {
   assert(!ha_listens());
   api->states = true;
   assert(ha_listens());
+  api->clients.clear();
 }
 
 static Message message(const char *id, const char *title, const std::string &text, int priority = 0) {
@@ -184,11 +188,42 @@ static void test_messages() {
   s.boot_done = false;
 }
 
+// The configuration kept in flash: what a panel shows that starts without Home Assistant.
+static void test_kept() {
+  auto &s = state();
+  s.grid[0][1].relay = 2;
+  esphome::time::global_tz.std_offset_seconds = -3600;
+  keep_config();
+  keep_timezone();
+  keep_config();
+  assert(flash_writes == 2);  // the same again is not written
+  const State before = s;
+  s = State{};
+  esphome::time::global_tz.std_offset_seconds = 0;
+  load_kept_config();
+  assert(s.config_kept && s.refreshing && s.offline && esphome::time::global_tz.std_offset_seconds == -3600);
+  assert(s.room == "Living room" && s.settings.language == "en" && s.grid_count == 2 && s.grid_title[1] == "Scenes");
+  assert(s.grid[0][1].relay == 2 && s.grid[0][1].label == "Dining table" && s.grid[1][0].centered);
+  assert(s.grid[0][0].info.empty() && s.temp_out.empty() && s.values[0].value.empty());  // no old values
+  // Cut off, too long, of another version or not there: nothing of it is used
+  const std::string good = flash["config"];
+  for (const std::string &bad : {good.substr(0, good.size() - 1), good + "x", "x" + good, std::string()}) {
+    s = State{};
+    flash["config"] = bad;
+    load_kept_config();
+    assert(!s.config_kept && s.room.empty() && s.grid_count == 0);
+  }
+  s = before;
+  s.grid[0][1].relay = 0;
+}
+
 int main() {
   test_messages();
   test_ha_listens();
   test_pump();
   auto &s = state();
+  assert(!offline_tick(now) && s.offline);  // until Home Assistant is there
+  s.offline = false;
   s.settings.language = "en";
   s.settings.date_format = "%A, %B %e";
   s.room = "Living room";
@@ -311,6 +346,7 @@ int main() {
   s.values[2] = {"", "1.2 kW", "Power"};
   s.values[3] = {"", "3 on", "Lights"};
   s.bar[0] = 1;
+  test_kept();
   assert(ring_entries(ring) == 8 && ring[1].index == 0 && ring[2].part == 1);
   picture("home_full");
   open(PAGE_HOME);
@@ -356,6 +392,7 @@ int main() {
   limits.turn(3600, -1);
   limits.turn(1, 5);
   assert(limits.left_s == 23 * 3600 + 9 * 60 + 5);
+  test_offline();
   s.stopwatch.toggle();
   esphome::now_ms += 61000;
   assert(s.stopwatch.elapsed_ms() == 61000);
@@ -549,4 +586,100 @@ static void test_sleep() {
 
   assert(ha_changed(HA_BRIGHTNESS, 80) && !ha_changed(HA_BRIGHTNESS, 80) && ha_changed(HA_SLEEP_S, 80));
   assert(ha_changed(HA_BRIGHTNESS, 70));
+}
+
+// Home Assistant goes away and comes back while each page is open.
+static void test_offline() {
+  auto &s = state();
+  static esphome::api::APIConnection ha{"Home Assistant 2026.12.3"};
+  auto *api = esphome::api::global_api_server;
+  const auto old_state = s;
+  s.config_done = true;
+  s.grid_shown = 1;
+  s.grid_part = 0;
+  s.ent_shown = 1;
+  s.climate_shown = s.media_shown = SOURCE_RING;
+  s.grid[0][2].relay = 1;
+  s.relay[0] = true;
+  s.own_temp = 21.4f;
+  s.settings.home_after_s = 0;
+  s.alarm.title = "Alarm";
+  s.alarm.state = "Disarmed";
+  for (auto &mode : s.alarm.modes) mode = {"Arm away", "arm"};
+  s.details.title = s.details.key = "Ceiling";
+  s.details.state = "On";
+  for (auto &b : s.details.buttons) b = {"\ue335", "On", true};
+  s.wakeups.on = true;
+  s.wakeups.has = 7;
+  s.wakeups.list = {{"w1", "Work days", "Mo Tu We Th Fr", 7 * 60, 0x1F, false, true}};
+  s.wakeups.edit = s.wakeups.list[0];
+  s.wakeups.option_title = "Music";
+  s.wakeups.options[0] = {"Player", "Bedroom", true};
+  auto m = message("bell", "Doorbell", "Front door");
+  m.action = "Open door";
+  s.messages = {m};
+  s.graph.title = "Humidity";
+  s.graph.now = "54%";
+  s.graph.points = std::vector<uint8_t>(GRAPH_POINTS, 90);
+  for (const uint8_t page : {PAGE_HOME, PAGE_GRID, PAGE_ENTITIES, PAGE_WEATHER, PAGE_UTILITIES, PAGE_THERMOSTAT, PAGE_MEDIA,
+                             PAGE_ALARM, PAGE_DETAILS, PAGE_NOTIFY, PAGE_WAKEUPS, PAGE_WAKEUP, PAGE_WAKEUP_OPT, PAGE_GRAPH}) {
+    const std::string name = PAGE_NAMES[page];
+    api->clients = {&ha};
+    api->states = true;
+    offline_tick(now);
+    picture((name + "_before").c_str());
+    open(page);
+    picture((name + "_offline").c_str());
+    api->clients.clear();
+    assert(offline_tick(now) && s.offline && s.offline_since == "21:48" && !offline_tick(now));
+    draw_page();
+    picture((name + "_offline_fresh").c_str());
+    open(page);
+    picture((name + "_hint").c_str());
+    show_hint();
+    draw_page();
+    picture((name + "_hint_over").c_str());
+    esphome::now_ms += 2999;
+    assert(!offline_tick(now));
+    esphome::now_ms++;
+    assert(offline_tick(now) && !s.hint);
+    draw_page();
+    picture((name + "_hint_over_fresh").c_str());
+    open(page);
+    // Back: grey until the configuration has come again; the page stays open
+    api->clients = {&ha};
+    ha_connected();
+    assert(!offline_tick(now) && s.offline);
+    s.config_done = true;  // as the action config_done
+    s.refreshing = false;
+    picture((name + "_returned").c_str());
+    assert(offline_tick(now) && !s.offline && s.display_page == page);
+    draw_page();
+    picture((name + "_returned_fresh").c_str());
+    open(page);
+  }
+  // A firmware used without NSPanel Control never gets a configuration, so nothing is waited for
+  s.config_done = false;
+  ha_connected();
+  assert(!s.refreshing);
+
+  s.offline = true;
+  s.display_page = PAGE_GRID;
+  int first = 0, relay = 0;
+  for (int id = 1; id < 100; id++) {
+    if (tile_for(id) == 1) first = id;
+    if (tile_for(id) == 3) relay = id;
+  }
+  assert(needs_ha(PAGE_GRID, first) && !needs_ha(PAGE_GRID, relay));
+  assert(!needs_ha(PAGE_HOME, HOME_CLOCK) && !needs_ha(PAGE_DETAILS, DETAILS_BACK) && !needs_ha(PAGE_TIMER, TIMER_START));
+  assert(needs_ha(PAGE_NOTIFY, NOTIFY_ACTION) && !needs_ha(PAGE_NOTIFY, NOTIFY_OK));
+  assert(needs_ha(PAGE_WAKEUP, WAKEUP_SAVE) && !needs_ha(PAGE_WAKEUP, WAKEUP_CANCEL) && !needs_ha(PAGE_WAKEUP_OPT, WAKEUP_BACK));
+  assert(needs_ha(PAGE_THERMOSTAT, CLIMATE_UP) && needs_ha(PAGE_ALARM, ALARM_MODE1));
+  s.climate_shown = SOURCE_PANEL;
+  assert(!needs_ha(PAGE_THERMOSTAT, CLIMATE_UP));
+  assert(temp_in_text().substr(0, 4) == "21.4");  // the panel's own sensor, not the last value of Home Assistant
+  s.timer.running = true;
+  assert(status_text().substr(0, 5) == "Timer");
+  api->clients.clear();
+  s = old_state;
 }

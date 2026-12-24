@@ -5,6 +5,7 @@
 #include <cmath>
 #include <deque>
 #include <map>
+#include <memory>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -17,6 +18,8 @@
 #include <esp_chip_info.h>
 #include <esp_http_client.h>
 #include <esp_system.h>
+#include <esp_wifi.h>
+#include <nvs.h>
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
 #include "esphome/core/defines.h"
@@ -24,6 +27,7 @@
 #include "esphome/core/log.h"
 #include "esphome/core/preferences.h"
 #include "esphome/core/time.h"
+#include "esphome/components/time/posix_tz.h"
 #include "esphome/components/watchdog/watchdog.h"
 #include "nspanel_custom_ids.h"
 
@@ -175,6 +179,7 @@ struct Slot {
   std::string info;       // second line, e.g. "On · 80%"
   bool centered{false};   // icon and name in the middle (scenes)
   int8_t state{0};
+  uint8_t relay{0};       // 1 or 2: this tile switches that relay of the panel, also without Home Assistant
   uint16_t color_on{0xFD20};   // amber
   uint16_t color_off{0xFFFF};  // white
   bool empty() const { return icon.empty() && label.empty(); }
@@ -390,7 +395,6 @@ struct Wakeups {
   uint8_t part{0};    // the 3 shown
   std::vector<Wakeup> list;
   Wakeup edit;        // the one being changed; nothing is kept until Save
-  std::string note;   // instead of the title of its page, e.g. no connection
   std::string option_title;
   WakeupOption options[WAKEUP_OPTIONS];
   uint8_t parts() const { return std::max<size_t>(1, (list.size() + WAKEUP_ROWS - 1) / WAKEUP_ROWS); }
@@ -430,6 +434,7 @@ struct State {
   // Bars of the hardware buttons: -1 hidden, 0 off, 1 on. They follow the relays until the integration sets them.
   int8_t bar[2]{0, 0};
   bool bar_from_ha[2]{false, false};
+  bool relay[2]{false, false};
   // Entity pages 1-4 (one display page, filled per entity page)
   EntityRow ent[MAX_GRID_PAGES][ENTITY_ROWS];
   std::string ent_title[MAX_GRID_PAGES];
@@ -466,7 +471,14 @@ struct State {
   Settings settings;
   Theme theme;
   bool config_done{false};
-  bool offline{false};
+  // Without Home Assistant (firmware ADR 0047)
+  bool offline{true};             // no Home Assistant, or it has not sent the values again yet
+  bool refreshing{false};         // Home Assistant is back, its configuration not yet
+  std::string offline_since;      // "14:05"; empty when unknown, e.g. since the start
+  bool hint{false};               // the title says that Home Assistant is away, after a tap that needs it
+  uint32_t hint_ms{0};
+  bool config_kept{false};        // the configuration was read from flash at the start
+  bool wifi_seen{false};          // connected since the start
   bool wifi_setup_shown{false};
   // Boot screen
   std::string device_name;
@@ -480,6 +492,153 @@ struct State {
 inline State &state() {
   static State s;
   return s;
+}
+
+// ---- without Home Assistant (firmware ADR 0047) ----
+// The configuration kept in flash, for a start without Home Assistant. Only what makes sense then: no values, no pages
+// that show nothing else, and nothing secret (the QR code may hold a Wi-Fi password).
+struct Kept {
+  std::string data;
+  bool loading{false}, bad{false};
+  size_t pos{0};
+
+  void raw(void *value, size_t size) {
+    if (!loading) data.append(static_cast<const char *>(value), size);
+    else if (bad || pos + size > data.size()) bad = true;
+    else memcpy(value, data.data() + pos, size), pos += size;
+  }
+  template<typename T> void operator()(T &value) { raw(&value, sizeof(value)); }
+  void operator()(std::string &value) {
+    uint16_t size = value.size();
+    (*this)(size);
+    if (!loading) data.append(value, 0, size);
+    else if (bad || pos + size > data.size()) bad = true;
+    else value = data.substr(pos, size), pos += size;
+  }
+};
+
+// Reads or writes every kept field, in this order. The firmware version comes first: another version keeps other fields.
+inline bool keep(Kept &k, State &s) {
+  const uint32_t version = esphome::fnv1_hash(FIRMWARE_VERSION);
+  uint32_t kept_version = version;
+  k(kept_version);
+  if (kept_version != version) return false;
+  auto &st = s.settings;
+  k(st.time_format), k(st.date_format), k(st.language), k(st.relay1_local), k(st.relay2_local);
+  k(st.decimal_separator), k(st.temp_decimals), k(st.temp_unit), k(st.unit_space);
+  k(st.night_brightness), k(st.night_from), k(st.night_to);
+  k(s.idle_s), k(s.theme.color), k(s.theme.name), k(s.room);
+  k(s.timer.on), k(s.stopwatch.on), k(s.grid_count);
+  for (auto &title : s.grid_title) k(title);
+  const auto slot = [&k](Slot &x) {
+    k(x.icon), k(x.label), k(x.centered), k(x.relay), k(x.color_on), k(x.color_off);
+  };
+  for (auto &x : s.home) slot(x);
+  for (auto &page : s.grid)
+    for (auto &x : page) slot(x);
+  return !k.bad && (!k.loading || k.pos == k.data.size()) && s.grid_count <= MAX_GRID_PAGES;
+}
+
+static const char *const KEPT_NAMESPACE = "nspanel";
+
+inline std::string read_kept(const char *key) {
+  nvs_handle_t nvs;
+  if (nvs_open(KEPT_NAMESPACE, NVS_READONLY, &nvs) != ESP_OK) return "";
+  size_t size = 0;
+  std::string data;
+  if (nvs_get_blob(nvs, key, nullptr, &size) == ESP_OK) {
+    data.resize(size);
+    if (nvs_get_blob(nvs, key, &data[0], &size) != ESP_OK) data.clear();
+  }
+  nvs_close(nvs);
+  return data;
+}
+
+// Written only when it changed: this comes after every config_done, and flash wears.
+inline void write_kept(const char *key, const std::string &data) {
+  if (read_kept(key) == data) return;
+  nvs_handle_t nvs;
+  esp_err_t err = nvs_open(KEPT_NAMESPACE, NVS_READWRITE, &nvs);
+  if (err == ESP_OK) {
+    err = nvs_set_blob(nvs, key, data.data(), data.size());
+    if (err == ESP_OK) err = nvs_commit(nvs);
+    nvs_close(nvs);
+  }
+  if (err == ESP_OK) ESP_LOGI("nspanel", "Kept the %s for a start without Home Assistant", key);
+  else ESP_LOGW("nspanel", "Could not keep the %s: %s", key, esp_err_to_name(err));
+}
+
+inline void keep_config() {
+  Kept k;
+  keep(k, state());
+  write_kept("config", k.data);
+}
+
+// First into a copy: data that does not fit must not leave half a configuration.
+inline bool load_kept(const std::string &data) {
+  auto copy = std::make_unique<State>();
+  for (State *to : {copy.get(), &state()}) {
+    Kept k;
+    k.data = data;
+    k.loading = true;
+    if (!keep(k, *to)) return false;
+  }
+  return true;
+}
+
+// The time zone comes from Home Assistant too. Without it the clock has the one of the computer that built the firmware.
+inline void keep_timezone() {
+  const auto &tz = esphome::time::get_global_tz();
+  write_kept("timezone", std::string(reinterpret_cast<const char *>(&tz), sizeof(tz)));
+}
+
+// At the start, before anything is drawn.
+inline void load_kept_config() {
+  auto &s = state();
+  s.config_kept = s.refreshing = load_kept(read_kept("config"));
+  const std::string data = read_kept("timezone");
+  esphome::time::ParsedTimezone tz;
+  if (data.size() != sizeof(tz)) return;
+  memcpy(&tz, data.data(), sizeof(tz));
+  esphome::time::set_global_tz(tz);
+}
+
+// Every 250 ms. True: the page must be drawn again.
+inline bool offline_tick(esphome::ESPTime now) {
+  auto &s = state();
+  const bool offline = !ha_listens() || s.refreshing;
+  const bool hint_over = s.hint && esphome::millis() - s.hint_ms >= 3000;
+  if (hint_over) s.hint = false;
+  if (offline == s.offline) return hint_over;
+  s.offline = offline;
+  s.hint = false;
+  s.offline_since = offline && now.is_valid() ? now.strftime("%H:%M") : "";
+  return true;
+}
+
+// Home Assistant connected. What it knew before may have changed meanwhile, so the panel asks for everything again.
+inline void ha_connected() {
+  auto &s = state();
+  if (s.config_done) s.refreshing = true;  // never set without NSPanel Control: then nothing would come
+  s.config_done = false;
+}
+
+// A tap that needs Home Assistant while it is away: the title says so for 3 s.
+inline void show_hint() {
+  state().hint = true;
+  state().hint_ms = esphome::millis();
+}
+
+inline std::string title_or_hint(const std::string &title) {
+  const auto &s = state();
+  if (!s.hint) return title;
+  return "HA offline" + (s.offline_since.empty() ? "" : " · " + s.offline_since);
+}
+
+// Another try for a radio that hangs, without a restart of the panel. Not while someone uses the setup hotspot.
+inline bool hotspot_in_use() {
+  wifi_sta_list_t stations;
+  return esp_wifi_ap_get_sta_list(&stations) == ESP_OK && stations.num > 0;
 }
 
 // Something on the screen that an automatic TFT update must not interrupt
@@ -734,6 +893,9 @@ static_assert(mix(0x0000, 0xFFFF, 100) == 0xFFFF && mix(0x1234, 0xFFFF, 0) == 0x
 static_assert(mix(0x0000, 0xFFFF, 50) == 0x8410, "half way is grey");
 
 inline uint16_t theme_color(ThemeRole role) { return state().theme.color[role]; }
+// A value of Home Assistant, muted while it may be old; and what cannot be used without it, grey as an unavailable tile.
+inline uint16_t value_color(uint16_t c) { return state().offline ? theme_color(THEME_MUTED) : c; }
+inline uint16_t control_color(uint16_t c, uint16_t bg) { return state().offline ? mix(theme_color(THEME_MUTED), bg, 40) : c; }
 inline uint16_t secondary_color() { return mix(theme_color(THEME_TEXT), theme_color(THEME_MUTED), 65); }
 
 // The text colour on the accent colour: background or text, whichever differs most from it.
@@ -799,21 +961,37 @@ inline void draw_tile(Nextion *d, int n, const Slot &slot) {
     hide_box(d, name, at.x, at.y, TILE_W, TILE_H);
     return;
   }
-  const bool on = slot.state > 0;
+  // Without Home Assistant only a tile of a relay of the panel works; it then shows that relay
+  const bool offline = state().offline;
+  const int8_t now = !offline ? slot.state : slot.relay > 0 ? state().relay[slot.relay - 1] : -1;
+  const bool on = now > 0;
   const uint16_t bg = theme_color(on ? THEME_TILE_PRESSED : THEME_TILE);
   const uint16_t border = theme_color(on ? THEME_ACCENT : THEME_NAV);
   if (changed_value(std::string(name) + ".centered", slot.centered)) sent().value.erase(std::string(name) + ".box");
   const bool redrawn = draw_box(d, name, at.x, at.y, TILE_W, TILE_H, 9, bg, border);
   const uint16_t dimmed = mix(theme_color(THEME_MUTED), bg, 40);  // unavailable
-  const uint16_t icon = slot.state < 0 ? dimmed : on ? slot.color_on : slot.color_off;
-  const uint16_t label = slot.state < 0 ? dimmed : theme_color(THEME_TEXT);
-  const uint16_t info = on ? mix(theme_color(THEME_ACCENT), theme_color(THEME_TEXT), 50) : theme_color(THEME_MUTED);
+  const uint16_t icon = now < 0 ? dimmed : on ? slot.color_on : slot.color_off;
+  const uint16_t label = now < 0 ? dimmed : theme_color(THEME_TEXT);
+  const uint16_t info = offline && now < 0 ? dimmed : on ? mix(theme_color(THEME_ACCENT), theme_color(THEME_TEXT), 50) : theme_color(THEME_MUTED);
   snprintf(name, sizeof(name), "g%d%c", n, slot.centered ? 'j' : 'i');
   text_on(d, name, slot.icon, icon, bg, redrawn);
   snprintf(name, sizeof(name), "g%d%c", n, slot.centered ? 'm' : 'n');
   text_on(d, name, slot.label, label, bg, redrawn);
   snprintf(name, sizeof(name), "g%d%c", n, slot.centered ? 'k' : 's');
-  text_on(d, name, slot.info, info, bg, redrawn);
+  const std::string own = offline && slot.relay > 0 && !slot.info.empty() ? is_dutch() ? on ? "Aan" : "Uit" : on ? "On" : "Off"
+                                                                         : slot.info;
+  text_on(d, name, own, info, bg, redrawn);
+}
+
+// Pages with nothing but data of Home Assistant.
+inline bool only_values(uint8_t page) {
+  return page == PAGE_ENTITIES || page == PAGE_WEATHER || page == PAGE_UTILITIES || page == PAGE_GRAPH || page == PAGE_MEDIA;
+}
+
+// A button that needs Home Assistant.
+inline void ha_button(Nextion *d, const char *name, uint16_t color, uint16_t bg) {
+  font_color(d, name, control_color(color, bg));
+  pressed_font_color(d, name, control_color(color, bg));
 }
 
 // Paint the page's background and every component on it in the theme's colours.
@@ -834,10 +1012,12 @@ inline void apply_theme(Nextion *d, uint8_t page) {
   for (const auto &c : THEMED_COMPONENTS) {
     if (c.page != page) continue;
     if (c.bg != THEME_NONE) bg_color(d, c.name, t.color[c.bg]);
-    if (c.fg != THEME_NONE) font_color(d, c.name, t.color[c.fg]);
+    uint16_t fg = c.fg == THEME_NONE ? 0 : t.color[c.fg];
+    if (c.fg == THEME_TEXT && only_values(page) && !c.pressed && strcmp(c.name, "i_close") != 0) fg = value_color(fg);
+    if (c.fg != THEME_NONE) font_color(d, c.name, fg);
     if (c.pressed) {
       pressed_bg_color(d, c.name, t.color[THEME_TILE_PRESSED]);
-      if (c.fg != THEME_NONE) pressed_font_color(d, c.name, t.color[c.fg]);
+      if (c.fg != THEME_NONE) pressed_font_color(d, c.name, fg);
     }
   }
 }
@@ -956,7 +1136,8 @@ inline bool touch_blocked() {
 // The indoor temperature: from the integration, else of the panel's own sensor.
 inline std::string temp_in_text() {
   const auto &s = state();
-  if (!s.temp_in.empty() || std::isnan(s.own_temp)) return s.temp_in;
+  const bool own = s.temp_in.empty() || (s.offline && s.temp_in != " ");  // a space: hidden
+  if (!own || std::isnan(s.own_temp)) return s.temp_in;
   const auto &st = s.settings;
   return format_number(s.own_temp, st.temp_decimals) + (st.unit_space ? " " : "") + st.temp_unit;
 }
@@ -1099,11 +1280,13 @@ inline void draw_wifi(Nextion *d) {
   font_color(d, "i_wifi", theme_color(s.offline ? THEME_ACCENT : THEME_MUTED));
 }
 
-inline void draw_top(Nextion *d, const std::string &title) {
+inline void draw_top(Nextion *d, const std::string &page_title) {
+  const std::string title = title_or_hint(page_title);
   const auto &m = sent().text;
   const auto it = m.find("t_top");
   if (it == m.end() || it->second != title) sent().value.erase("dots.box");  // a long title reaches under them
   text(d, "t_top", title);
+  font_color(d, "t_top", theme_color(state().hint ? THEME_ACCENT : THEME_MUTED));
   draw_wifi(d);
   draw_dots(d);
 }
@@ -1138,7 +1321,8 @@ inline void draw_home_tiles(Nextion *d) {
     text_on(d, name, v != nullptr ? v->label : is_dutch() ? "Binnen" : "Indoor", theme_color(THEME_MUTED), bg, redrawn);
     snprintf(name, sizeof(name), "v%dt", n);
     text_on(d, name, v != nullptr ? v->value : temp_in_text(),
-            v != nullptr && v->color >= 0 ? (uint16_t) v->color : theme_color(THEME_TEXT), bg, redrawn);
+            v != nullptr && v->color >= 0 ? value_color(v->color)
+            : v != nullptr || std::isnan(s.own_temp) ? value_color(theme_color(THEME_TEXT)) : theme_color(THEME_TEXT), bg, redrawn);
   }
 }
 
@@ -1151,7 +1335,7 @@ inline void draw_chips(Nextion *d) {
     if (c.icon.empty()) continue;
     snprintf(name, sizeof(name), "c%d", n++);
     text(d, name, c.icon);
-    font_color(d, name, c.color);
+    font_color(d, name, value_color(c.color));
   }
   for (; n <= CHIPS; n++) {
     snprintf(name, sizeof(name), "c%d", n);
@@ -1169,8 +1353,12 @@ inline void draw_chips(Nextion *d) {
 inline void draw_bars(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_HOME) return;
-  bg_color(d, "t_hwl", theme_color(s.bar[0] > 0 ? THEME_ACCENT : THEME_BG));
-  bg_color(d, "t_hwr", theme_color(s.bar[1] > 0 ? THEME_ACCENT : THEME_BG));
+  const bool local[] = {s.settings.relay1_local, s.settings.relay2_local};
+  bool on[2];
+  // Without Home Assistant: the relay when the button switches it, unless the bar is hidden; else nothing is known
+  for (int i = 0; i < 2; i++) on[i] = s.offline ? s.bar[i] >= 0 && local[i] && s.relay[i] : s.bar[i] > 0;
+  bg_color(d, "t_hwl", theme_color(on[0] ? THEME_ACCENT : THEME_BG));
+  bg_color(d, "t_hwr", theme_color(on[1] ? THEME_ACCENT : THEME_BG));
 }
 
 inline std::string mmss(uint32_t seconds) {
@@ -1181,16 +1369,18 @@ inline std::string mmss(uint32_t seconds) {
   return buf;
 }
 
-// The status line on home: HA offline first, then a hidden countdown, then a running kitchen timer, then the
-// integration's own text.
+// The status line on home: a hidden countdown, a running kitchen timer or stopwatch, then that Home Assistant is away
+// (the Wi-Fi icon says that too), then the integration's own text.
 inline std::string status_text() {
   auto &s = state();
   const bool nl = s.settings.language == "nl";
-  if (s.offline) return "Home Assistant offline";
   if (s.countdown.left > 0 && s.countdown.hidden) return s.countdown.title + ": " + std::to_string(s.countdown.left) + " s";
   if (s.timer.running) return (nl ? "Kookwekker " : "Timer ") + mmss(s.timer.left_s);
   if (s.timer.done) return nl ? "Kookwekker: tijd is om" : "Timer: time is up";
   if (s.stopwatch.running) return "Stopwatch " + mmss(s.stopwatch.elapsed_ms() / 1000);
+  if (s.offline && ha_listens()) return nl ? "Wacht op NSPanel Control" : "Waiting for NSPanel Control";
+  if (s.offline)
+    return "Home Assistant offline" + (s.offline_since.empty() ? "" : (nl ? " sinds " : " since ") + s.offline_since);
   return s.status;
 }
 
@@ -1205,7 +1395,8 @@ inline void draw_home(Nextion *d, esphome::ESPTime now) {
   text(d, "t_temp_out", s.temp_out);
   text(d, "t_status", status_text());
   text(d, "i_weather", s.weather_icon);
-  font_color(d, "i_weather", theme_color(THEME_ACCENT));
+  font_color(d, "i_weather", value_color(theme_color(THEME_ACCENT)));
+  font_color(d, "t_temp_out", value_color(theme_color(THEME_TEXT)));
   font_color(d, "t_date", secondary_color());
   font_color(d, "t_status", secondary_color());
   draw_home_tiles(d);
@@ -1225,7 +1416,7 @@ inline void draw_grid_title(Nextion *d) {
     const auto *slot = slot_at(p, n);
     if (slot != nullptr && slot->state > 0 && !slot->centered && !slot->empty()) on++;
   }
-  if (on > 0) title += " · " + std::to_string(on) + (is_dutch() ? " aan" : " on");
+  if (on > 0 && !s.offline) title += " · " + std::to_string(on) + (is_dutch() ? " aan" : " on");
   draw_top(d, title);
 }
 
@@ -1263,7 +1454,7 @@ inline void draw_entity_row(Nextion *d, int n) {
   visible(d, value, used);
   if (!used) return;
   text(d, icon, r.icon);
-  font_color(d, icon, r.color);
+  font_color(d, icon, value_color(r.color));
   text(d, name, r.name);
   text(d, value, r.value);
 }
@@ -1315,18 +1506,18 @@ inline void draw_detail_button(Nextion *d, int n) {
   if (!used) return;
   text(d, icon, b.icon);
   text(d, label, b.label);
-  const uint16_t c = b.active ? s.theme.color[THEME_ACCENT] : s.theme.color[THEME_TEXT];
-  font_color(d, icon, c);
-  pressed_font_color(d, icon, c);
+  ha_button(d, icon, s.theme.color[b.active ? THEME_ACCENT : THEME_TEXT], s.theme.color[THEME_TILE]);
+  font_color(d, label, control_color(s.theme.color[THEME_MUTED], s.theme.color[THEME_TILE]));
 }
 
 inline void draw_details(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_DETAILS) return;
   apply_theme(d, PAGE_DETAILS);
-  text(d, "t_dtitle", s.details.title);
+  text(d, "t_dtitle", title_or_hint(s.details.title));
   text(d, "i_dicon", s.details.icon);
-  font_color(d, "i_dicon", s.details.color);
+  font_color(d, "i_dicon", value_color(s.details.color));
+  font_color(d, "t_dstate", value_color(s.theme.color[THEME_TEXT]));
   text(d, "t_dstate", s.details.state);
   text(d, "t_dinfo", s.details.info);
   for (int n = 1; n <= DETAIL_BUTTONS; n++) draw_detail_button(d, n);
@@ -1376,13 +1567,14 @@ inline void draw_notify(Nextion *d) {
   const auto &msg = s.messages.front();
   std::string count;
   if (s.messages.size() > 1) count = " (1/" + std::to_string(s.messages.size()) + ")";
-  text(d, "t_ntitle", shortened(msg.title, 48 - count.size()) + count);  // sizes: txt_maxl in notify.page.toml
+  text(d, "t_ntitle", s.hint ? title_or_hint("") : shortened(msg.title, 48 - count.size()) + count);  // sizes: txt_maxl in notify.page.toml
   text(d, "t_ntext", shortened(msg.text, 255));
   const uint16_t color = msg.level == "alarm"                              ? COLOR_ALARM
                          : msg.level == "warning" || msg.level == "doorbell" ? s.theme.color[THEME_ACCENT]
                                                                            : s.theme.color[THEME_TEXT];
   font_color(d, "t_ntitle", color);
   visible(d, "b_naction", !msg.action.empty());
+  ha_button(d, "b_naction", s.theme.color[THEME_TEXT], s.theme.color[THEME_TILE]);
   text(d, "b_naction", msg.action);
 }
 
@@ -1400,10 +1592,10 @@ inline void draw_utility(Nextion *d, int n) {
   if (u.empty()) return;
   snprintf(name, sizeof(name), "u%di", n);
   text(d, name, u.icon);
-  font_color(d, name, u.color);
+  font_color(d, name, value_color(u.color));
   snprintf(name, sizeof(name), "u%df", n);
   text(d, name, u.flow > 0 ? ICON_FLOW_IN : u.flow < 0 ? ICON_FLOW_OUT : "");
-  font_color(d, name, u.flow != 0 ? s.theme.color[THEME_ACCENT] : s.theme.color[THEME_MUTED]);
+  font_color(d, name, u.flow != 0 ? value_color(s.theme.color[THEME_ACCENT]) : s.theme.color[THEME_MUTED]);
   snprintf(name, sizeof(name), "u%dl", n);
   text(d, name, u.label);
   snprintf(name, sizeof(name), "u%da", n);
@@ -1428,7 +1620,7 @@ inline void draw_graph_texts(Nextion *d) {
   const auto &g = s.graph;
   text(d, "t_gtitle", g.title);
   text(d, "i_gicon", g.icon);
-  font_color(d, "i_gicon", g.color);
+  font_color(d, "i_gicon", value_color(g.color));
   text(d, "t_gnow", g.now);
   text(d, "t_gmax", g.high);
   text(d, "t_gmin", g.low);
@@ -1440,7 +1632,7 @@ inline void draw_graph_texts(Nextion *d) {
 inline void draw_graph_line(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_GRAPH) return;
-  draw(d, "g_wave.pco0=%u", s.theme.color[THEME_ACCENT]);
+  draw(d, "g_wave.pco0=%u", value_color(s.theme.color[THEME_ACCENT]));
   draw(d, "g_wave.gdc=%u", s.theme.color[THEME_NAV]);
   draw(d, "cle %u,0", GRAPH_WAVE);
   for (uint8_t p : s.graph.points) {
@@ -1565,12 +1757,16 @@ inline void draw_stopwatch(Nextion *d) {
 // ---- alarm clocks (firmware ADR 0045) ----
 
 // A button that can be on, in the colours of a tile.
-inline void draw_choice(Nextion *d, const char *name, const std::string &label, bool on) {
+inline void draw_choice(Nextion *d, const char *name, const std::string &label, bool on, bool needs_ha = false) {
   const uint16_t bg = theme_color(on ? THEME_TILE_PRESSED : THEME_TILE), c = theme_color(on ? THEME_ACCENT : THEME_TEXT);
   bg_color(d, name, bg);
   pressed_bg_color(d, name, theme_color(THEME_TILE_PRESSED));
-  font_color(d, name, c);
-  pressed_font_color(d, name, c);
+  if (needs_ha) {
+    ha_button(d, name, c, bg);
+  } else {
+    font_color(d, name, c);
+    pressed_font_color(d, name, c);
+  }
   text(d, name, label);
 }
 
@@ -1594,8 +1790,8 @@ inline void draw_wakeups(Nextion *d) {
     visible(d, name, used);
     if (!used) continue;
     const auto &c = w.list[i];
-    draw_choice(d, name, c.enabled ? (nl ? "Aan" : "On") : (nl ? "Uit" : "Off"), c.enabled);
-    const uint16_t color = theme_color(c.enabled ? THEME_TEXT : THEME_MUTED);
+    draw_choice(d, name, c.enabled ? (nl ? "Aan" : "On") : (nl ? "Uit" : "Off"), c.enabled && !s.offline, true);
+    const uint16_t color = value_color(theme_color(c.enabled ? THEME_TEXT : THEME_MUTED));
     snprintf(name, sizeof(name), "w%dt", n);
     text_on(d, name, c.time(), color, theme_color(THEME_TILE), false);
     snprintf(name, sizeof(name), "w%dn", n);
@@ -1603,6 +1799,7 @@ inline void draw_wakeups(Nextion *d) {
     snprintf(name, sizeof(name), "w%dd", n);
     text(d, name, c.info);
   }
+  ha_button(d, "b_wnew", theme_color(THEME_TEXT), theme_color(THEME_TILE));
   text(d, "b_wnew", nl ? "Nieuwe wekker" : "New alarm clock");
   visible(d, "b_wnew", w.list.size() < MAX_WAKEUPS);
 }
@@ -1614,8 +1811,8 @@ inline void draw_wakeup(Nextion *d) {
   const auto &c = w.edit;
   const bool nl = is_dutch();
   apply_theme(d, PAGE_WAKEUP);
-  text(d, "t_wtitle", !w.note.empty() ? w.note : !c.id.empty() ? c.name : nl ? "Nieuwe wekker" : "New alarm clock");
-  font_color(d, "t_wtitle", theme_color(w.note.empty() ? THEME_MUTED : THEME_ACCENT));
+  text(d, "t_wtitle", s.hint ? title_or_hint("") : !c.id.empty() ? c.name : nl ? "Nieuwe wekker" : "New alarm clock");
+  font_color(d, "t_wtitle", theme_color(s.hint ? THEME_ACCENT : THEME_MUTED));
   for (int step = -1; step <= 1; step++) {
     Wakeup beside = c;
     beside.turn_hour(step);
@@ -1635,14 +1832,16 @@ inline void draw_wakeup(Nextion *d) {
   static const char *const PARTS[2][3] = {{"Light", "Music", "Curtains"}, {"Licht", "Muziek", "Gordijnen"}};
   for (int n = 0; n < 3; n++) {
     snprintf(name, sizeof(name), "b_wo%d", n);
+    ha_button(d, name, theme_color(THEME_TEXT), theme_color(THEME_TILE));
     text(d, name, PARTS[nl][n]);
     visible(d, name, w.has >> n & 1);
   }
   text(d, "b_wcancel", nl ? "Annuleren" : "Cancel");
-  bg_color(d, "b_wsave", theme_color(THEME_ACCENT));
+  const uint16_t save = theme_color(s.offline ? THEME_TILE : THEME_ACCENT);
+  bg_color(d, "b_wsave", save);
   pressed_bg_color(d, "b_wsave", theme_color(THEME_TILE_PRESSED));
-  font_color(d, "b_wsave", on_accent_color());
-  pressed_font_color(d, "b_wsave", theme_color(THEME_ACCENT));
+  font_color(d, "b_wsave", control_color(on_accent_color(), save));
+  pressed_font_color(d, "b_wsave", control_color(theme_color(THEME_ACCENT), save));
   text(d, "b_wsave", nl ? "Opslaan" : "Save");
 }
 
@@ -1650,7 +1849,7 @@ inline void draw_wakeup_options(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_WAKEUP_OPT) return;
   apply_theme(d, PAGE_WAKEUP_OPT);
-  text(d, "t_otitle", s.wakeups.option_title);
+  text(d, "t_otitle", title_or_hint(s.wakeups.option_title));
   char name[8];
   for (int n = 1; n <= WAKEUP_OPTIONS; n++) {
     const auto &o = s.wakeups.options[n - 1];
@@ -1661,7 +1860,8 @@ inline void draw_wakeup_options(Nextion *d) {
     text(d, name, o.label);
     snprintf(name, sizeof(name), "o%dv", n);
     visible(d, name, !o.label.empty());
-    text_on(d, name, o.value, theme_color(o.active ? THEME_ACCENT : THEME_TEXT), theme_color(THEME_TILE), false);
+    text_on(d, name, o.value, control_color(theme_color(o.active ? THEME_ACCENT : THEME_TEXT), theme_color(THEME_TILE)),
+            theme_color(THEME_TILE), false);
   }
 }
 
@@ -1673,18 +1873,22 @@ inline void draw_alarm(Nextion *d) {
   apply_theme(d, PAGE_ALARM);
   draw_top(d, a.title);
   text(d, "t_astate", a.state);
-  font_color(d, "t_astate", a.color);
+  font_color(d, "t_astate", value_color(a.color));
   text(d, "t_apin", std::string(a.code.size(), '*'));
   char name[8];
   for (uint8_t n = 1; n <= ALARM_MODES; n++) {
     snprintf(name, sizeof(name), "b_am%u", n);
     visible(d, name, !a.modes[n - 1].key.empty());
+    ha_button(d, name, theme_color(THEME_TEXT), theme_color(THEME_TILE));
     text(d, name, a.modes[n - 1].label);
   }
   // Without a code the keypad is not needed
   static const char *const KEYS[] = {"b_k1", "b_k2", "b_k3", "b_k4", "b_k5", "b_k6",
                                      "b_k7", "b_k8", "b_k9", "b_kdel", "b_k0", "b_kok"};
-  for (const char *k : KEYS) visible(d, k, a.code_required);
+  for (const char *k : KEYS) {
+    ha_button(d, k, theme_color(THEME_TEXT), theme_color(THEME_TILE));
+    visible(d, k, a.code_required);
+  }
   visible(d, "t_apin", a.code_required);
 }
 
@@ -1712,9 +1916,10 @@ inline std::string quoted(std::string v) {  // for a text inside a command
 }
 
 // The arc of the target: 270 degrees of circles from bottom left to bottom right. Only the part that changed is drawn.
-inline void draw_arc(Nextion *d, int part) {  // part: 0-200, -1 = no target
+inline void draw_arc(Nextion *d, int part, uint16_t on) {  // part: 0-200, -1 = no target
   static const int X = 118, Y = 169, R = 90, WIDTH_R = 7, STEPS = 200, OVERLAP = 12;
   auto &m = sent().value;
+  if (changed_value("arc.on", on)) m.erase("arc.box");  // another colour: all of it again
   const auto it = m.find("arc.box");
   const int before = it == m.end() ? STEPS + 1 : (int) it->second - 1;  // STEPS + 1: nothing there yet
   if (!changed_value("arc.box", part + 1)) return;
@@ -1722,7 +1927,7 @@ inline void draw_arc(Nextion *d, int part) {  // part: 0-200, -1 = no target
     const float a = (135.0f + 1.35f * i) * (float) M_PI / 180.0f;
     draw(d, "cirs %d,%d,%d,%u", (int) lroundf(X + R * cosf(a)), (int) lroundf(Y + R * sinf(a)), WIDTH_R, c);
   };
-  const uint16_t on = theme_color(THEME_ACCENT), off = theme_color(THEME_NAV);
+  const uint16_t off = theme_color(THEME_NAV);
   if (before > part)
     for (int i = std::min(before, STEPS); i > part; i--) dot(i, off);
   const int from = before > STEPS ? 0 : before > part ? part - OVERLAP : before;
@@ -1734,22 +1939,25 @@ inline void draw_climate(Nextion *d) {
   if (s.display_page != PAGE_THERMOSTAT) return;
   const auto &c = s.climate[s.climate_shown];
   const bool nl = is_dutch(), has_target = !std::isnan(c.target) && c.high > c.low;
+  const bool away = s.offline && s.climate_shown != SOURCE_PANEL;  // the thermostat on the panel works on its own
   apply_theme(d, PAGE_THERMOSTAT);
   draw_top(d, c.title);
-  draw_arc(d, !has_target ? -1 : std::max(0, std::min(200, (int) lroundf((c.target - c.low) * 200 / (c.high - c.low)))));
+  draw_arc(d, !has_target ? -1 : std::max(0, std::min(200, (int) lroundf((c.target - c.low) * 200 / (c.high - c.low)))),
+           theme_color(away ? THEME_MUTED : THEME_ACCENT));
   text(d, "t_hlabel", nl ? "Ingesteld" : "Target");
   text(d, "t_hset", has_target ? format_number(c.target, c.step < 1 ? 1 : 0) + "°" : "-");
   text(d, "t_hnow", c.current.empty() ? "" : (nl ? "Nu " : "Now ") + c.current);
   font_color(d, "t_hnow", secondary_color());
-  const uint16_t tile = theme_color(THEME_TILE), nav = theme_color(THEME_NAV);
+  const uint16_t tile = theme_color(THEME_TILE), nav = theme_color(THEME_NAV), dimmed = mix(theme_color(THEME_MUTED), tile, 40);
+  font_color(d, "t_hset", theme_color(away ? THEME_MUTED : THEME_TEXT));
   bool redrawn = draw_box(d, "minus", 236, 75, 99, 56, 9, tile, nav);
-  text_on(d, "t_hminus", ICON_MINUS, theme_color(THEME_TEXT), tile, redrawn);
+  text_on(d, "t_hminus", ICON_MINUS, away ? dimmed : theme_color(THEME_TEXT), tile, redrawn);
   redrawn = draw_box(d, "plus", 345, 75, 99, 56, 9, tile, nav);
-  text_on(d, "t_hplus", ICON_PLUS, theme_color(THEME_TEXT), tile, redrawn);
+  text_on(d, "t_hplus", ICON_PLUS, away ? dimmed : theme_color(THEME_TEXT), tile, redrawn);
   // The mode buttons
   static const int X = 236, Y = 143, W = 208, H = 48;
   int modes = 0;
-  std::string look = std::to_string(c.active);
+  std::string look = std::to_string(c.active) + (away ? "-" : "");
   while (modes < CLIMATE_MODES && !c.modes[modes].empty()) look += "|" + c.modes[modes++];
   if (modes == 0) {
     hide_box(d, "modes", X, Y, W, H);
@@ -1762,11 +1970,11 @@ inline void draw_climate(Nextion *d) {
       for (int n = 0; n < modes; n++) {
         const bool active = c.active == n + 1;
         const int x = X + 4 + n * w;
-        const uint16_t bg = active ? theme_color(THEME_ACCENT) : tile;
+        const uint16_t bg = !active ? tile : away ? nav : theme_color(THEME_ACCENT);
         if (active) fill_rounded(d, x, Y + 4, w, H - 8, 7, bg);
         // Fonts 2 and 1: Inter20 (bold) and Inter19
         draw(d, "xstr %d,%d,%d,%d,%d,%u,%u,1,1,1,\"%s\"", x + 3, Y + 12, w - 6, 24, active ? 2 : 1,
-             active ? on_accent_color() : secondary_color(), bg, quoted(c.modes[n]).c_str());
+             away ? dimmed : active ? on_accent_color() : secondary_color(), bg, quoted(c.modes[n]).c_str());
       }
     }
   }
@@ -1777,6 +1985,8 @@ inline void draw_climate(Nextion *d) {
     font_color(d, name, secondary_color());
     snprintf(name, sizeof(name), "t_hr%dv", n);
     text(d, name, c.rows[n - 1][1]);
+    // On the page of the panel's own thermostat only the outdoor temperature is of Home Assistant
+    font_color(d, name, away || (s.offline && n == 2) ? theme_color(THEME_MUTED) : theme_color(THEME_TEXT));
   }
 }
 
@@ -1825,7 +2035,7 @@ inline void draw_media_position(Nextion *d) {
     return;
   }
   draw_bar(d, "progress", X, Y, W, (int) ((uint64_t) std::min(m.position, m.duration) * W / m.duration),
-           theme_color(THEME_ACCENT));
+           value_color(theme_color(THEME_ACCENT)));
   text(d, "t_mpos", m_ss(m.position));
   text(d, "t_mlen", m_ss(m.duration));
 }
@@ -1849,19 +2059,21 @@ inline void draw_media(Nextion *d) {
   draw_top(d, m.title);
   const uint16_t nav = theme_color(THEME_NAV), tile = theme_color(THEME_TILE), accent = theme_color(THEME_ACCENT);
   const bool redrawn = draw_box(d, "art", 18, 35, 112, 112, 8, nav, nav);
-  text_on(d, "i_mart", ICON_MUSIC, COLOR_ART, nav, redrawn);
+  text_on(d, "i_mart", ICON_MUSIC, value_color(COLOR_ART), nav, redrawn);
   text(d, "t_msource", m.source);
   text(d, "t_mtitle", m.track);
   text(d, "t_martist", m.artist);
-  font_color(d, "t_martist", secondary_color());
+  font_color(d, "t_martist", value_color(secondary_color()));
   draw_media_position(d);
-  draw_round_button(d, "i_mprev", ICON_SKIP_PREV, 42, 26, tile, nav, theme_color(THEME_TEXT));
-  draw_round_button(d, "i_mplay", m.playing ? ICON_PAUSE : ICON_PLAY, 110, 30, accent, accent, on_accent_color());
-  draw_round_button(d, "i_mnext", ICON_SKIP_NEXT, 178, 26, tile, nav, theme_color(THEME_TEXT));
+  const uint16_t key = control_color(theme_color(THEME_TEXT), tile), play = s.offline ? tile : accent;
+  draw_round_button(d, "i_mprev", ICON_SKIP_PREV, 42, 26, tile, nav, key);
+  draw_round_button(d, "i_mplay", m.playing ? ICON_PAUSE : ICON_PLAY, 110, 30, play, s.offline ? nav : accent,
+                    control_color(on_accent_color(), play));
+  draw_round_button(d, "i_mnext", ICON_SKIP_NEXT, 178, 26, tile, nav, key);
   const bool volume = m.volume >= 0;
   text(d, "i_mvol", volume ? ICON_VOLUME : "");
   text(d, "t_mvol", volume ? std::to_string(m.volume) : "");
-  if (volume) draw_bar(d, "volume", 247, 272, 160, m.volume * 8 / 5, secondary_color());
+  if (volume) draw_bar(d, "volume", 247, 272, 160, m.volume * 8 / 5, control_color(secondary_color(), theme_color(THEME_BG)));
   else hide_box(d, "volume", 244, 272, 167, 7);
 }
 
@@ -2031,6 +2243,40 @@ inline std::string detailed_entity(Nextion *d) {
   if (s.display_page == PAGE_THERMOSTAT) return s.climate[s.climate_shown].key;
   if (s.display_page == PAGE_MEDIA) return s.media[s.media_shown].key;
   return "";
+}
+
+// Whether a tap on this component only does something with Home Assistant.
+inline bool needs_ha(uint8_t page, uint8_t component) {
+  const auto &s = state();
+  switch (page) {
+    case PAGE_HOME: {
+      const uint8_t tile = home_tile_for(component);
+      int8_t what[HOME_TILES];
+      return tile > 0 && tile <= home_tiles(what) && what[tile - 1] > 0;
+    }
+    case PAGE_GRID: {
+      const uint8_t tile = tile_for(component);
+      const auto *slot = tile > 0 ? slot_at(s.grid_shown, s.grid_part * TILES + tile) : nullptr;
+      return slot != nullptr && !slot->empty() && slot->relay == 0;
+    }
+    case PAGE_ENTITIES: {
+      const uint8_t row = entity_row_for(component);
+      return row > 0 && !s.ent[s.ent_shown - 1][row - 1].empty();
+    }
+    case PAGE_DETAILS: return component != DETAILS_BACK && detail_button_for(component) > 0;
+    case PAGE_THERMOSTAT:
+      return s.climate_shown != SOURCE_PANEL &&
+             (component == CLIMATE_UP || component == CLIMATE_DOWN || climate_mode_for(component) > 0);
+    case PAGE_MEDIA:
+      return component == MEDIA_PREV || component == MEDIA_PLAY || component == MEDIA_NEXT ||
+             (component >= VOLUME_ZONE && component < VOLUME_ZONE + VOLUME_ZONES);
+    case PAGE_ALARM: return component >= ALARM_KEY_1 && component <= ALARM_MODE4;
+    case PAGE_NOTIFY: return component == NOTIFY_ACTION;
+    case PAGE_WAKEUPS: return component >= WAKEUP_ROW1 && component <= WAKEUP_NEW;
+    case PAGE_WAKEUP: return (component >= WAKEUP_LIGHT && component <= WAKEUP_COVERS) || component == WAKEUP_SAVE;
+    case PAGE_WAKEUP_OPT: return component >= WAKEUP_OPTION1 && component <= WAKEUP_OPTION6;
+    default: return false;
+  }
 }
 
 // Page number as reported in the `page` event: 0 home, 1-4 grid page, 9 notification.
