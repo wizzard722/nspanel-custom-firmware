@@ -173,6 +173,10 @@ class TouchTest(unittest.TestCase):
         self.assertEqual(slide("grid", (210, 150), (210, 60)), [253])  # a tile that does not dim
         self.assertEqual(slide("timer", (70, 190), (70, 154), (170, 154)), [212] * 3 + [0])
 
+    def test_screensaver(self):
+        for end in ((240, 160), (100, 300)):  # any touch, also one that slides
+            self.assertEqual(self.touch("clock", (240, 160), end), [(6, 1, 1), (6, 1, 0)])
+
     def test_zones(self):
         self.assertEqual(self.touch("media", (247, 275), (247, 275))[-1], (16, 220, 0))
         self.assertEqual(self.touch("media", (247, 275), (350, 275))[-1], (16, 233, 0))  # slides, no swipe

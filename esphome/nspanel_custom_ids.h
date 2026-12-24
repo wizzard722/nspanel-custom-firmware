@@ -385,10 +385,6 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {5, "w5h", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
     {5, "w5l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
     {5, "w5p", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {6, "t_kbg", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
-    {6, "t_ktime", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00:00"},
-    {6, "t_kdate", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
-    {6, "t_ktemp", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {7, "t_dtitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
     {7, "i_dicon", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
     {7, "t_dstate", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
@@ -676,6 +672,8 @@ static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "enti
 
 // Background pictures, in the order of their picture IDs; also the names of their themes.
 static const char *const BACKGROUNDS[] = {"canal-houses", "polder", "horizon", "dunes", "contours"};
+// The colours that suit them, for the screensaver: text, muted.
+static const uint16_t BACKGROUND_COLORS[][2] = {{63423, 42362}, {65469, 54809}, {63389, 44276}, {10564, 23306}, {61310, 38197}};
 inline bool has_wallpaper(uint8_t page) { return page == 0 || page == 1; }
 
 // The texts on those pages, from the back to the front.

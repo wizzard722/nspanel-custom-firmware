@@ -36,6 +36,13 @@ BOX = BG  # inside of the boxes on the boot screen
 # Background pictures (ADR 0048): a theme with one of these names shows it, on home and the button pages.
 RESOURCES = tomllib.loads(APP.read_text(encoding="utf-8"))
 BACKGROUNDS = RESOURCES["pictures"]
+BACKGROUND_COLORS = {  # text and muted of the integration's theme with the same name
+    "canal-houses": ("#f2f4fb", "#a3aed0"),
+    "polder": ("#fff4e8", "#d3c1cc"),
+    "horizon": ("#f7f1ea", "#a89ea6"),
+    "dunes": ("#2a2a24", "#5f6157"),
+    "contours": ("#e9eff1", "#93a5ac"),
+}
 
 # NSPanel EU: 480x320, the right ~30 px sit behind the bezel, so keep x + w <= 450.
 SCREEN_W, SCREEN_H, USABLE_W = 480, 320, 450
@@ -174,7 +181,7 @@ class Page:
         x, y, w, h = (attrs.get(k) for k in ("x", "y", "w", "h"))
         if isinstance(x, int) and isinstance(w, int):
             # A swipe may also start on the frame, so these areas reach the edge of the display
-            limit = SCREEN_W if attrs["name"] in ("m_bg", "m_close", "p_wall") else USABLE_W
+            limit = SCREEN_W if attrs["name"] in ("m_bg", "m_close", "m_saver", "p_wall") else USABLE_W
             assert x >= 0 and x + w <= limit, f"{key} reaches past x={limit}"
         if isinstance(y, int) and isinstance(h, int):
             assert y >= 0 and y + h <= SCREEN_H, f"{key} reaches past y={SCREEN_H}"
@@ -458,6 +465,10 @@ def wall_table(pages: list[Page]) -> list[str]:
     return [
         "// Background pictures, in the order of their picture IDs; also the names of their themes.",
         "static const char *const BACKGROUNDS[] = {" + ", ".join(f'"{name}"' for name in BACKGROUNDS) + "};",
+        "// The colours that suit them, for the screensaver: text, muted.",
+        "static const uint16_t BACKGROUND_COLORS[][2] = {"
+        + ", ".join("{" + ", ".join(str(rgb565(c)) for c in BACKGROUND_COLORS[name]) + "}" for name in BACKGROUNDS)
+        + "};",
         "inline bool has_wallpaper(uint8_t page) { return "
         + " || ".join(f"page == {n}" for n, _ in walls) + "; }",
         "",
@@ -577,12 +588,9 @@ def build() -> tuple[list[Page], list[str]]:
         weather.add(**text(f"w{n}p", x, 252, 82, 59, "Inter16", MUTED, 1, "", 10, bco=TILE))
     swipe_areas(weather)
 
-    # ---- page 6: clock (screensaver): time, date and outdoor temperature; any touch goes home ----
+    # ---- page 6: the screensaver, drawn by the firmware (draw_saver, ADR 0055); any touch ends it ----
     clock = Page("clock")
-    k_touch = clock.add(**text("t_kbg", 0, 0, 450, 320, "Inter16", MUTED, maxl=1, touch=True))
-    clock.add(**text("t_ktime", 0, 70, 450, 90, "Inter60", FG, 1, "00:00", 8, touch=True))
-    clock.add(**text("t_kdate", 0, 165, 450, 30, "Inter22", MUTED, 1, "", 40, touch=True))
-    clock.add(**text("t_ktemp", 0, 200, 450, 32, "Inter26", MUTED, 1, "", 12, touch=True))
+    k_touch = clock.hotspot("m_saver", 0, 0, SCREEN_W, SCREEN_H, swipe=False)
 
     # ---- page 7: details of one entity: icon, state, info and up to 6 control buttons the integration defines ----
     det = Page("details")

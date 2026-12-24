@@ -217,6 +217,21 @@ inline bool ha_changed(HaSetting setting, float value) {
   return true;
 }
 
+// The same for the screensaver's time, in a place of its own: a larger HaValues would forget what it held.
+inline bool ha_saver_changed(float seconds) {
+  static auto pref = esphome::global_preferences->make_preference<float>(esphome::fnv1_hash("ha_saver_s"), true);
+  static float last = NAN;
+  static bool loaded = false;
+  if (!loaded) {
+    loaded = true;
+    if (!pref.load(&last)) last = NAN;
+  }
+  if (last == seconds) return false;
+  last = seconds;
+  pref.save(&last);
+  return true;
+}
+
 template<typename Number> void set_from_ha(Number *number, HaSetting setting, float value) {
   if (!ha_changed(setting, value)) return;
   auto call = number->make_call();
@@ -286,6 +301,9 @@ struct Theme {
   std::string name{"graphite"};
 };
 
+// What the screensaver shows (firmware ADR 0055); from SAVER_PICTURE on one background picture each.
+enum Saver : uint8_t { SAVER_CLOCK, SAVER_WEATHER, SAVER_PICTURES, SAVER_PICTURE };
+
 static const int WAKE_LAST = -1;  // the page from before the sleep
 
 struct Settings {
@@ -311,6 +329,9 @@ struct Settings {
   int dim_brightness{25};
   int sleep_brightness{0};
   int wake_page{WAKE_LAST};  // page after sleep, or WAKE_LAST
+  uint32_t saver_s{0};       // the screensaver after so many seconds without a touch; 0 = never
+  uint8_t saver{SAVER_WEATHER};
+  int saver_picture_min{10};  // SAVER_PICTURES: the next picture after so many minutes
 };
 
 struct BootLine {
@@ -505,9 +526,8 @@ struct State {
   std::string ent_title[MAX_GRID_PAGES];
   uint8_t ent_count{0};
   uint8_t ent_shown{1};
-  // Weather page and screensaver clock
+  // Weather page
   WeatherDay weather[WEATHER_DAYS];
-  uint32_t idle_s{0};  // seconds without a touch before the clock page; 0 = never
   Details details;
   std::string qr_title, qr_value, qr_text;  // QR code page; in the page ring while qr_value is set, unless home has a button for it
   bool qr_button{false};                    // a button for it on home, also only while qr_value is set
@@ -598,7 +618,7 @@ inline bool keep(Kept &k, State &s) {
   k(st.time_format), k(st.date_format), k(st.language), k(st.relay1_local), k(st.relay2_local);
   k(st.decimal_separator), k(st.temp_decimals), k(st.temp_unit), k(st.unit_space);
   k(st.night_brightness), k(st.night_from), k(st.night_to);
-  k(s.idle_s), k(s.theme.color), k(s.theme.name), k(s.room);
+  k(s.theme.color), k(s.theme.name), k(s.room);
   k(s.timer.on), k(s.stopwatch.on), k(s.grid_count);
   for (auto &title : s.grid_title) k(title);
   const auto slot = [&k](Slot &x) {
@@ -982,11 +1002,11 @@ inline bool is_dutch() { return state().settings.language == "nl"; }
 // ---- waking ----
 // ESPHome drops every command, also "page", until the display has answered that it is awake. So a page that must
 // open on a sleeping display waits for that (awake_tick).
-inline bool asleep();
+inline bool resting();
 
 inline void wake(Nextion *d) {
   if (d->is_sleeping()) d->sleep(false);
-  if (asleep()) state().woken = true;
+  if (resting()) state().woken = true;
   state().touched_ms = esphome::millis();
 }
 
@@ -1295,23 +1315,88 @@ inline std::string localize(const std::string &format, esphome::ESPTime now, con
 
 // ---- pages ----
 
-inline void draw_clock(Nextion *d, esphome::ESPTime now) {
+// Up and down between 0 and `range`, one step each `step`.
+constexpr int to_and_fro(int step, int range) {
+  if (range <= 0) return 0;
+  step %= 2 * range;
+  return step > range ? 2 * range - step : step;
+}
+static_assert(to_and_fro(3, 10) == 3 && to_and_fro(13, 10) == 7 && to_and_fro(20, 10) == 0 && to_and_fro(5, 0) == 0);
+
+// The background picture of the screensaver, -1 for none.
+inline int saver_wall(int minute) {
+  static const int COUNT = sizeof(BACKGROUNDS) / sizeof(BACKGROUNDS[0]);
+  const auto &st = state().settings;
+  if (st.saver < SAVER_PICTURES || !state().tft_current) return -1;  // an older TFT may lack the picture
+  if (st.saver >= SAVER_PICTURE) return std::min(st.saver - SAVER_PICTURE, COUNT - 1);
+  return minute / std::max(1, st.saver_picture_min) % COUNT;
+}
+
+inline std::string status_text();
+
+// The screensaver: a large clock that stands somewhere else every minute, so that nothing burns in. Drawn as a whole
+// when something changes; the seconds of the cleaning mode apart.
+inline void draw_saver(Nextion *d, esphome::ESPTime now) {
+  static const int W = 400, LEFT = 4, TIME_H = 110, DATE_H = 28;
+  static const int INTER16 = 0, INTER22 = 3, INTER26 = 4, INTER44 = 5, INTER60 = 6, INTER110 = 7, ICONS48 = 10;
   auto &s = state();
-  if (!now.is_valid()) return;
-  if (s.display_page == PAGE_HOME) {
-    text(d, "t_time", now.strftime(s.settings.time_format));
-    text(d, "t_date", localize(s.settings.date_format, now, s.settings.language));
-  } else if (s.display_page == PAGE_CLOCK) {
-    text(d, "t_ktime", now.strftime(s.settings.time_format));
-    text(d, "t_kdate", localize(s.settings.date_format, now, s.settings.language));
-    if (s.cleaning_left > 0) {
-      char buf[40];
-      snprintf(buf, sizeof(buf), s.settings.language == "nl" ? "Schoonmaken: %u s" : "Cleaning: %u s", s.cleaning_left);
-      text(d, "t_ktemp", buf);
-    } else {
-      text(d, "t_ktemp", s.temp_out);
+  const bool cleaning = s.cleaning_left > 0, valid = now.is_valid();
+  const int minute = valid ? now.hour * 60 + now.minute : 0;
+  const int wall = cleaning ? -1 : saver_wall(minute);
+  const bool weather = !cleaning && wall < 0 && s.settings.saver != SAVER_CLOCK;
+  const std::string time = valid ? now.strftime(s.settings.time_format) : "00:00";
+  std::string date = valid ? localize(s.settings.date_format, now, s.settings.language) : "";
+  if (wall >= 0 && s.temp_out.find_first_not_of(' ') != std::string::npos) date += " · " + s.temp_out;
+  const std::string status = weather ? status_text() : "";
+
+  // The pictures are quiet in their upper half only
+  const int height = TIME_H + DATE_H + (weather ? 84 : cleaning ? 40 : 0);
+  const int top = wall >= 0 ? 4 : 10, bottom = wall >= 0 ? 164 : 310;
+  const int x = LEFT + (cleaning ? 20 : to_and_fro(minute * 7, 446 - LEFT - W));
+  const int y = top + (cleaning ? 60 : to_and_fro(minute * 11, bottom - top - height));
+
+  const uint16_t bg = theme_color(THEME_BG);
+  const uint16_t fg = wall >= 0 ? BACKGROUND_COLORS[wall][0] : theme_color(THEME_TEXT);
+  const uint16_t muted = wall >= 0 ? BACKGROUND_COLORS[wall][1] : secondary_color();
+  const auto write = [&](int tx, int ty, int w, int h, int font, uint16_t color, int xcen, const std::string &value) {
+    if (value.empty()) return;
+    draw(d, "xstr %d,%d,%d,%d,%d,%u,%u,%d,1,%d,\"%s\"", tx, ty, w, h, font, color, wall >= 0 ? (unsigned) wall : bg, xcen,
+         wall >= 0 ? 0 : 1, escaped(shortened(value, 60)).c_str());
+  };
+  char look[64];
+  snprintf(look, sizeof(look), "%d,%d,%d,%d,%d,%u,%u,%u", x, y, wall, weather, cleaning, bg, fg, muted);
+  const std::string drawn = std::string(look) + time + date + (weather ? s.temp_out + s.weather_icon + status : "");
+  auto &sent_text = sent().text;
+  if (sent_text["saver"] != drawn) {
+    sent_text["saver"] = drawn;
+    sent_text["saver.left"].clear();
+    if (wall >= 0) draw(d, "pic 0,0,%d", wall);
+    else draw(d, "fill 0,0,480,320,%u", bg);
+    write(x, y, W, TIME_H, time.size() > 5 ? INTER60 : INTER110, fg, 1, time);
+    write(x, y + TIME_H, W, DATE_H, INTER22, muted, 1, date);
+    if (weather) {
+      const auto part = [](char c) { return (c & 0xC0) == 0x80; };  // of a character of more bytes
+      const int digits = s.temp_out.size() - std::count_if(s.temp_out.begin(), s.temp_out.end(), part);
+      const int left = x + std::max(0, (W - 60 - 21 * digits) / 2);  // about 21 pixels each: icon and text in the middle
+      write(left, y + 146, 48, 48, ICONS48, value_color(theme_color(THEME_ACCENT)), 1, s.weather_icon);
+      write(left + 60, y + 148, x + W - left - 60, 44, INTER44, value_color(fg), 0, s.temp_out);
+      write(x, y + 200, W, 20, INTER16, muted, 1, status);
     }
   }
+  if (!cleaning) return;
+  char left[40];
+  snprintf(left, sizeof(left), is_dutch() ? "Schoonmaken: %u s" : "Cleaning: %u s", s.cleaning_left);
+  if (sent_text["saver.left"] == left) return;
+  sent_text["saver.left"] = left;
+  write(x, y + 146, W, 32, INTER26, muted, 1, left);
+}
+
+inline void draw_clock(Nextion *d, esphome::ESPTime now) {
+  auto &s = state();
+  if (s.display_page == PAGE_CLOCK) return draw_saver(d, now);
+  if (s.display_page != PAGE_HOME || !now.is_valid()) return;
+  text(d, "t_time", now.strftime(s.settings.time_format));
+  text(d, "t_date", localize(s.settings.date_format, now, s.settings.language));
 }
 
 // Whether the night brightness applies at this time.
@@ -1333,6 +1418,9 @@ inline bool asleep() {
   const auto &st = state().settings;
   return st.sleep_brightness > 0 && untouched_for(st.sleep_s);
 }
+
+// The clock page belongs on the screen: as screensaver, or asleep with the backlight on.
+inline bool resting() { return asleep() || untouched_for(state().settings.saver_s); }
 
 inline uint16_t display_sleep_s() {
   const auto &st = state().settings;
@@ -1474,7 +1562,7 @@ inline uint8_t wake_page() {
   return PAGE_HOME;
 }
 
-// Every 250 ms: to the clock when the panel falls asleep, away from it when wake() ends that.
+// Every 250 ms: to the clock when nobody touches the panel, away from it when wake() ends that.
 inline void sleep_tick(Nextion *d) {
   auto &s = state();
   if (!s.boot_done) s.touched_ms = esphome::millis();
@@ -1482,7 +1570,7 @@ inline void sleep_tick(Nextion *d) {
   if (s.woken) {
     s.woken = false;
     if (s.display_page == PAGE_CLOCK && s.cleaning_left == 0) go_page(d, wake_page());
-  } else if (asleep() && s.display_page != PAGE_CLOCK) {
+  } else if (resting() && s.display_page != PAGE_CLOCK) {
     go_page(d, PAGE_CLOCK);
   }
 }
@@ -1868,7 +1956,7 @@ inline void draw_weather(Nextion *d) {
 
 inline void draw_clock_page(Nextion *d, esphome::ESPTime now) {
   apply_theme(d, PAGE_CLOCK);
-  draw_clock(d, now);
+  draw_saver(d, now);
 }
 
 // ---- details page ----

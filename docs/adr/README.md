@@ -56,3 +56,4 @@ set the status to *Proposed* until it is accepted.
 | [0049](0049-qr-code-button-on-home.md) | A button for the QR code on home | Accepted |
 | [0050](0050-dim-by-sliding-on-a-tile.md) | Dim a light by sliding on its tile | Accepted |
 | [0051](0051-brightness-as-a-bar-in-the-tile.md) | The brightness of a light as a bar in its tile | Accepted |
+| [0055](0055-screensaver.md) | A screensaver that moves, with weather or pictures | Accepted |
