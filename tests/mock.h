@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-#define ESPHOME_PROJECT_VERSION "test"
+#define ESPHOME_PROJECT_VERSION "0.13.10"
 #define ESP_LOGE(...)
 #define ESP_LOGW(...)
 #define ESP_LOGI(...)

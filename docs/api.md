@@ -31,7 +31,7 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 | `thermostat` (14) | Climate: the target on an arc with -/+, the temperature now, up to **4 modes** and 3 rows of facts. For the thermostat on the panel (in the page ring while it has a relay), for a climate entity in the ring, and for one opened from a tile (`climate` action) |
 | `media` (16) | A media player: source, track, artist, progress, previous, play/pause, next and volume. In the ring, or opened from a tile (`media` action) |
 | `diag` (15) | Diagnostics: 14 facts (firmware, ESPHome, API, config version, IP, Wi-Fi, MAC, uptime, heap, PSRAM, start reason, HA connection, display restarts, temperature). Opened by holding the clock on home |
-| `settings` (21) | The panel's own settings: brightness (awake, dimmed, asleep), dim, home and sleep times, the page after sleep and the notification sound. Opened by moving a finger up; it sets the entities of the same name |
+| `settings` (21) | The running firmware version and the panel's own settings: brightness (awake, dimmed, asleep), dim, home and sleep times, the page after sleep and the notification sound. Opened by moving a finger up; it sets the entities of the same name |
 | `boot` (3) | Start-up screen (mockup 11): progress of 6 start-up steps, 9 device facts and the last 14 log lines. Shown from power-on until `config_done`; without Home Assistant 30 s with a kept configuration, else 90 s |
 
 A **slot** is a tile with an icon and a label. The firmware keeps every slot in memory (7 on page 0, 4 x 8 on the

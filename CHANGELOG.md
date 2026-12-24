@@ -3,6 +3,13 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.3
+
+Not released yet. Ran on a simulated display, not on a real panel. Holds 0.13.2 below, and:
+
+- ESPHome shows the version in its log while it compiles: `NSPanel custom firmware 0.13.3`.
+- The settings page shows the number of the running firmware beside its title.
+
 ## 0.13.2
 
 Not released yet. Ran on a simulated display, not on a real panel. Holds 0.13.1 below, and:

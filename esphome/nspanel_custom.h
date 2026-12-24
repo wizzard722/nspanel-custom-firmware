@@ -31,6 +31,9 @@
 #include "esphome/components/watchdog/watchdog.h"
 #include "nspanel_custom_ids.h"
 
+// Shows in the log of ESPHome while it compiles, so you see which version you are about to install
+#pragma message("NSPanel custom firmware " ESPHOME_PROJECT_VERSION)
+
 namespace nspanel_custom {
 
 using esphome::nextion::Nextion;
@@ -1825,7 +1828,7 @@ inline void draw_settings(Nextion *d, bool sound) {
   const auto &c = s.settings;
   const bool nl = is_dutch();
   apply_theme(d, PAGE_SETTINGS);
-  draw_top(d, nl ? "Instellingen" : "Settings");
+  draw_top(d, std::string(nl ? "Instellingen" : "Settings") + " · " + FIRMWARE_VERSION);
   const auto percent = [](int value) { return std::to_string(value) + "%"; };
   const auto time = [nl](int value) {
     return value == 0 ? std::string(nl ? "Nooit" : "Never") : value < 60 || value % 60 ? std::to_string(value) + " s"
