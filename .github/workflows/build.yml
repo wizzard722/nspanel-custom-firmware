@@ -24,6 +24,10 @@ jobs:
         run: |
           python3 tools/gen_pages.py
           git diff --exit-code -- esphome/nspanel_custom_ids.h hmi/src/nspanel_custom/pages layout/layout.json
+      - name: Test that the display's buffer cannot overflow
+        run: |
+          g++ -std=c++17 -Wall -Werror -o "$RUNNER_TEMP/test_pace" tools/test_pace.cpp
+          "$RUNNER_TEMP/test_pace"
       - name: Compile (encryption on, Bluetooth proxy on)
         run: |
           mkdir -p build

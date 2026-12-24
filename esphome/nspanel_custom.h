@@ -6,6 +6,7 @@
 #include <deque>
 #include <map>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -15,6 +16,7 @@
 #include <esp_chip_info.h>
 #include <esp_http_client.h>
 #include <esp_system.h>
+#include "esphome/core/application.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
 #include "esphome/core/defines.h"
@@ -24,6 +26,7 @@
 #include "esphome/core/time.h"
 #include "esphome/components/watchdog/watchdog.h"
 #include "nspanel_custom_ids.h"
+#include "nspanel_custom_pace.h"
 
 namespace nspanel_custom {
 
@@ -392,16 +395,29 @@ inline bool changed_value(const std::string &key, uint32_t v) {
   return true;
 }
 
-// Before a command: wait while more than 12 are on their way. At 921600 baud commands arrive faster than the display
-// carries them out, and its serial buffer (1024 bytes) loses everything when it overflows. Every finished command
-// sends 4 bytes back, which stay in the UART buffer until the next loop. At most 5 ms, in case answers were lost.
-inline void pace(Nextion *d) {
-  for (uint8_t i = 0; i < 5 && d->queue_size() > d->available() / 4 + 12; i++) esphome::delay(1);
+// Before every command, with its size: wait until the display has room for it (SendWindow). The 4 bytes it sends back
+// for a finished command stay in the UART buffer until the next loop.
+inline void pace(Nextion *d, size_t size) {
+  static SendWindow window;
+  const auto unanswered = [d] {
+    const size_t queued = d->queue_size(), answers = d->available() / 4;
+    return queued > answers ? queued - answers : 0;
+  };
+  const uint32_t start = esphome::millis();
+  while (!window.fits(size, unanswered())) {
+    if (esphome::millis() - start > 500) {
+      window.give_up(unanswered());
+      break;
+    }
+    esphome::App.feed_wdt();
+    esphome::delay(1);
+  }
+  window.sent(size);
 }
 
 // A drawing command.
 template<typename... Args> inline void draw(Nextion *d, const char *format, Args... args) {
-  pace(d);
+  pace(d, snprintf(nullptr, 0, format, args...) + 3);
   d->send_command_printf(format, args...);
 }
 
@@ -410,37 +426,37 @@ inline void text(Nextion *d, const char *name, const std::string &value) {
   auto it = m.find(name);
   if (it != m.end() && it->second == value) return;
   m[name] = value;
-  pace(d);
+  pace(d, strlen(name) + value.size() + 10);
   d->set_component_text(name, value.c_str());
 }
 
 inline void font_color(Nextion *d, const char *name, uint16_t c) {
   if (!changed_value(std::string(name) + ".pco", c)) return;
-  pace(d);
+  pace(d, strlen(name) + 16);
   d->set_component_font_color(name, c);
 }
 
 inline void pressed_font_color(Nextion *d, const char *name, uint16_t c) {
   if (!changed_value(std::string(name) + ".pco2", c)) return;
-  pace(d);
+  pace(d, strlen(name) + 16);
   d->set_component_pressed_font_color(name, c);
 }
 
 inline void bg_color(Nextion *d, const char *name, uint16_t c) {
   if (!changed_value(std::string(name) + ".bco", c)) return;
-  pace(d);
+  pace(d, strlen(name) + 16);
   d->set_component_background_color(name, c);
 }
 
 inline void pressed_bg_color(Nextion *d, const char *name, uint16_t c) {
   if (!changed_value(std::string(name) + ".bco2", c)) return;
-  pace(d);
+  pace(d, strlen(name) + 16);
   d->set_component_pressed_background_color(name, c);
 }
 
 inline void visible(Nextion *d, const char *name, bool show) {
   if (!changed_value(std::string(name) + ".vis", show ? 1 : 0)) return;
-  pace(d);
+  pace(d, strlen(name) + 16);
   if (show) d->show_component(name); else d->hide_component(name);
 }
 
@@ -1112,15 +1128,11 @@ inline void draw_graph_texts(Nextion *d) {
 inline void draw_graph_line(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_GRAPH) return;
-  char cmd[32];
-  snprintf(cmd, sizeof(cmd), "g_wave.pco0=%u", s.theme.color[THEME_ACCENT]);
-  d->send_command(cmd);
-  snprintf(cmd, sizeof(cmd), "g_wave.gdc=%u", s.theme.color[THEME_NAV]);
-  d->send_command(cmd);
-  snprintf(cmd, sizeof(cmd), "cle %u,0", GRAPH_WAVE);
-  d->send_command(cmd);
+  draw(d, "g_wave.pco0=%u", s.theme.color[THEME_ACCENT]);
+  draw(d, "g_wave.gdc=%u", s.theme.color[THEME_NAV]);
+  draw(d, "cle %u,0", GRAPH_WAVE);
   for (uint8_t p : s.graph.points) {
-    pace(d);
+    pace(d, 16);
     d->add_waveform_data(GRAPH_WAVE, 0, (uint8_t) (p * (GRAPH_H - 1) / 255));
   }
 }

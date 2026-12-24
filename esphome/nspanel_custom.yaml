@@ -41,6 +41,7 @@ esphome:
     version: "0.12.0"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
+    - nspanel_custom_pace.h
     - nspanel_custom.h
   on_boot:
     - priority: 800  # power the display first, before the UART and the display component start

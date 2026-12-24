@@ -16,6 +16,8 @@ Not released yet. The new screens ran on a simulated display, not on a real pane
   integration that does not know them keeps working, with less on the tiles.
 - Fixed: a message, alarm, countdown or kitchen timer did not wake a sleeping screen, because ESPHome drops commands
   while the display sleeps. States that changed during sleep now show after waking.
+- Fixed: `Serial buffer overflow` in the log, after which texts or tiles could stay empty. The panel now waits until the
+  display has room for the next command.
 
 ## 0.11.0
 
