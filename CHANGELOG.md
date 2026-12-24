@@ -3,7 +3,7 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
-## 0.12.3
+## 0.12.4
 
 Not released yet, and not on a real panel yet.
 
@@ -16,6 +16,17 @@ Not released yet, and not on a real panel yet.
 - New action `night_now`: keeps the screen at **Display brightness dimmed**, for dimming with the alarm.
 - What you set on these entities, and on **Temperature offset**, stays when the panel reconnects. The profile of NSPanel
   Control only changes it when its own value changes.
+
+## 0.12.3
+
+Not released yet; tested on a simulated display, not on a real panel. For the messages of RoomControl, and others:
+
+- Fixed: a new message sent with `notification_show` waited behind the one before, and `notification_clear` then closed
+  both, so "Smoke!" could stay hidden behind "Car charging". A new one now replaces the one before, as on NSPanel Easy.
+- `notification_clear` closes only that message. Messages of `notify`, such as a ringing alarm clock, stay.
+- Fixed: a text with a quote (") or backslash did not appear at all, on every page. A line break in a text works too.
+- A message or title that is too long ends in "…", and the count "(1/3)" always fits.
+- Fixed: closing a message that came during the start brought the start-up screen back.
 
 ## 0.12.2
 

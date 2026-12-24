@@ -20,6 +20,7 @@ static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
     case PAGE_GRID: return draw_grid(d);
     case PAGE_THERMOSTAT: return draw_climate(d);
     case PAGE_MEDIA: return draw_media(d);
+    case PAGE_NOTIFY: return apply_theme(d, PAGE_NOTIFY), draw_notify(d);
   }
 }
 
@@ -138,7 +139,43 @@ static void test_ha_listens() {
   assert(ha_listens());
 }
 
+static Message message(const char *id, const char *title, const std::string &text, int priority = 0) {
+  Message m;
+  m.id = id;
+  m.title = title;
+  m.text = text;
+  m.priority = priority;
+  return m;
+}
+
+static void test_messages() {
+  assert(escaped("a \"b\" \\ c\r\nd") == "a \\\"b\\\" \\\\ c\\rd");
+  assert(shortened("abc", 3) == "abc");
+  assert(shortened("aaaé", 4) == "a…" && shortened("aéaaa", 5) == "a…");  // no half characters
+  assert(shortened("a\nb", 4) == "a\nb" && shortened("a\nbc", 4) == "a…");
+  auto &m = state().messages;
+  // The one message of notification_show is replaced; a message of notify is not, and goes by priority
+  assert(add_message(message(EASY_MESSAGE, "Car", "Full")));
+  assert(add_message(message(EASY_MESSAGE, "Smoke!", "Kitchen")));
+  assert(m.size() == 1 && m.front().title == "Smoke!");
+  assert(add_message(message("bell", "Doorbell", "Front door", 70)));
+  assert(!add_message(message(EASY_MESSAGE, "Car", "Cheap hours")));
+  assert(m.size() == 2 && m.front().id == "bell" && m.back().text == "Cheap hours");
+  m.clear();
+
+  // A message that arrived on the boot screen does not bring it back
+  auto &s = state();
+  s.page_before_notify = PAGE_BOOT;
+  assert(page_after_notify() == PAGE_BOOT);
+  s.boot_done = true;
+  assert(page_after_notify() == PAGE_HOME);
+  s.page_before_notify = PAGE_GRID;
+  assert(page_after_notify() == PAGE_GRID);
+  s.boot_done = false;
+}
+
 int main() {
+  test_messages();
   test_ha_listens();
   test_pump();
   auto &s = state();
@@ -313,6 +350,14 @@ int main() {
   page_opened(PAGE_GRID);
   assert(!awake_tick(d) && !outbox().page_opening);
   test_sleep();
+
+  // A message of RoomControl with quotes, a line break and more text than fits
+  picture("message");
+  std::string more;
+  while (more.size() < 300) more += " En nog een zin.";
+  add_message(message(EASY_MESSAGE, "Apparaten", "\"Wasmachine\" is klaar.\nVergeet de droger niet." + more));
+  open(PAGE_NOTIFY);
+  while (!outbox().waiting.empty()) pump(d);
 }
 
 // Dimmed and asleep without a touch, and awake again; and settings that Home Assistant sends again and again.
@@ -334,6 +379,9 @@ static void test_sleep() {
   s.touched_ms = esphome::now_ms;
   st.night_now = true;
   assert(brightness_now(now) == 25);  // dimmed, also just after a touch
+  s.notify_shown = true;
+  assert(brightness_now(now) == 100);
+  s.notify_shown = false;
   st.night_now = false;
   s.touched_ms = esphome::now_ms - 30000;
   s.timer.running = true;

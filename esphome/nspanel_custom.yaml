@@ -38,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.12.3"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.12.4"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -642,15 +642,28 @@ api:
       then:
         - lambda: |-
             nspanel_custom::Message m;
+            m.id = nspanel_custom::EASY_MESSAGE;  // as on NSPanel Easy, a new one replaces the one before
             m.title = label;
             m.text = message;
             m.level = "info";
             nspanel_custom::add_message(m);
         - script.execute: notify_show
 
-    - action: notification_clear
+    - action: notification_clear  # only the message of notification_show; those of notify stay
       then:
-        - script.execute: notify_clear_all
+        - lambda: |-
+            auto &m = nspanel_custom::state().messages;
+            const auto it = std::find_if(m.begin(), m.end(), [](const nspanel_custom::Message &x) {
+              return x.id == nspanel_custom::EASY_MESSAGE;
+            });
+            if (it == m.end()) return;
+            if (it == m.begin()) {
+              id(notify_close).execute("cleared");
+              return;
+            }
+            m.erase(it);
+            id(ev_notify_closed).execute("cleared", nspanel_custom::EASY_MESSAGE);
+            nspanel_custom::draw_notify(id(disp1));
 
     - action: notify_clear  # closes all messages (each reported as cleared)
       then:
@@ -1716,8 +1729,7 @@ script:
             return;
           }
           s.notify_shown = false;
-          nspanel_custom::go_page(id(disp1), s.page_before_notify == nspanel_custom::PAGE_NOTIFY ?
-                                                         nspanel_custom::PAGE_HOME : s.page_before_notify);
+          nspanel_custom::go_page(id(disp1), nspanel_custom::page_after_notify());
 
   - id: notify_clear_all
     then:
@@ -1728,8 +1740,7 @@ script:
           id(notify_timeout).stop();
           if (s.notify_shown) {
             s.notify_shown = false;
-            nspanel_custom::go_page(id(disp1), s.page_before_notify == nspanel_custom::PAGE_NOTIFY ?
-                                                           nspanel_custom::PAGE_HOME : s.page_before_notify);
+            nspanel_custom::go_page(id(disp1), nspanel_custom::page_after_notify());
           }
 
 # ---------------- Display (Nextion) ----------------
