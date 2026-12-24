@@ -12,6 +12,12 @@ Not released yet. Not tested on a real panel. Holds 0.13.21 below, and:
 - A button on home that opens the alarm page, in the colour of the alarm's state (action `alarm_button`, ADR 0056). With the
   QR code button too, both are an icon side by side, without a name. The alarm page then is not in the page ring.
 
+## 0.13.21
+
+Not released yet. Not tested on a real panel. Holds 0.13.19 below, and:
+
+- Curtains close from both sides in their tile too, as on their page (ADR 0052).
+
 ## 0.13.19
 
 Not released yet. Not tested on a real panel. Holds 0.13.15 to 0.13.18 below: curtains and screens, the alarm page, the fan
