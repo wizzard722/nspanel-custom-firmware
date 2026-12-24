@@ -17,6 +17,8 @@ on home and chose the look: an icon with a name beside it.
   an older integration keeps working.
 - It shows only while there is a QR code. The panel opens the page itself, so it works without Home Assistant and is
   never grey.
+- With the button on, the page is not in the page ring and has no dot (0.13.9, asked by Paul); swiping sideways on it goes
+  home. Without the button it stays in the ring.
 - The name is one line of 90 pixels in the font of the button pages. A longer name is cut with "…", measured with the
   widths of the font, which `tools/gen_pages.py` reads from the `.zi` file.
 

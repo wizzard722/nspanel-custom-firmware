@@ -3,12 +3,19 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
-## 0.13.8
+## 0.13.10
 
-Not released yet. Not tested on a real panel. Holds 0.13.7 below, and:
+Not released yet. Not tested on a real panel. Holds 0.13.9 below and test build 0.13.8, and:
 
-- Less internal RAM and flash in use. With the Bluetooth proxy: RAM from 74.4% to 55.0%, flash from 87.0% to 84.3%. The
+- Less internal RAM and flash in use. With the Bluetooth proxy: RAM from 74.4% to 55.0%, flash from 87.0% to 83.6%. The
   Bluetooth stack and the panel's own state now live in the 4 MB PSRAM (ADR 0012, ADR 0013).
+
+## 0.13.9
+
+Not released yet. Not tested on a real panel. Holds 0.13.7 below (not 0.13.8, a test build of another branch), and:
+
+- With the QR code button on home, the QR code page is no longer one of the pages you swipe through and has no page dot.
+  Swiping sideways on it, or its cross, goes home. Without the button nothing changes.
 
 ## 0.13.7
 

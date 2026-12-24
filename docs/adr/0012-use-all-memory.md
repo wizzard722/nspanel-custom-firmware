@@ -18,5 +18,5 @@ Room for the Bluetooth proxy and for more pages and slots. A panel without worki
 ## Amendment, 2026-12-24
 
 The panel's own state (12 KB) is allocated on the heap, so it goes to PSRAM instead of static internal RAM. ESP-IDF's
-failed checks no longer carry their text (`assertion_level: SILENT`): 55 KB less flash. They still restart the panel, and
+failed checks no longer carry their text (`assertion_level: SILENT`): about 50 KB less flash. They still restart the panel, and
 the crash address stays in the log.
