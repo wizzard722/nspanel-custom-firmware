@@ -124,7 +124,8 @@ class TouchTest(unittest.TestCase):
 
     def test_cross(self):
         for page in ("grid", "thermostat", "media"):
-            self.assertEqual(self.touch(page, (430, 12), (430, 12))[-1], (app_page(page), 245, 0))
+            for at in ((430, 12), (470, 5), (385, 44)):  # also beside the cross
+                self.assertEqual(self.touch(page, at, at)[-1], (app_page(page), 245, 0))
 
     def test_wheels(self):
         steps = lambda *touch: [m[1] for m in self.touch("timer", *touch) if 212 <= m[1] < 218 and not m[2]]

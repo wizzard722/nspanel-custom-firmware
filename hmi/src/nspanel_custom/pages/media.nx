@@ -83,34 +83,18 @@ on m_next.up:
   {
     printh 65 10 00 00 ff ff ff
   }
-on m_close.down:
-  sys0=tch0
-  sys1=tch1
-  tx=tch0
-  moved=0
-  tm_touch.en=1
-  printh 65 10 f5 01 ff ff ff
-on m_close.up:
-  tm_touch.en=0
-  if(moved==0)
-  {
-    printh 65 10 f5 00 ff ff ff
-  }else if(moved==1)
-  {
-    printh 65 10 00 00 ff ff ff
-  }
 on m_mprev.down:
   sys0=tch0
   sys1=tch1
   tx=tch0
   moved=0
   tm_touch.en=1
-  printh 65 10 14 01 ff ff ff
+  printh 65 10 13 01 ff ff ff
 on m_mprev.up:
   tm_touch.en=0
   if(moved==0)
   {
-    printh 65 10 14 00 ff ff ff
+    printh 65 10 13 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 10 00 00 ff ff ff
@@ -121,12 +105,12 @@ on m_mplay.down:
   tx=tch0
   moved=0
   tm_touch.en=1
-  printh 65 10 15 01 ff ff ff
+  printh 65 10 14 01 ff ff ff
 on m_mplay.up:
   tm_touch.en=0
   if(moved==0)
   {
-    printh 65 10 15 00 ff ff ff
+    printh 65 10 14 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 10 00 00 ff ff ff
@@ -137,12 +121,12 @@ on m_mnext.down:
   tx=tch0
   moved=0
   tm_touch.en=1
-  printh 65 10 16 01 ff ff ff
+  printh 65 10 15 01 ff ff ff
 on m_mnext.up:
   tm_touch.en=0
   if(moved==0)
   {
-    printh 65 10 16 00 ff ff ff
+    printh 65 10 15 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 10 00 00 ff ff ff
@@ -183,6 +167,22 @@ on m_mvol.up:
   printh 65 10
   prints sys2,1
   printh 00 ff ff ff
+on m_close.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
+  printh 65 10 f5 01 ff ff ff
+on m_close.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 10 f5 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 10 00 00 ff ff ff
+  }
 on tm_touch.timer:
   if(tch0>0)
   {

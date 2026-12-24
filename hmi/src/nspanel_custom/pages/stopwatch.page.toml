@@ -116,14 +116,6 @@ w = 75
 h = 32
 
 [[component]]
-name = "m_close"
-type = "hotspot"
-x = 396
-y = 0
-w = 54
-h = 33
-
-[[component]]
 name = "b_sstart"
 type = "button"
 sendkey = 3
@@ -158,6 +150,14 @@ pco = "#e8ecf2"
 pco2 = "#e8ecf2"
 txt = ""
 txt_maxl = 8
+
+[[component]]
+name = "m_close"
+type = "hotspot"
+x = 376
+y = 0
+w = 104
+h = 48
 
 [[component]]
 name = "tm_touch"

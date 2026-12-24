@@ -1230,20 +1230,6 @@
      "txt": ""
     },
     {
-     "name": "m_close",
-     "type": "hotspot",
-     "x": 396,
-     "y": 0,
-     "w": 54,
-     "h": 33,
-     "font": null,
-     "touch": true,
-     "bco": null,
-     "bg": null,
-     "fg": null,
-     "txt": ""
-    },
-    {
      "name": "m_g1",
      "type": "hotspot",
      "x": 12,
@@ -1320,6 +1306,20 @@
      "y": 175,
      "w": 138,
      "h": 131,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
+     "txt": ""
+    },
+    {
+     "name": "m_close",
+     "type": "hotspot",
+     "x": 376,
+     "y": 0,
+     "w": 104,
+     "h": 48,
      "font": null,
      "touch": true,
      "bco": null,
@@ -2463,20 +2463,6 @@
      "txt": ""
     },
     {
-     "name": "m_close",
-     "type": "hotspot",
-     "x": 396,
-     "y": 0,
-     "w": 54,
-     "h": 33,
-     "font": null,
-     "touch": true,
-     "bco": null,
-     "bg": null,
-     "fg": null,
-     "txt": ""
-    },
-    {
      "name": "m_e1",
      "type": "hotspot",
      "x": 12,
@@ -2581,6 +2567,20 @@
      "y": 247,
      "w": 210,
      "h": 64,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
+     "txt": ""
+    },
+    {
+     "name": "m_close",
+     "type": "hotspot",
+     "x": 376,
+     "y": 0,
+     "w": 104,
+     "h": 48,
      "font": null,
      "touch": true,
      "bco": null,
@@ -3044,10 +3044,10 @@
     {
      "name": "m_close",
      "type": "hotspot",
-     "x": 396,
+     "x": 376,
      "y": 0,
-     "w": 54,
-     "h": 33,
+     "w": 104,
+     "h": 48,
      "font": null,
      "touch": true,
      "bco": null,
@@ -3507,10 +3507,10 @@
     {
      "name": "m_close",
      "type": "hotspot",
-     "x": 396,
+     "x": 376,
      "y": 0,
-     "w": 54,
-     "h": 33,
+     "w": 104,
+     "h": 48,
      "font": null,
      "touch": true,
      "bco": null,
@@ -4184,10 +4184,10 @@
     {
      "name": "m_close",
      "type": "hotspot",
-     "x": 396,
+     "x": 376,
      "y": 0,
-     "w": 54,
-     "h": 33,
+     "w": 104,
+     "h": 48,
      "font": null,
      "touch": true,
      "bco": null,
@@ -4654,20 +4654,6 @@
      "txt": ""
     },
     {
-     "name": "m_close",
-     "type": "hotspot",
-     "x": 396,
-     "y": 0,
-     "w": 54,
-     "h": 33,
-     "font": null,
-     "touch": true,
-     "bco": null,
-     "bg": null,
-     "fg": null,
-     "txt": ""
-    },
-    {
      "name": "m_th0",
      "type": "hotspot",
      "x": 12,
@@ -4820,6 +4806,20 @@
      "bg": "tile",
      "fg": "text",
      "txt": ""
+    },
+    {
+     "name": "m_close",
+     "type": "hotspot",
+     "x": 376,
+     "y": 0,
+     "w": 104,
+     "h": 48,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
+     "txt": ""
     }
    ]
   },
@@ -4945,20 +4945,6 @@
      "y": 0,
      "w": 75,
      "h": 32,
-     "font": null,
-     "touch": true,
-     "bco": null,
-     "bg": null,
-     "fg": null,
-     "txt": ""
-    },
-    {
-     "name": "m_close",
-     "type": "hotspot",
-     "x": 396,
-     "y": 0,
-     "w": 54,
-     "h": 33,
      "font": null,
      "touch": true,
      "bco": null,
@@ -5188,6 +5174,20 @@
      "bco": "#181c28",
      "bg": "tile",
      "fg": "text",
+     "txt": ""
+    },
+    {
+     "name": "m_close",
+     "type": "hotspot",
+     "x": 376,
+     "y": 0,
+     "w": 104,
+     "h": 48,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
      "txt": ""
     }
    ]
@@ -5523,20 +5523,6 @@
      "txt": ""
     },
     {
-     "name": "m_close",
-     "type": "hotspot",
-     "x": 396,
-     "y": 0,
-     "w": 54,
-     "h": 33,
-     "font": null,
-     "touch": true,
-     "bco": null,
-     "bg": null,
-     "fg": null,
-     "txt": ""
-    },
-    {
      "name": "m_hdown",
      "type": "hotspot",
      "x": 236,
@@ -5570,6 +5556,20 @@
      "x": 238,
      "y": 143,
      "w": 204,
+     "h": 48,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
+     "txt": ""
+    },
+    {
+     "name": "m_close",
+     "type": "hotspot",
+     "x": 376,
+     "y": 0,
+     "w": 104,
      "h": 48,
      "font": null,
      "touch": true,
@@ -6261,20 +6261,6 @@
      "txt": ""
     },
     {
-     "name": "m_close",
-     "type": "hotspot",
-     "x": 396,
-     "y": 0,
-     "w": 54,
-     "h": 33,
-     "font": null,
-     "touch": true,
-     "bco": null,
-     "bg": null,
-     "fg": null,
-     "txt": ""
-    },
-    {
      "name": "m_mprev",
      "type": "hotspot",
      "x": 14,
@@ -6323,6 +6309,20 @@
      "y": 250,
      "w": 168,
      "h": 50,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
+     "txt": ""
+    },
+    {
+     "name": "m_close",
+     "type": "hotspot",
+     "x": 376,
+     "y": 0,
+     "w": 104,
+     "h": 48,
      "font": null,
      "touch": true,
      "bco": null,
@@ -6462,20 +6462,6 @@
      "txt": ""
     },
     {
-     "name": "m_close",
-     "type": "hotspot",
-     "x": 396,
-     "y": 0,
-     "w": 54,
-     "h": 33,
-     "font": null,
-     "touch": true,
-     "bco": null,
-     "bg": null,
-     "fg": null,
-     "txt": ""
-    },
-    {
      "name": "b_sstart",
      "type": "button",
      "x": 12,
@@ -6502,6 +6488,20 @@
      "bg": "tile",
      "fg": "text",
      "txt": ""
+    },
+    {
+     "name": "m_close",
+     "type": "hotspot",
+     "x": 376,
+     "y": 0,
+     "w": 104,
+     "h": 48,
+     "font": null,
+     "touch": true,
+     "bco": null,
+     "bg": null,
+     "fg": null,
+     "txt": ""
     }
    ]
   }

@@ -159,8 +159,8 @@ class Page:
             APPLIED.add(key)
         x, y, w, h = (attrs.get(k) for k in ("x", "y", "w", "h"))
         if isinstance(x, int) and isinstance(w, int):
-            # A swipe may also start on the frame, so the area of the whole page (m_bg) is as wide as the display
-            limit = SCREEN_W if attrs["name"] == "m_bg" else USABLE_W
+            # A swipe may also start on the frame, so these areas reach the edge of the display
+            limit = SCREEN_W if attrs["name"] in ("m_bg", "m_close") else USABLE_W
             assert x >= 0 and x + w <= limit, f"{key} reaches past x={limit}"
         if isinstance(y, int) and isinstance(h, int):
             assert y >= 0 and y + h <= SCREEN_H, f"{key} reaches past y={SCREEN_H}"
@@ -331,8 +331,6 @@ def swipe_areas(page: Page, bar: bool = True) -> None:
         page.hotspot("m_home", 0, 0, 150, 32, touch_id=TOP_HOME)
         page.hotspot("m_prev", 150, 0, 75, 32, touch_id=TOP_PREV)
         page.hotspot("m_next", 225, 0, 75, 32, touch_id=TOP_NEXT)
-        if page.name != "home":
-            page.hotspot("m_close", 396, 0, USABLE_W - 396, 33, touch_id=TOP_CLOSE)
 
 
 BG_ROLES = {BG: "THEME_BG", TILE: "THEME_TILE", NAV: "THEME_NAV", ACCENT: "THEME_ACCENT"}
@@ -650,6 +648,9 @@ def build() -> tuple[list[Page], list[str]]:
 
     pages = [home, grid, notify, boot, ents, weather, clock, det, qr, util, graph, tmr, alarm, cd, th, diag, media, stopw]
     for page in pages:
+        if page.name != "home" and any(c["name"] == "m_home" for c in page.components):
+            # Larger than the cross, up to the frame and over the top of what is below it: a corner is hard to hit
+            page.hotspot("m_close", 376, 0, SCREEN_W - 376, 48, touch_id=TOP_CLOSE)
         if any(c["type"] == "hotspot" for c in page.components):
             page.swipe_timer()
     assert [p.name for p in pages] == list(PAGE_IDS)
@@ -764,7 +765,8 @@ def check_overrides(pages: list[Page]) -> None:
     assert not unknown, f"overrides.json names components that do not exist: {sorted(unknown)}"
     for page in pages:
         touch = [c for c in page.components
-                 if (c.get("sendkey") == 3 or c["type"] == "hotspot") and "x" in c and c["name"] != "m_bg"]
+                 if (c.get("sendkey") == 3 or c["type"] == "hotspot") and "x" in c
+                 and c["name"] not in ("m_bg", "m_close")]
         for comp in touch:
             if f"{page.name}.{comp['name']}" not in OVERRIDDEN:
                 continue

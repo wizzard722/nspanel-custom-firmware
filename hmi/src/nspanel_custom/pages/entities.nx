@@ -72,6 +72,134 @@ on m_next.up:
   {
     printh 65 04 00 00 ff ff ff
   }
+on m_e1.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
+  printh 65 04 20 01 ff ff ff
+on m_e1.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 04 20 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 04 00 00 ff ff ff
+  }
+on m_e2.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
+  printh 65 04 21 01 ff ff ff
+on m_e2.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 04 21 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 04 00 00 ff ff ff
+  }
+on m_e3.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
+  printh 65 04 22 01 ff ff ff
+on m_e3.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 04 22 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 04 00 00 ff ff ff
+  }
+on m_e4.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
+  printh 65 04 23 01 ff ff ff
+on m_e4.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 04 23 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 04 00 00 ff ff ff
+  }
+on m_e5.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
+  printh 65 04 24 01 ff ff ff
+on m_e5.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 04 24 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 04 00 00 ff ff ff
+  }
+on m_e6.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
+  printh 65 04 25 01 ff ff ff
+on m_e6.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 04 25 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 04 00 00 ff ff ff
+  }
+on m_e7.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
+  printh 65 04 26 01 ff ff ff
+on m_e7.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 04 26 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 04 00 00 ff ff ff
+  }
+on m_e8.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
+  printh 65 04 27 01 ff ff ff
+on m_e8.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 04 27 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 04 00 00 ff ff ff
+  }
 on m_close.down:
   sys0=tch0
   sys1=tch1
@@ -84,134 +212,6 @@ on m_close.up:
   if(moved==0)
   {
     printh 65 04 f5 00 ff ff ff
-  }else if(moved==1)
-  {
-    printh 65 04 00 00 ff ff ff
-  }
-on m_e1.down:
-  sys0=tch0
-  sys1=tch1
-  tx=tch0
-  moved=0
-  tm_touch.en=1
-  printh 65 04 21 01 ff ff ff
-on m_e1.up:
-  tm_touch.en=0
-  if(moved==0)
-  {
-    printh 65 04 21 00 ff ff ff
-  }else if(moved==1)
-  {
-    printh 65 04 00 00 ff ff ff
-  }
-on m_e2.down:
-  sys0=tch0
-  sys1=tch1
-  tx=tch0
-  moved=0
-  tm_touch.en=1
-  printh 65 04 22 01 ff ff ff
-on m_e2.up:
-  tm_touch.en=0
-  if(moved==0)
-  {
-    printh 65 04 22 00 ff ff ff
-  }else if(moved==1)
-  {
-    printh 65 04 00 00 ff ff ff
-  }
-on m_e3.down:
-  sys0=tch0
-  sys1=tch1
-  tx=tch0
-  moved=0
-  tm_touch.en=1
-  printh 65 04 23 01 ff ff ff
-on m_e3.up:
-  tm_touch.en=0
-  if(moved==0)
-  {
-    printh 65 04 23 00 ff ff ff
-  }else if(moved==1)
-  {
-    printh 65 04 00 00 ff ff ff
-  }
-on m_e4.down:
-  sys0=tch0
-  sys1=tch1
-  tx=tch0
-  moved=0
-  tm_touch.en=1
-  printh 65 04 24 01 ff ff ff
-on m_e4.up:
-  tm_touch.en=0
-  if(moved==0)
-  {
-    printh 65 04 24 00 ff ff ff
-  }else if(moved==1)
-  {
-    printh 65 04 00 00 ff ff ff
-  }
-on m_e5.down:
-  sys0=tch0
-  sys1=tch1
-  tx=tch0
-  moved=0
-  tm_touch.en=1
-  printh 65 04 25 01 ff ff ff
-on m_e5.up:
-  tm_touch.en=0
-  if(moved==0)
-  {
-    printh 65 04 25 00 ff ff ff
-  }else if(moved==1)
-  {
-    printh 65 04 00 00 ff ff ff
-  }
-on m_e6.down:
-  sys0=tch0
-  sys1=tch1
-  tx=tch0
-  moved=0
-  tm_touch.en=1
-  printh 65 04 26 01 ff ff ff
-on m_e6.up:
-  tm_touch.en=0
-  if(moved==0)
-  {
-    printh 65 04 26 00 ff ff ff
-  }else if(moved==1)
-  {
-    printh 65 04 00 00 ff ff ff
-  }
-on m_e7.down:
-  sys0=tch0
-  sys1=tch1
-  tx=tch0
-  moved=0
-  tm_touch.en=1
-  printh 65 04 27 01 ff ff ff
-on m_e7.up:
-  tm_touch.en=0
-  if(moved==0)
-  {
-    printh 65 04 27 00 ff ff ff
-  }else if(moved==1)
-  {
-    printh 65 04 00 00 ff ff ff
-  }
-on m_e8.down:
-  sys0=tch0
-  sys1=tch1
-  tx=tch0
-  moved=0
-  tm_touch.en=1
-  printh 65 04 28 01 ff ff ff
-on m_e8.up:
-  tm_touch.en=0
-  if(moved==0)
-  {
-    printh 65 04 28 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 04 00 00 ff ff ff
