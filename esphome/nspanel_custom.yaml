@@ -42,7 +42,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.13.23"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "1.0.0"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h

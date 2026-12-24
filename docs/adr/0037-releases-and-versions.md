@@ -36,3 +36,8 @@ belongs to its firmware. Until now everything followed `main`.
 - Every build that is handed out for installing, also from a branch, gets the next patch number, for firmware and TFT.
   With the same number the panel cannot see that the TFT changed (ADR 0039) and nobody can tell which build it runs.
 - A release takes the number of the build that was tested, so releases may skip numbers.
+
+## Amendment (2026-12-24): 1.0.0 before the panel tests
+
+- 1.0.0 holds all test builds since 0.11.0. Paul chose the number before the tests in `docs/panel-test.md` were done, so it
+  is published as a pre-release. It becomes a normal release after those tests; fixes until then are 1.0.x.

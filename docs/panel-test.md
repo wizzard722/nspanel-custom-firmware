@@ -8,8 +8,8 @@ saw) so it can be fixed.
 
 - A Sonoff NSPanel EU (black or white), flashed once over serial with any ESPHome firmware, or a USB-serial adapter
   for the first flash.
-- Home Assistant with the ESPHome add-on (dashboard) and the NSPanel Easy integration from the
-  `custom-firmware-driver` branch (PR 1).
+- Home Assistant with the ESPHome add-on (dashboard) and the NSPanel Control integration, v0.34.0b4 or
+  later.
 - A copy of `examples/nspanel-woonkamer.yaml` in the ESPHome dashboard, with `wifi_ssid`, `wifi_password` and
   `api_encryption_key` in `secrets.yaml`.
 - Keep the ESPHome log open (dashboard, **Logs**) during every test.

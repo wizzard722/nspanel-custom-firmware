@@ -3,9 +3,51 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 1.0.0
+
+Pre-release: CI compiles it and draws its screens on a simulated display. Only parts of it ran on a real panel so far;
+the list to go through is
+[docs/panel-test.md](https://github.com/wizzard722/nspanel-custom-firmware/blob/v1.0.0/docs/panel-test.md). It is everything of test builds 0.12.2 to 0.13.23
+below, which were never released, so this is the update from 0.11.0.
+
+**Updating**
+
+- Update the firmware; about a minute after it has started, the panel uploads the matching TFT by itself.
+- Set `firmware_ref` and the tag after `@` in every `packages` line to `v1.0.0`. They must be the same.
+- Use NSPanel Control (the integration) v0.34.0b4 or later: with v0.33.0 or older, dimming with the alarm overwrites
+  **Display brightness**. Pages the integration does not know yet stay away; the rest works.
+- From 0.10.0 or older, first read the warning about `sram1_as_iram` under 0.11.0: a panel that was never flashed over USB
+  with this firmware may not start any more without `sram1_as_iram: "false"`.
+- If you set **Temperature offset** to correct self-heating, set it back to 0 once **Self-heating** has a value.
+
+**Screens**
+
+- Home, button pages, thermostat and media look like the mockups. Swipe sideways through the pages, down for the
+  thermostat, up for the settings of the panel.
+- Five background pictures, each a theme with its own colours.
+- Lights: slide on a tile to dim; a yellow bar shows the brightness.
+- Curtains, screens and awnings: slide on their tile, or on a window on a page of their own.
+- Fans: a slider for the speed on the details page.
+- Alarm: the modes in one bar, the keypad only when a code is needed, and a button on home in the colour of the alarm.
+- A button on home for the QR code.
+- Screensaver: a clock that moves, with the weather or on the background pictures. Off by default (**Timeout
+  screensaver**).
+- Kitchen timer with wheels, a stopwatch, and the alarm clocks of RoomControl.
+- A Bluetooth icon beside Wi-Fi while the Bluetooth proxy works.
+
+**Behaviour**
+
+- The panel keeps working while Home Assistant or Wi-Fi is away, also after a restart.
+- It measures how much it warms its own temperature sensor and corrects for it.
+- Brightness, times, sound and the page after sleep are entities in Home Assistant. The screen now dims to 25% after 30 s;
+  **Timeout dimming** 0 stops that. After sleep the panel opens home.
+- Less memory in use: with the Bluetooth proxy RAM went from 74.4% to 55.0% (measured in 0.13.10).
+- Fixed: `Serial buffer overflow` and half-drawn pages, events lost during the start, messages that waited behind an
+  older one, texts with a quote that did not appear, and a TFT of another version that was uploaded.
+
 ## 0.13.23
 
-Not released yet. Not tested on a real panel. Holds 0.13.22 below, and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.22 below, and:
 
 - The panel measures how much it warms its own temperature sensor and corrects for it: after more than an hour without
   power it compares the first minute with the reading an hour later. New number **Self-heating**, switch **Measure
@@ -15,7 +57,7 @@ Not released yet. Not tested on a real panel. Holds 0.13.22 below, and:
 
 ## 0.13.22
 
-Not released yet. Not tested on a real panel. Holds 0.13.21 below, and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.21 below, and:
 
 - The alarm page shows the modes as one bar: Off, Away, Home and Vacation or Night with an icon each, the current one lit
   (ADR 0053). The keypad is a page of its own that opens for the mode you tap, only when a code is needed.
@@ -24,18 +66,18 @@ Not released yet. Not tested on a real panel. Holds 0.13.21 below, and:
 
 ## 0.13.21
 
-Not released yet. Not tested on a real panel. Holds 0.13.19 below, and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.19 below, and:
 
 - Curtains close from both sides in their tile too, as on their page (ADR 0052).
 
 ## 0.13.19
 
-Not released yet. Not tested on a real panel. Holds 0.13.15 to 0.13.18 below: curtains and screens, the alarm page, the fan
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.15 to 0.13.18 below: curtains and screens, the alarm page, the fan
 slider and the screensaver in one build.
 
 ## 0.13.18
 
-Not released yet. Not tested on a real panel. Holds 0.13.14 below, and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.14 below, and:
 
 - A new screensaver: a large clock that moves every minute, with the weather or on the background pictures. Entities
   "Timeout screensaver" (0 = off, the default), "Screensaver" and "Screensaver picture time" (ADR 0055).
@@ -44,13 +86,13 @@ Not released yet. Not tested on a real panel. Holds 0.13.14 below, and:
 
 ## 0.13.17
 
-Not released yet. Not tested on a real panel. Holds 0.13.14 below, and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.14 below, and:
 
 - The details page can have a slider, for the speed of a fan (action `details_slider`, ADR 0054).
 
 ## 0.13.16
 
-Not released yet. Not tested on a real panel. Holds 0.13.14 below, and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.14 below, and:
 
 - The alarm page looks as mockup 10 (ADR 0053): the state with an icon in its colour, a dot for each digit, round keys and
   mode buttons.
@@ -62,7 +104,7 @@ Not released yet. Not tested on a real panel. Holds 0.13.14 below, and:
 
 ## 0.13.15
 
-Not released yet. Not tested on a real panel. Holds 0.13.14 below, and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.14 below, and:
 
 - Curtains, screens and awnings (ADR 0052). Their tile shows how far they are closed, and a finger moving up or down on it
   moves them (action `slot_cover`, event `cover`).
@@ -71,26 +113,26 @@ Not released yet. Not tested on a real panel. Holds 0.13.14 below, and:
 
 ## 0.13.14
 
-Not released yet. Not tested on a real panel. Holds 0.13.13 below, and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.13 below, and:
 
 - The Bluetooth icon on home is as small as the Wi-Fi icon beside it.
 
 ## 0.13.13
 
-Not released yet. Not tested on a real panel. Holds 0.13.12 below, and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.12 below, and:
 
 - The tile of a light that dims shows its brightness as a soft yellow bar from the bottom edge, also while a finger slides
   on it (ADR 0051). Not when the light is off or Home Assistant is away.
 
 ## 0.13.12
 
-Not released yet. Not tested on a real panel. Holds 0.13.11 below, and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.11 below, and:
 
 - The stopwatch shows hundredths of a second, also while it runs.
 
 ## 0.13.11
 
-Not released yet. Not tested on a real panel. Holds 0.13.10 below, and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.10 below, and:
 
 - Moving a finger up or down on the tile of a light on the button pages makes it brighter or dimmer; the tile shows the
   percentage (action `slot_dim`, event `dim`, ADR 0050). On other tiles up and down work as before.
@@ -99,28 +141,28 @@ Not released yet. Not tested on a real panel. Holds 0.13.10 below, and:
 
 ## 0.13.10
 
-Not released yet. Not tested on a real panel. Holds 0.13.9 below and test build 0.13.8, and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.9 below and test build 0.13.8, and:
 
 - Less internal RAM and flash in use. With the Bluetooth proxy: RAM from 74.4% to 55.0%, flash from 87.0% to 83.6%. The
   Bluetooth stack and the panel's own state now live in the 4 MB PSRAM (ADR 0012, ADR 0013).
 
 ## 0.13.9
 
-Not released yet. Not tested on a real panel. Holds 0.13.7 below (not 0.13.8, a test build of another branch), and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.7 below (not 0.13.8, a test build of another branch), and:
 
 - With the QR code button on home, the QR code page is no longer one of the pages you swipe through and has no page dot.
   Swiping sideways on it, or its cross, goes home. Without the button nothing changes.
 
 ## 0.13.7
 
-Not released yet. Not tested on a real panel. Holds 0.13.6 below, and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.6 below, and:
 
 - A Bluetooth icon beside the Wi-Fi icon on home while the Bluetooth proxy works: it is in the firmware, Home Assistant
   uses it and it scans. The status icons move one place to the left (ADR 0013).
 
 ## 0.13.6
 
-Not released yet. Not tested on a real panel. Holds 0.13.5 below, and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.5 below, and:
 
 - The thermostat is no longer one of the pages you swipe through sideways, and has no page dot: only swiping down opens
   it, as only swiping up opens the settings. Swiping sideways on it goes back. With a climate entity of Home Assistant,
@@ -130,14 +172,14 @@ Not released yet. Not tested on a real panel. Holds 0.13.5 below, and:
 
 ## 0.13.5
 
-Not released yet. Not tested on a real panel. Holds 0.13.4 below, and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.4 below, and:
 
 - A button on home opens the QR code page: an icon with a name, on the sixth place above the tiles (action
   `qrcode_button`, ADR 0049). It also works while Home Assistant is away.
 
 ## 0.13.4
 
-Not released yet. Not tested on a real panel. Holds 0.13.3 below, and:
+Test build, released as part of 1.0.0. Not tested on a real panel. Holds 0.13.3 below, and:
 
 - The automatic update only uploads a TFT of the firmware's own version. Firmware installed from a branch could get the
   branch's newer TFT, with empty pages and `Invalid variable name` in the log. The log now says that the firmware is older.
@@ -145,14 +187,14 @@ Not released yet. Not tested on a real panel. Holds 0.13.3 below, and:
 
 ## 0.13.3
 
-Not released yet. Ran on a simulated display, not on a real panel. Holds 0.13.2 below, and:
+Test build, released as part of 1.0.0. Ran on a simulated display, not on a real panel. Holds 0.13.2 below, and:
 
 - ESPHome shows the version in its log while it compiles: `NSPanel custom firmware 0.13.3`.
 - The settings page shows the number of the running firmware beside its title.
 
 ## 0.13.2
 
-Not released yet. Ran on a simulated display, not on a real panel. Holds 0.13.1 below, and:
+Test build, released as part of 1.0.0. Ran on a simulated display, not on a real panel. Holds 0.13.1 below, and:
 
 - Five background pictures behind home and the button pages (ADR 0048): canal houses in the evening, polder at sunset,
   horizon, dunes (light, for the white panel) and contour lines. Each is a theme with its own colours. A plain background
@@ -161,7 +203,7 @@ Not released yet. Ran on a simulated display, not on a real panel. Holds 0.13.1 
 
 ## 0.13.1
 
-Not released yet. Ran on a simulated display, not on a real panel. Holds 0.12.2 to 0.12.5 and 0.13.0 below, and:
+Test build, released as part of 1.0.0. Ran on a simulated display, not on a real panel. Holds 0.12.2 to 0.12.5 and 0.13.0 below, and:
 
 - The panel keeps working while Home Assistant is away (ADR 0047). What needs Home Assistant is grey, and a tap on it shows
   "HA offline" with the time in the title. Swiping, clock, timer, stopwatch, settings, the thermostat on the panel and the
@@ -175,7 +217,7 @@ Not released yet. Ran on a simulated display, not on a real panel. Holds 0.12.2 
 
 ## 0.13.0
 
-Not released yet. Ran on a simulated display, not on a real panel.
+Test build, released as part of 1.0.0. Ran on a simulated display, not on a real panel.
 
 - Swipe on every page you can browse: entities, weather, utilities, kitchen timer, alarm and QR code also have the title,
   page dots and Wi-Fi at the top now. Their home and arrow buttons are gone, which leaves larger rows and keys.
@@ -195,7 +237,7 @@ Not released yet. Ran on a simulated display, not on a real panel.
 
 ## 0.12.5
 
-Not released yet, and not on a real panel yet.
+Test build, released as part of 1.0.0, and not on a real panel yet.
 
 - Move a finger from the top down on home, the button pages or the media page to open the thermostat; move it up to go
   back (ADR 0046). It shows the climate entity of the profile, or else the thermostat on the panel.
@@ -204,7 +246,7 @@ Not released yet, and not on a real panel yet.
 
 ## 0.12.4
 
-Not released yet, and not on a real panel yet.
+Test build, released as part of 1.0.0, and not on a real panel yet.
 
 - New sensors: **Current page**, **Detailed entity** and **Notification unread**.
 - New settings on the device page (ADR 0043): **Display brightness**, **Display brightness dimmed**, **Display brightness
@@ -218,7 +260,7 @@ Not released yet, and not on a real panel yet.
 
 ## 0.12.3
 
-Not released yet; tested on a simulated display, not on a real panel. For the messages of RoomControl, and others:
+Test build, released as part of 1.0.0; tested on a simulated display, not on a real panel. For the messages of RoomControl, and others:
 
 - Fixed: a new message sent with `notification_show` waited behind the one before, and `notification_clear` then closed
   both, so "Smoke!" could stay hidden behind "Car charging". A new one now replaces the one before, as on NSPanel Easy.
@@ -232,7 +274,7 @@ Not released yet; tested on a simulated display, not on a real panel. For the me
 0.12.0 and 0.12.1 were test builds before this one; they were never released. Every build to install has its own number
 now (ADR 0037), so the panel sees that the TFT is new and updates it by itself.
 
-Not released yet. The new screens ran on a simulated display, not on a real panel.
+Test build, released as part of 1.0.0. The new screens ran on a simulated display, not on a real panel.
 
 - Home, the button pages, the thermostat and a new media page look like the mockups (ADR 0041): tiles with the state on
   them, an arc for the temperature, page dots, the Inter typeface and the mockups' colours.

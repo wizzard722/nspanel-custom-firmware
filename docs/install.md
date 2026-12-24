@@ -28,7 +28,7 @@ nspanel_woonkamer_api_key: "32 random bytes, base64"   # e.g. openssl rand -base
 Without Wi-Fi in the file (see [examples/nspanel-setup-on-panel.yaml](../examples/nspanel-setup-on-panel.yaml))
 the panel opens the hotspot `<name>-setup` and shows how to choose a network.
 
-To stay on one release, set `firmware_ref` to its tag (e.g. `v0.9.0`) and use the same tag after `@` in the
+To stay on one release, set `firmware_ref` to its tag (e.g. `v1.0.0`) and use the same tag after `@` in the
 `packages` lines. With `main` the panel follows the newest build.
 
 ## 3. First flash
