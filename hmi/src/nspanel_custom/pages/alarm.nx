@@ -6,6 +6,21 @@ on alarm.load:
   t_top.bco=bgc
   i_wifi.bco=bgc
   i_close.bco=bgc
+  i_astate.bco=bgc
+  t_astate.bco=bgc
+  t_ainfo.bco=bgc
+  t_k1.bco=bgc
+  t_k2.bco=bgc
+  t_k3.bco=bgc
+  t_k4.bco=bgc
+  t_k5.bco=bgc
+  t_k6.bco=bgc
+  t_k7.bco=bgc
+  t_k8.bco=bgc
+  t_k9.bco=bgc
+  t_kdel.bco=bgc
+  t_k0.bco=bgc
+  t_kok.bco=bgc
 on alarm.loadend:
   sendme
 on m_bg.down:
@@ -68,6 +83,190 @@ on m_next.up:
   if(moved==0)
   {
     printh 65 0c f9 00 ff ff ff
+  }else if(moved!=3)
+  {
+    printh 65 0c 00 00 ff ff ff
+  }
+on m_k1.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=2
+  tm_touch.en=1
+  printh 65 0c 17 01 ff ff ff
+on m_k1.up:
+  tm_touch.en=0
+  printh 65 0c 17 00 ff ff ff
+on m_k2.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=2
+  tm_touch.en=1
+  printh 65 0c 18 01 ff ff ff
+on m_k2.up:
+  tm_touch.en=0
+  printh 65 0c 18 00 ff ff ff
+on m_k3.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=2
+  tm_touch.en=1
+  printh 65 0c 19 01 ff ff ff
+on m_k3.up:
+  tm_touch.en=0
+  printh 65 0c 19 00 ff ff ff
+on m_k4.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=2
+  tm_touch.en=1
+  printh 65 0c 1a 01 ff ff ff
+on m_k4.up:
+  tm_touch.en=0
+  printh 65 0c 1a 00 ff ff ff
+on m_k5.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=2
+  tm_touch.en=1
+  printh 65 0c 1b 01 ff ff ff
+on m_k5.up:
+  tm_touch.en=0
+  printh 65 0c 1b 00 ff ff ff
+on m_k6.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=2
+  tm_touch.en=1
+  printh 65 0c 1c 01 ff ff ff
+on m_k6.up:
+  tm_touch.en=0
+  printh 65 0c 1c 00 ff ff ff
+on m_k7.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=2
+  tm_touch.en=1
+  printh 65 0c 1d 01 ff ff ff
+on m_k7.up:
+  tm_touch.en=0
+  printh 65 0c 1d 00 ff ff ff
+on m_k8.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=2
+  tm_touch.en=1
+  printh 65 0c 1e 01 ff ff ff
+on m_k8.up:
+  tm_touch.en=0
+  printh 65 0c 1e 00 ff ff ff
+on m_k9.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=2
+  tm_touch.en=1
+  printh 65 0c 1f 01 ff ff ff
+on m_k9.up:
+  tm_touch.en=0
+  printh 65 0c 1f 00 ff ff ff
+on m_kdel.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=2
+  tm_touch.en=1
+  printh 65 0c 20 01 ff ff ff
+on m_kdel.up:
+  tm_touch.en=0
+  printh 65 0c 20 00 ff ff ff
+on m_k0.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=2
+  tm_touch.en=1
+  printh 65 0c 21 01 ff ff ff
+on m_k0.up:
+  tm_touch.en=0
+  printh 65 0c 21 00 ff ff ff
+on m_kok.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=2
+  tm_touch.en=1
+  printh 65 0c 22 01 ff ff ff
+on m_kok.up:
+  tm_touch.en=0
+  printh 65 0c 22 00 ff ff ff
+on m_am1.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
+  printh 65 0c 23 01 ff ff ff
+on m_am1.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 0c 23 00 ff ff ff
+  }else if(moved!=3)
+  {
+    printh 65 0c 00 00 ff ff ff
+  }
+on m_am2.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
+  printh 65 0c 24 01 ff ff ff
+on m_am2.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 0c 24 00 ff ff ff
+  }else if(moved!=3)
+  {
+    printh 65 0c 00 00 ff ff ff
+  }
+on m_am3.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
+  printh 65 0c 25 01 ff ff ff
+on m_am3.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 0c 25 00 ff ff ff
+  }else if(moved!=3)
+  {
+    printh 65 0c 00 00 ff ff ff
+  }
+on m_am4.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
+  printh 65 0c 26 01 ff ff ff
+on m_am4.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 0c 26 00 ff ff ff
   }else if(moved!=3)
   {
     printh 65 0c 00 00 ff ff ff

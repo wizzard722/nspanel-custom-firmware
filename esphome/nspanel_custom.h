@@ -337,13 +337,31 @@ struct AlarmMode {
   std::string label, key;  // key comes back in the `alarm` event
 };
 
+static const uint8_t ALARM_CODE_MAX = 10;
+
 struct Alarm {
   std::string title, state;
+  std::string icon, info, active, ok, error;  // of the action `alarm_info`
   uint16_t color{0xFFFF};
   AlarmMode modes[ALARM_MODES];
   bool code_required{true};
   std::string code;  // digits typed, sent with a mode and then forgotten
   bool defined() const { return !title.empty(); }
+  // What the check does: the key given for it, else the only mode there is
+  std::string ok_key() const {
+    if (!ok.empty()) return ok;
+    std::string only;
+    for (const auto &m : modes) {
+      if (m.key.empty()) continue;
+      if (!only.empty()) return "";
+      only = m.key;
+    }
+    return only;
+  }
+  void forget() { code.clear(), error.clear(); }
+
+  // A key is tapped. Returns the mode to send with `code`; the caller then forgets the code.
+  std::string tap(uint8_t component);
 };
 
 struct Countdown {
@@ -1050,12 +1068,12 @@ inline uint16_t secondary_color() { return mix(theme_color(THEME_TEXT), theme_co
 
 constexpr int luma(uint16_t c) { return (c >> 11) * 6 + ((c >> 5) & 63) * 6 + (c & 31) * 2; }  // 0-626
 
-// The text colour on the accent colour: background or text, whichever differs most from it.
-inline uint16_t on_accent_color() {
-  const int accent = luma(theme_color(THEME_ACCENT));
-  return std::abs(luma(theme_color(THEME_BG)) - accent) >= std::abs(luma(theme_color(THEME_TEXT)) - accent)
+// The text colour on a colour: background or text, whichever differs most from it.
+inline uint16_t text_color_on(uint16_t c) {
+  return std::abs(luma(theme_color(THEME_BG)) - luma(c)) >= std::abs(luma(theme_color(THEME_TEXT)) - luma(c))
              ? theme_color(THEME_BG) : theme_color(THEME_TEXT);
 }
+inline uint16_t on_accent_color() { return text_color_on(theme_color(THEME_ACCENT)); }
 
 inline void fill_rounded(Nextion *d, int x, int y, int w, int h, int r, uint16_t c) {
   draw(d, "fill %d,%d,%d,%d,%u", x + r, y, w - 2 * r, h, c);
@@ -2300,31 +2318,115 @@ inline void draw_wakeup_options(Nextion *d) {
   }
 }
 
-// ---- alarm ----
+inline std::string quoted(std::string v) {  // for a text inside a command
+  std::replace(v.begin(), v.end(), '"', '\'');
+  return v;
+}
+
+// ---- alarm (mockup 10, firmware ADR 0053) ----
+static const int ALARM_BUTTON_X = 12, ALARM_BUTTONS_W = 228;
+
+// The mode buttons in use stand in rows of two above the lower edge; the last one of an odd number takes a whole row.
+inline uint8_t alarm_modes(uint8_t *out) {
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < ALARM_MODES; i++)
+    if (!state().alarm.modes[i].key.empty()) out[n++] = i;
+  return n;
+}
+
+// The mode at a touched place (upper left, upper right, lower left, lower right), or null.
+inline const AlarmMode *alarm_mode_for(uint8_t component) {
+  uint8_t used[ALARM_MODES];
+  const int n = alarm_modes(used), place = component - ALARM_MODE1;
+  if (n == 0 || place < 0 || place >= ALARM_MODES) return nullptr;
+  const int first = (place / 2 - 2 + (n + 1) / 2) * 2;  // of its row
+  return first < 0 ? nullptr : &state().alarm.modes[used[std::min(first + place % 2, n - 1)]];
+}
+
+inline std::string Alarm::tap(uint8_t component) {
+  static const uint8_t DIGITS[] = {ALARM_KEY_0, ALARM_KEY_1, ALARM_KEY_2, ALARM_KEY_3, ALARM_KEY_4,
+                                   ALARM_KEY_5, ALARM_KEY_6, ALARM_KEY_7, ALARM_KEY_8, ALARM_KEY_9};
+  if (const AlarmMode *mode = alarm_mode_for(component)) return mode->key;
+  if (!code_required) return "";
+  if (component == ALARM_KEY_OK) return code.empty() ? "" : ok_key();
+  error.clear();
+  if (component == ALARM_KEY_DEL && !code.empty()) code.pop_back();
+  for (int digit = 0; digit < 10; digit++)
+    if (component == DIGITS[digit] && code.size() < ALARM_CODE_MAX) code += (char) ('0' + digit);
+  return "";
+}
+
+inline void draw_alarm_modes(Nextion *d) {
+  const auto &a = state().alarm;
+  uint8_t used[ALARM_MODES];
+  const int modes = alarm_modes(used);
+  const uint16_t tile = theme_color(THEME_TILE), muted = control_color(theme_color(THEME_TEXT), tile);
+  std::string look = a.active + "|" + std::to_string(value_color(a.color)) + "|" + std::to_string(muted);
+  for (int n = 0; n < modes; n++) look += "|" + a.modes[used[n]].key + "=" + a.modes[used[n]].label;
+  if (sent().text["modes.look"] != look) sent().value.erase("modes.box");
+  sent().text["modes.look"] = look;
+  if (!changed_value("modes.box", tile)) return;
+  wipe(d, ALARM_BUTTON_X, 212, ALARM_BUTTONS_W, 88);
+  for (int n = 0; n < modes; n++) {
+    const auto &mode = a.modes[used[n]];
+    const bool active = mode.key == a.active, wide = n % 2 == 0 && n == modes - 1;
+    const uint16_t bg = active ? value_color(a.color) : tile;
+    const int x = ALARM_BUTTON_X + n % 2 * 118, y = 260 - 48 * ((modes + 1) / 2 - 1 - n / 2), w = wide ? ALARM_BUTTONS_W : 110;
+    fill_rounded(d, x, y, w, 40, 19, bg);
+    // Fonts 2 and 0: Inter20 and Inter16
+    draw(d, "xstr %d,%d,%d,%d,%d,%u,%u,1,1,1,\"%s\"", x + 8, y + 7, w - 16, 26, modes == 1 ? 2 : 0,
+         active ? text_color_on(bg) : muted, bg, quoted(mode.label).c_str());
+  }
+}
+
+// The digits typed as filled dots, after them the open places of a code of 4.
+inline void draw_alarm_code(Nextion *d) {
+  static const int X = 19, Y = 181, R = 7, STEP = 24;
+  const auto &a = state().alarm;
+  const int typed = a.code.size(), places = a.code_required ? std::max(4, typed) : 0;
+  const uint16_t color = theme_color(THEME_TEXT);
+  if (!changed_value("code.box", (uint32_t) color << 16 | places << 8 | typed)) return;
+  wipe(d, X - R + places * STEP, Y - R, (ALARM_CODE_MAX - places) * STEP, 2 * R + 1);
+  for (int n = 0; n < places; n++) {
+    const int x = X + n * STEP;
+    draw(d, "cirs %d,%d,%d,%u", x, Y, R, n < typed ? color : theme_color(THEME_MUTED));
+    if (n >= typed) draw(d, "cirs %d,%d,%d,%u", x, Y, R - 2, theme_color(THEME_BG));
+  }
+}
+
 inline void draw_alarm(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_ALARM) return;
   const auto &a = s.alarm;
   apply_theme(d, PAGE_ALARM);
   draw_top(d, a.title);
+  const uint16_t color = value_color(a.color), tile = theme_color(THEME_TILE);
+  bool redrawn = changed_value("shield.box", color);
+  if (redrawn) draw(d, "cirs 40,64,26,%u", color);
+  text_on(d, "i_astate", a.icon.empty() ? ICON_SHIELD : a.icon, text_color_on(color), color, redrawn);
   text(d, "t_astate", a.state);
-  font_color(d, "t_astate", value_color(a.color));
-  text(d, "t_apin", std::string(a.code.size(), '*'));
-  char name[8];
-  for (uint8_t n = 1; n <= ALARM_MODES; n++) {
-    snprintf(name, sizeof(name), "b_am%u", n);
-    visible(d, name, !a.modes[n - 1].key.empty());
-    ha_button(d, name, theme_color(THEME_TEXT), theme_color(THEME_TILE));
-    text(d, name, a.modes[n - 1].label);
+  font_color(d, "t_astate", value_color(theme_color(THEME_TEXT)));
+  text(d, "t_ainfo", a.error.empty() ? a.info : a.error);
+  font_color(d, "t_ainfo", a.error.empty() ? secondary_color() : COLOR_ALARM);
+  draw_alarm_code(d);
+  draw_alarm_modes(d);
+  // Without a code the keypad is not needed; the check only when it is clear what it does
+  static const char *const KEYS[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "del", "0", "ok"};
+  for (int n = 0; n < 12; n++) {
+    const int x = 250 + n % 3 * 66, y = 52 + n / 3 * 64;
+    const bool del = n == 9, ok = n == 11, show = a.code_required && (!ok || !a.ok_key().empty());
+    const std::string name = std::string("t_k") + KEYS[n], box = std::string("key") + KEYS[n];
+    const uint16_t bg = del ? theme_color(THEME_BG) : ok && !s.offline ? theme_color(THEME_ACCENT) : tile;
+    if (!show) {
+      hide_box(d, box.c_str(), x, y, 58, 56);
+      visible(d, name.c_str(), false);
+      continue;
+    }
+    redrawn = !del && draw_box(d, box.c_str(), x, y, 58, 56, 25, bg, bg);
+    visible(d, name.c_str(), true);
+    text_on(d, name.c_str(), del ? ICON_BACKSPACE : ok ? ICON_CHECK : KEYS[n],
+            control_color(del ? theme_color(THEME_MUTED) : ok ? on_accent_color() : theme_color(THEME_TEXT), bg), bg, redrawn);
   }
-  // Without a code the keypad is not needed
-  static const char *const KEYS[] = {"b_k1", "b_k2", "b_k3", "b_k4", "b_k5", "b_k6",
-                                     "b_k7", "b_k8", "b_k9", "b_kdel", "b_k0", "b_kok"};
-  for (const char *k : KEYS) {
-    ha_button(d, k, theme_color(THEME_TEXT), theme_color(THEME_TILE));
-    visible(d, k, a.code_required);
-  }
-  visible(d, "t_apin", a.code_required);
 }
 
 // ---- countdown (exit delay) ----
@@ -2345,11 +2447,6 @@ inline void draw_countdown(Nextion *d) {
 }
 
 // ---- climate page (mockup 3) ----
-inline std::string quoted(std::string v) {  // for a text inside a command
-  std::replace(v.begin(), v.end(), '"', '\'');
-  return v;
-}
-
 // The arc of the target: 270 degrees of circles from bottom left to bottom right. Only the part that changed is drawn.
 inline void draw_arc(Nextion *d, int part, uint16_t on) {  // part: 0-200, -1 = no target
   static const int X = 118, Y = 169, R = 90, WIDTH_R = 7, STEPS = 200, OVERLAP = 12;

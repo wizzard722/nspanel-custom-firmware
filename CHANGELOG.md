@@ -3,6 +3,18 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.16
+
+Not released yet. Not tested on a real panel. Holds 0.13.14 below, and:
+
+- The alarm page looks as mockup 10 (ADR 0053): the state with an icon in its colour, a dot for each digit, round keys and
+  mode buttons.
+- New action `alarm_info`: the icon, a line such as "Away, since 08:12", the mode that is on, what the check does, and a
+  refused code ("Wrong code").
+- The check now sends the code; it only cleared the digits before. It shows when it is clear what it does.
+- Digits typed are forgotten whenever the alarm page closes, also when the panel goes back to home by itself.
+- `alarm_open` no longer clears digits on the open page. `countdown` sent again leaves a hidden countdown hidden.
+
 ## 0.13.14
 
 Not released yet. Not tested on a real panel. Holds 0.13.13 below, and:

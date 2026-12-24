@@ -13,6 +13,7 @@ static Nextion *const d = &display;
 static esphome::ESPTime now{21, 48, 2, 12, {0, 48, 21, 7, 11, 126, 1, 340, 0}};  // Monday, December 7
 
 static void test_sleep();
+static void test_alarm();
 static void test_offline();
 
 static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
@@ -650,6 +651,7 @@ int main() {
   limits.turn(1, 5);
   assert(limits.left_s == 23 * 3600 + 9 * 60 + 5);
   test_offline();
+  test_alarm();
   s.stopwatch.toggle();
   esphome::now_ms += 61000;
   assert(s.stopwatch.elapsed_ms() == 61000);
@@ -662,7 +664,7 @@ int main() {
   s.alarm.title = "Alarm";
   s.alarm.state = "Disarmed";
   s.alarm.code_required = true;
-  for (int n = 0; n < ALARM_MODES; n++) s.alarm.modes[n] = {"arm", "Arm away"};
+  for (int n = 0; n < ALARM_MODES; n++) s.alarm.modes[n] = {"Arm away", "arm"};
   assert(ring_entries(ring) == before + 7);
   s.qr_button = true;
   assert(ring_entries(ring) == before + 6);  // the button on home opens it
@@ -955,5 +957,68 @@ static void test_offline() {
   s.timer.running = true;
   assert(status_text().substr(0, 5) == "Timer");
   api->clients.clear();
+  s = old_state;
+}
+
+// The alarm page (ADR 0053): which button a touch is, what the check sends, and that no code stays on the panel.
+static void test_alarm() {
+  auto &s = state();
+  const auto old_state = s;
+  auto &a = s.alarm;
+  a = {};
+  const auto key_at = [](int place) {
+    const auto *m = alarm_mode_for(ALARM_MODE1 + place);
+    return m == nullptr ? std::string("-") : m->key;
+  };
+  const auto keys = [&] { return key_at(0) + key_at(1) + key_at(2) + key_at(3); };
+  assert(keys() == "----" && a.ok_key().empty());
+  a.modes[1] = {"Disarm", "x"};  // a gap before it
+  assert(keys() == "--xx" && a.ok_key() == "x");
+  a.modes[0] = {"Home", "h"};
+  assert(keys() == "--hx" && a.ok_key().empty());
+  a.modes[3] = {"Night", "n"};
+  assert(keys() == "hxnn");
+  a.modes[2] = {"Away", "a"};
+  assert(keys() == "hxan" && alarm_mode_for(ALARM_KEY_OK) == nullptr);
+  assert(a.tap(ALARM_KEY_OK).empty());
+  a.ok = "off";
+  assert(a.tap(ALARM_KEY_OK).empty());  // no digits yet
+  a.error = "Wrong code";
+  assert(a.tap(ALARM_KEY_4).empty() && a.tap(ALARM_KEY_0).empty() && a.code == "40" && a.error.empty());
+  assert(a.tap(ALARM_KEY_OK) == "off" && a.tap(ALARM_MODE2) == "x");
+  a.tap(ALARM_KEY_DEL);
+  assert(a.code == "4");
+  for (int n = 0; n < 20; n++) a.tap(ALARM_KEY_1);
+  assert(a.code.size() == ALARM_CODE_MAX);
+  a.forget();
+  a.code_required = false;
+  assert(a.tap(ALARM_KEY_1).empty() && a.code.empty() && a.tap(ALARM_MODE1) == "h");
+
+  // Each change over the open page looks the same as the page drawn anew
+  s.display_page = PAGE_HOME;
+  a = {};
+  a.title = "Alarm";
+  static const uint16_t green = 0x07E8, red = 0xF8A2;
+  const auto steps = {
+      +[](Alarm &x) { x.state = "Disarmed", x.color = green, x.icon = "\ue99b", x.info = "Since 08:12";
+                      x.modes[0] = {"Away", "arm_away"}, x.modes[1] = {"Home", "arm_home"}, x.modes[2] = {"Night", "arm_night"}; },
+      +[](Alarm &x) { x.state = "Armed", x.color = red, x.icon = "\uecc7", x.info = "Away - since 08:12", x.active = "arm_away";
+                      x.ok = "disarm", x.code = "12"; },
+      +[](Alarm &x) { x.modes[3] = {"Vacation", "arm_vacation"}, x.code = "1234567"; },
+      +[](Alarm &x) { x.code = "", x.error = "Wrong code"; },
+      +[](Alarm &x) { x = {}, x.title = "Alarm", x.state = "Triggered", x.color = red, x.modes[0] = {"Disarm", "disarm"}; },
+      +[](Alarm &x) { x.code_required = false; },
+      +[](Alarm &x) { x.code_required = true, x.modes[1] = {"Home", "arm_home"}; }};
+  int n = 0;
+  picture("alarm_0");
+  open(PAGE_ALARM);
+  for (const auto step : steps) {
+    const std::string name = "alarm_" + std::to_string(++n);
+    picture(name.c_str());
+    step(a);
+    draw_page();
+    picture((name + "_fresh").c_str());
+    open(PAGE_ALARM);
+  }
   s = old_state;
 }

@@ -57,6 +57,9 @@ static const uint8_t WAKEUP_OPTIONS = 6;
 static const char *const ICON_PLAY = "\ue409";
 static const char *const ICON_PAUSE = "\ue3e3";
 static const char *const ICON_CLOSE = "\ue155";
+static const char *const ICON_CHECK = "\ue12b";
+static const char *const ICON_BACKSPACE = "\ue06d";
+static const char *const ICON_SHIELD = "\ue498";
 static const char *const ICON_MINUS = "\ue373";
 static const char *const ICON_PLUS = "\ue414";
 static const char *const ICON_WIFI = "\ue5a8";
@@ -128,22 +131,22 @@ static const uint8_t WAKEUP_OPTION4 = 23;
 static const uint8_t WAKEUP_OPTION5 = 24;
 static const uint8_t WAKEUP_OPTION6 = 25;
 static const uint8_t WAKEUP_BACK = 26;
-static const uint8_t ALARM_KEY_1 = 10;
-static const uint8_t ALARM_KEY_2 = 11;
-static const uint8_t ALARM_KEY_3 = 12;
-static const uint8_t ALARM_KEY_4 = 13;
-static const uint8_t ALARM_KEY_5 = 14;
-static const uint8_t ALARM_KEY_6 = 15;
-static const uint8_t ALARM_KEY_7 = 16;
-static const uint8_t ALARM_KEY_8 = 17;
-static const uint8_t ALARM_KEY_9 = 18;
-static const uint8_t ALARM_KEY_DEL = 19;
-static const uint8_t ALARM_KEY_0 = 20;
-static const uint8_t ALARM_KEY_OK = 21;
-static const uint8_t ALARM_MODE1 = 22;
-static const uint8_t ALARM_MODE2 = 23;
-static const uint8_t ALARM_MODE3 = 24;
-static const uint8_t ALARM_MODE4 = 25;
+static const uint8_t ALARM_KEY_1 = 23;
+static const uint8_t ALARM_KEY_2 = 24;
+static const uint8_t ALARM_KEY_3 = 25;
+static const uint8_t ALARM_KEY_4 = 26;
+static const uint8_t ALARM_KEY_5 = 27;
+static const uint8_t ALARM_KEY_6 = 28;
+static const uint8_t ALARM_KEY_7 = 29;
+static const uint8_t ALARM_KEY_8 = 30;
+static const uint8_t ALARM_KEY_9 = 31;
+static const uint8_t ALARM_KEY_DEL = 32;
+static const uint8_t ALARM_KEY_0 = 33;
+static const uint8_t ALARM_KEY_OK = 34;
+static const uint8_t ALARM_MODE1 = 35;
+static const uint8_t ALARM_MODE2 = 36;
+static const uint8_t ALARM_MODE3 = 37;
+static const uint8_t ALARM_MODE4 = 38;
 static const uint8_t COUNTDOWN_USE = 4;
 static const uint8_t COUNTDOWN_ALARM = 5;
 static const uint8_t CLIMATE_DOWN = 19;
@@ -485,24 +488,21 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {12, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {12, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {12, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
-    {12, "t_apin", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
-    {12, "t_astate", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
-    {12, "b_k1", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "1"},
-    {12, "b_k2", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "2"},
-    {12, "b_k3", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "3"},
-    {12, "b_k4", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "4"},
-    {12, "b_k5", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "5"},
-    {12, "b_k6", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "6"},
-    {12, "b_k7", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "7"},
-    {12, "b_k8", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "8"},
-    {12, "b_k9", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "9"},
-    {12, "b_kdel", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue06d"},
-    {12, "b_k0", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "0"},
-    {12, "b_kok", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue12b"},
-    {12, "b_am1", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
-    {12, "b_am2", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
-    {12, "b_am3", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
-    {12, "b_am4", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
+    {12, "i_astate", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {12, "t_astate", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {12, "t_ainfo", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {12, "t_k1", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "1"},
+    {12, "t_k2", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "2"},
+    {12, "t_k3", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "3"},
+    {12, "t_k4", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "4"},
+    {12, "t_k5", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "5"},
+    {12, "t_k6", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "6"},
+    {12, "t_k7", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "7"},
+    {12, "t_k8", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "8"},
+    {12, "t_k9", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "9"},
+    {12, "t_kdel", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "\ue06d"},
+    {12, "t_k0", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "0"},
+    {12, "t_kok", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "\ue12b"},
     {13, "t_ctitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
     {13, "t_cnum", THEME_BG, THEME_NONE, 0, 2146, 62756, 2146, 62756, ""},
     {13, "t_csub", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
