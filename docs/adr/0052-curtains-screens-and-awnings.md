@@ -11,8 +11,8 @@ them, and the generic details page had open, stop and close. The position could 
 
 ## Decision
 
-- `slot_cover` gives a tile the position of its curtain or screen. The part that is covered hangs from the top edge of the
-  tile in a soft grey, as the brightness of a light rises from the bottom.
+- `slot_cover` gives a tile the position of its curtain or screen. The part that is covered is a soft grey: from the top
+  edge of the tile for a screen or awning, from both sides for curtains.
 - A finger moving down on that tile covers more, up less, from 0 to 100%, with the steps of ADR 0050. The event `cover`
   comes once, when the finger has rested 0.6 s: a motor would start again for every step.
 - A page of its own (`cover`), opened from a tile, not in the page ring: a window with the curtain or screen drawn at its

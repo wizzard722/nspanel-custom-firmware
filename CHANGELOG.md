@@ -3,6 +3,12 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.21
+
+Not released yet. Not tested on a real panel. Holds 0.13.19 below, and:
+
+- Curtains close from both sides in their tile too, as on their page (ADR 0052).
+
 ## 0.13.19
 
 Not released yet. Not tested on a real panel. Holds 0.13.15 to 0.13.18 below: curtains and screens, the alarm page, the fan
