@@ -123,7 +123,7 @@ When they differ, the panel uploads the TFT that belongs to its firmware by itse
 (switch **Automatic TFT update**, [ADR 0039](docs/adr/0039-automatic-tft-update.md)).
 
 To make a release: update the project `version` in `esphome/nspanel_custom.yaml`, run `python3 tools/gen_pages.py`
-(it puts the version in the TFT), update `CHANGELOG.md`, wait for green CI on `main`, then run the *Release* workflow from the Actions tab.
+(it puts the version in the TFT), update `CHANGELOG.md`, wait for green CI on `main` (the release needs it, so no `[skip ci]` in the last commit), then run the *Release* workflow from the Actions tab.
 
 ## Changing the display
 
