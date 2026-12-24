@@ -1,0 +1,51 @@
+name: Size probe (temporary)
+on:
+  push:
+    branches: ["wizzard722/project-thread-70iknx"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base, state, psram, assert, info, noact]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - run: pip install esphome==2026.12.2
+      - env: {V: "${{ matrix.variant }}"}
+        run: |
+          mkdir build; cp esphome/* build/
+          sed -e 's|github://wizzard722/nspanel-custom-firmware/esphome/\([a-z_]*\.yaml\)@main|!include \1|' \
+              -e 's|# bluetooth_proxy:|bluetooth_proxy:|' examples/nspanel-woonkamer.yaml > build/full.yaml
+          printf 'wifi_ssid: "ci"\nwifi_password: "cipassword"\nnspanel_woonkamer_api_key: "%s"\n' "$(head -c32 /dev/urandom | base64)" > build/secrets.yaml
+          # each variant adds to the one before it
+          [ $V = base ] || sed -i 's|  static State s;|  static State \&s = *new State;|' build/nspanel_custom.h
+          case $V in base|state) ;; *) printf 'esp32_ble:\n  use_psram: true\n' >> build/addon_bluetooth_proxy.yaml;; esac
+          case $V in assert|info|noact) sed -i 's|^      flash_chip: generic|&\n      assertion_level: SILENT|' build/nspanel_custom.yaml;; esac
+          case $V in info|noact) sed -i 's|^  level: \$.*|  level: INFO|; s|    nextion.upload: DEBUG|    nextion.upload: INFO|' build/nspanel_custom.yaml;; esac
+          [ $V != noact ] || sed -i 's|^  active: true|  active: false|' build/addon_bluetooth_proxy.yaml
+          esphome compile build/full.yaml
+      - if: always()
+        run: |
+          NM=$(find ~/.cache ~/.esphome ~/.platformio build -name 'xtensa-esp*-elf-nm' 2>/dev/null | head -1)
+          ELF=$(find build -name '*.elf' -size +2M | head -1); MAP=$(find build -name '*.map' -size +1M | head -1)
+          echo "== $NM $ELF $MAP"
+          echo "== RAM"; $NM -S --size-sort -C $ELF | grep -i ' [bd] ' | tail -60
+          echo "== FLASH"; $NM -S --size-sort -C $ELF | grep -i ' [tr] ' | tail -70
+          echo "== ARCHIVES"
+          python3 - "$MAP" <<'P'
+          import re,sys,collections
+          t=collections.defaultdict(collections.Counter); sec=None
+          m=open(sys.argv[1],errors='replace').read().split('Linker script and memory map')[1]
+          for x in re.finditer(r'^ (\.\S+|COMMON)\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)\s+(\S+)$',m,re.M):
+              a,s=int(x[2],16),int(x[3],16)
+              r='ram' if 0x3ffae000<=a<0x40000000 else 'iram' if 0x40070000<=a<0x400c0000 else 'flash' if a>=0x3f400000 else None
+              if r: t[r][re.sub(r'\(.*','',x[4]).split('/')[-1]]+=s
+          for r in t:
+              print('--',r,sum(t[r].values()))
+              for k,v in t[r].most_common(28): print(v,k)
+          P
