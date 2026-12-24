@@ -2,6 +2,9 @@
 #include "nspanel_custom.h"
 
 #include <cassert>
+#include <deque>
+#include <string>
+#include <vector>
 
 using namespace nspanel_custom;
 
@@ -25,7 +28,10 @@ static void open(uint8_t page) {
   draw_page();
 }
 
-static void picture(const char *name) { printf("# %s\n", name); }
+static void picture(const char *name) {
+  while (!outbox().waiting.empty()) pump(d);  // the last picture; this display is always done at once
+  printf("# %s\n", name);
+}
 
 static uint16_t rgb(int r, int g, int b) { return (r >> 3) << 11 | (g >> 2) << 5 | b >> 3; }
 
@@ -48,30 +54,77 @@ static void light_theme() {
   draw_page();
 }
 
-// A display that needs 30 ms per command, then one that lost its answers.
-static void test_pace() {
-  static int ms = 0;
-  static bool answering = true;
-  esphome::on_delay = [] { if (++ms % 30 == 0 && answering) display.answers++; };
-  for (int i = 0; i < 40; i++) {
-    pace(d);
-    assert(display.queued - display.answers <= 12);
-    display.queued++;
+// A display that is slower than the UART: its buffer must never overflow, and lost answers must not stop the drawing.
+static void test_pump() {
+  static size_t received = 0;
+  std::deque<size_t> buffer;
+  size_t bytes = 0, most = 0, total = 0;
+  d->on_command = [](Nextion *display) {
+    received++;
+    display->queued++;
+  };
+  std::vector<std::string> page;
+  for (int i = 0; i < 200; i++) page.push_back(std::string(i % 5 == 0 ? 110 : 26, 'x'));  // long texts among shapes
+  const auto run = [&](int ms, int command_ms, bool answering) {
+    for (int i = 0; i < ms; i++) {
+      esphome::now_ms++;
+      if (command_ms && esphome::now_ms % command_ms == 0 && !buffer.empty()) {
+        bytes -= buffer.front();
+        buffer.pop_front();
+        if (answering) d->answers++;
+      }
+      if (esphome::now_ms % 10) continue;
+      d->queued -= d->answers;  // ESPHome's loop
+      d->answers = 0;
+      const size_t before = received;
+      pump(d);
+      for (size_t n = before; n < received; n++) {
+        buffer.push_back(page[total % page.size()].size() + 3);
+        bytes += buffer.back();
+        total++;
+      }
+      most = std::max(most, bytes);
+    }
+  };
+  for (int command_ms : {1, 8, 30}) {
+    for (const auto &command : page) send(d, command);
+    run(200 * command_ms + 1000, command_ms, true);
+    assert(outbox().waiting.empty() && buffer.empty());
   }
-  answering = false;
-  ms = 0;
-  for (int i = 0; i < 10; i++) {
-    pace(d);
-    display.queued++;
-  }
-  assert(ms == 250);  // waits for lost answers once, not before every command
-  display.queued = display.answers = 0;
-  pace(d);
-  esphome::on_delay = nullptr;
+  assert(most > 600 && most <= Outbox::LIMIT);
+  // The display restarts: its buffer and the answers are gone. Drawing goes on after a moment
+  for (const auto &command : page) send(d, command);
+  run(20, 0, true);
+  buffer.clear();
+  bytes = 0;
+  run(200 * 8 + 1500, 8, true);
+  assert(outbox().waiting.empty() && most <= Outbox::LIMIT);
+  d->queued = d->answers = 0;  // ESPHome drops them
+  pump(d);
+  assert(outbox().lost == 0);
+
+  // A new page: nothing of the old page is sent any more
+  send(d, "old");
+  go_page(d, PAGE_GRID);
+  send(d, "old too");
+  assert(outbox().waiting.empty());
+  assert(!page_opened(PAGE_HOME) && page_opened(PAGE_GRID));  // home was asked for just before the grid
+  send(d, "new");
+  assert(outbox().waiting.size() == 1);
+  go_page(d, PAGE_GRID);
+  esphome::now_ms += 2001;
+  pump(d);
+  assert(state().missed_draw && !outbox().page_opening);
+  state().missed_draw = false;
+  go_page(d, PAGE_GRID);
+  assert(page_opened(PAGE_BOOT));  // the display restarted
+  outbox() = {};
+  d->on_command = nullptr;
+  d->queued = d->answers = 0;
 }
 
 int main() {
-  test_pace();
+  test_pump();
   auto &s = state();
   s.settings.language = "en";
   s.settings.date_format = "%A, %B %e";

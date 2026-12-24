@@ -20,8 +20,10 @@ Not released yet. The new screens ran on a simulated display, not on a real pane
   asked again after 15 s; before, home stayed empty and the automatic TFT update did not start.
 - The TFT version is read again when the first answer is lost; it stayed unknown after a start, which could also start
   an automatic TFT update that was not needed.
-- Fixed: `Serial buffer overflow` while a page is drawn, which left parts of it empty. The panel now waits as long as the
-  display is still answering, and draws the page again if the display does report an overflow.
+- Fixed: `Serial buffer overflow` while a page is drawn, which left parts of it empty. Commands now wait in a queue until
+  the display has room for them, and the page is drawn again if the display does report an overflow.
+- Drawing no longer blocks the panel (`took a long time for an operation`), and what was still to be drawn on the old
+  page is dropped when the page changes.
 
 ## 0.11.0
 

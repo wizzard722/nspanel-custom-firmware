@@ -921,6 +921,10 @@ interval:
       - lambda: |-
           if (nspanel_custom::state().boot_log_dirty) nspanel_custom::draw_boot_log(id(disp1));
           if (nspanel_custom::awake_tick(id(disp1))) id(redraw).execute();
+  - interval: 10ms
+    then:
+      - lambda: |-
+          if (id(display_ready)) nspanel_custom::pump(id(disp1));
   # No answer from the display: try the other baud rate. The Sonoff display software and a TFT older than 0.11.0
   # run at 115200, so a new TFT can still be uploaded to them.
   - interval: 5s
@@ -1702,8 +1706,7 @@ display:
       then:
         - lambda: |-
             auto &s = nspanel_custom::state();
-            nspanel_custom::clear_cache(x);  // the display redrew the page from its defaults
-            s.display_page = x;
+            if (!nspanel_custom::page_opened(x)) return;
             s.missed_draw = id(disp1).is_sleeping();  // then nothing below arrives: awake_tick draws again
             if (x == nspanel_custom::PAGE_NOTIFY) {
               nspanel_custom::apply_theme(id(disp1), x);

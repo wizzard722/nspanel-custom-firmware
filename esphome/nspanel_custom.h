@@ -15,7 +15,6 @@
 #include <esp_chip_info.h>
 #include <esp_http_client.h>
 #include <esp_system.h>
-#include "esphome/core/application.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
 #include "esphome/core/defines.h"
@@ -365,8 +364,73 @@ inline SentCache &sent() {
 
 inline bool changed_value(const std::string &key, uint32_t v);
 
+// ---- the commands that wait for the display ----
+// Drawing only adds commands here; pump() sends them from an interval, as many as the display has room for. So
+// drawing never blocks the main loop. The display keeps commands it has not carried out in a buffer of 1024 bytes and
+// loses all of them when that overflows. It answers every finished command, so what is unanswered may still be there.
+struct Outbox {
+  static constexpr size_t LIMIT = 768;         // bytes; the rest is for commands that ESPHome sends itself
+  static constexpr size_t OTHER_COMMAND = 32;  // size taken for one of those
+  static constexpr uint32_t QUIET_MS = 500;    // no answer this long: the missing answers are lost
+  std::deque<std::string> waiting;
+  std::deque<size_t> sizes;  // of the last commands sent, newest first
+  size_t open{0}, lost{0};   // sent without an answer; the part of it that never comes
+  uint32_t answered_ms{0};
+  bool page_opening{false};  // nothing is drawn until the new page reports (page_opened)
+  uint8_t page{0};           // the one that opens
+  uint32_t page_ms{0};
+};
+
+inline Outbox &outbox() {
+  static Outbox o;
+  return o;
+}
+
+inline void send(Nextion *d, const std::string &command) {
+  if (d->is_setup() && !d->is_sleeping() && !outbox().page_opening) outbox().waiting.push_back(command);
+}
+
+// Every 10 ms.
+inline void pump(Nextion *d) {
+  auto &o = outbox();
+  const uint32_t now = esphome::millis();
+  if (o.page_opening && now - o.page_ms > 2000) {  // the page never reported: draw what is there
+    o.page_opening = false;
+    state().missed_draw = true;
+  }
+  if (d->is_sleeping()) {
+    if (!o.waiting.empty()) state().missed_draw = true;
+    o.waiting.clear();
+    return;
+  }
+  // ESPHome counts an answer in its next loop; until then its 4 bytes are in the UART buffer
+  const size_t queued = d->queue_size(), answers = d->available() / 4;
+  size_t open = queued > answers ? queued - answers : 0;
+  if (open < o.open || open == 0) o.answered_ms = now;
+  if (now - o.answered_ms > Outbox::QUIET_MS) {
+    o.lost = open;
+    o.answered_ms = now;
+  }
+  o.lost = std::min(o.lost, open);  // ESPHome drops lost commands after 8 s
+  size_t bytes = 0;
+  for (size_t i = 0; i < open - o.lost; i++) bytes += i < o.sizes.size() ? o.sizes[i] : Outbox::OTHER_COMMAND;
+  while (!o.waiting.empty()) {
+    const size_t size = o.waiting.front().size() + 3;
+    if (bytes > 0 && bytes + size > Outbox::LIMIT) break;
+    d->send_command(o.waiting.front().c_str());
+    o.waiting.pop_front();
+    o.sizes.push_front(size);
+    if (o.sizes.size() > 100) o.sizes.pop_back();
+    bytes += size;
+    open++;
+  }
+  o.open = open;
+}
+
 // Forget what was sent, and remember what the page shows right after it loads (its compiled defaults).
 inline void clear_cache(int page = -1) {
+  outbox().waiting.clear();
+  outbox().page_opening = false;
   sent().text.clear();
   sent().value.clear();
   if (page < 0) return;
@@ -393,36 +457,11 @@ inline bool changed_value(const std::string &key, uint32_t v) {
   return true;
 }
 
-// Before a command: wait while more than 12 are on their way. At 921600 baud commands arrive faster than the display
-// carries them out, and its serial buffer (1024 bytes) loses everything when it overflows. Every finished command
-// sends 4 bytes back, which stay in the UART buffer until the next loop. One command, such as opening a page or
-// filling a large shape, can take long, so only 250 ms without any answer means that the missing answers are lost.
-inline void pace(Nextion *d) {
-  static size_t lost = 0;  // answers that will not come any more; ESPHome drops their commands after a while
-  const auto waiting = [&] {
-    const size_t answered = d->available() / 4, queued = d->queue_size();
-    const size_t open = queued > answered ? queued - answered : 0;
-    lost = std::min(lost, open);
-    return open - lost;
-  };
-  size_t before = waiting();
-  for (uint8_t quiet = 0; before > 12;) {
-    esphome::App.feed_wdt();
-    esphome::delay(1);
-    const size_t now = waiting();
-    quiet = now < before ? 0 : quiet + 1;
-    before = now;
-    if (quiet == 250) {
-      lost += before;
-      return;
-    }
-  }
-}
-
 // A drawing command.
 template<typename... Args> inline void draw(Nextion *d, const char *format, Args... args) {
-  pace(d);
-  d->send_command_printf(format, args...);
+  char command[256];
+  snprintf(command, sizeof(command), format, args...);
+  send(d, command);
 }
 
 inline void text(Nextion *d, const char *name, const std::string &value) {
@@ -430,38 +469,32 @@ inline void text(Nextion *d, const char *name, const std::string &value) {
   auto it = m.find(name);
   if (it != m.end() && it->second == value) return;
   m[name] = value;
-  pace(d);
-  d->set_component_text(name, value.c_str());
+  send(d, std::string(name) + ".txt=\"" + value + "\"");
 }
 
 inline void font_color(Nextion *d, const char *name, uint16_t c) {
   if (!changed_value(std::string(name) + ".pco", c)) return;
-  pace(d);
-  d->set_component_font_color(name, c);
+  draw(d, "%s.pco=%u", name, c);
 }
 
 inline void pressed_font_color(Nextion *d, const char *name, uint16_t c) {
   if (!changed_value(std::string(name) + ".pco2", c)) return;
-  pace(d);
-  d->set_component_pressed_font_color(name, c);
+  draw(d, "%s.pco2=%u", name, c);
 }
 
 inline void bg_color(Nextion *d, const char *name, uint16_t c) {
   if (!changed_value(std::string(name) + ".bco", c)) return;
-  pace(d);
-  d->set_component_background_color(name, c);
+  draw(d, "%s.bco=%u", name, c);
 }
 
 inline void pressed_bg_color(Nextion *d, const char *name, uint16_t c) {
   if (!changed_value(std::string(name) + ".bco2", c)) return;
-  pace(d);
-  d->set_component_pressed_background_color(name, c);
+  draw(d, "%s.bco2=%u", name, c);
 }
 
 inline void visible(Nextion *d, const char *name, bool show) {
   if (!changed_value(std::string(name) + ".vis", show ? 1 : 0)) return;
-  pace(d);
-  if (show) d->show_component(name); else d->hide_component(name);
+  draw(d, "vis %s,%d", name, show ? 1 : 0);
 }
 
 // ---- helpers ----
@@ -492,8 +525,21 @@ inline void go_page(Nextion *d, uint8_t page) {
     state().pending_page = page;
     return;
   }
-  pace(d);
+  // What was still to be drawn, and what comes until the new page reports, belongs to the old page
+  outbox().waiting.clear();
+  outbox().page_opening = true;
+  outbox().page = page;
+  outbox().page_ms = esphome::millis();
   d->goto_page(PAGE_NAMES[page]);
+}
+
+// The display reports a page. False: an older one, reported while the next was already on its way; it is gone by now.
+// The boot page always counts: the display restarted.
+inline bool page_opened(uint8_t page) {
+  if (outbox().page_opening && page != outbox().page && page != PAGE_BOOT) return false;
+  clear_cache(page);  // the display redrew the page from its defaults
+  state().display_page = page;
+  return true;
 }
 
 // ---- shapes ----
@@ -1137,8 +1183,7 @@ inline void draw_graph_line(Nextion *d) {
   draw(d, "g_wave.gdc=%u", s.theme.color[THEME_NAV]);
   draw(d, "cle %u,0", GRAPH_WAVE);
   for (uint8_t p : s.graph.points) {
-    pace(d);
-    d->add_waveform_data(GRAPH_WAVE, 0, (uint8_t) (p * (GRAPH_H - 1) / 255));
+    draw(d, "add %u,0,%u", GRAPH_WAVE, p * (GRAPH_H - 1) / 255);
   }
 }
 
@@ -1461,7 +1506,7 @@ inline bool awake_tick(Nextion *d) {
     const uint8_t page = s.pending_page;
     s.pending_page = -1;
     s.missed_draw = false;
-    d->goto_page(PAGE_NAMES[page]);
+    go_page(d, page);
     return false;
   }
   if (!s.missed_draw) return false;
