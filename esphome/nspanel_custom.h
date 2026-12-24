@@ -549,7 +549,7 @@ struct State {
 };
 
 inline State &state() {
-  static State s;
+  static State &s = *new State;  // 12 KB: from the heap it goes to PSRAM, a static one takes internal RAM
   return s;
 }
 

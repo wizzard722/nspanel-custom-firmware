@@ -38,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.13.7"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.13.8"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -90,6 +90,7 @@ esp32:
     advanced:
       minimum_chip_revision: "3.0"
       flash_chip: generic
+      assertion_level: SILENT  # a failed check still restarts the panel, but its text does not take up flash
       sram1_as_iram: ${sram1_as_iram}
     sdkconfig_options:
       # The NSPanel's PSRAM sits on non-standard pins (as in NSPanel Easy)

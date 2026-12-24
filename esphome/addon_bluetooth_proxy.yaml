@@ -10,6 +10,9 @@
 substitutions:
   bluetooth_proxy_active_scan: "true"
 
+esp32_ble:
+  use_psram: true  # the Bluetooth stack in the 4 MB external memory, not in the scarce internal RAM
+
 esp32_ble_tracker:
   id: ble_tracker
   scan_parameters:

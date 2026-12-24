@@ -21,3 +21,9 @@ Paul wants to see on the panel that the proxy is configured and active. Home sho
 icon, beside Wi-Fi, while the proxy is in the firmware, Home Assistant is subscribed to it and it scans. Scanning pauses
 between rounds and during a connection, so the icon stays for 30 seconds after the last scan. It is the panel's own
 icon: no action sets it, and all 7 chips stay available.
+
+## Amendment, 2026-12-24: the Bluetooth stack in PSRAM
+
+`esp32_ble: use_psram: true` puts the tables and buffers of the Bluetooth stack in PSRAM: 11 KB less static internal RAM,
+and what the stack allocates while it runs comes on top. The Bluetooth controller itself still reserves 55 KB of internal
+RAM, so the total that ESPHome reports is 124,580 bytes with the proxy and 180,736 without.

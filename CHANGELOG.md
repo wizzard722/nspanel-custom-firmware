@@ -3,6 +3,13 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.8
+
+Not released yet. Not tested on a real panel. Holds 0.13.7 below, and:
+
+- Less internal RAM and flash in use. With the Bluetooth proxy: RAM from 74.4% to 55.0%, flash from 87.0% to 84.3%. The
+  Bluetooth stack and the panel's own state now live in the 4 MB PSRAM (ADR 0012, ADR 0013).
+
 ## 0.13.7
 
 Not released yet. Not tested on a real panel. Holds 0.13.6 below, and:
