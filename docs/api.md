@@ -62,7 +62,7 @@ Every event is `esphome.nspanel_custom` with these fields, plus the fields of it
 | `detail` | `key`, `index` (1-6), `action` (`short` or `long`), `value` | A control button on the details page is tapped; `key` is the one given in `details_show`. Also on the climate page (`key` of `climate`; `index` 3-6 = mode 1-4) and the media page (`key` of `media`; 1 previous, 2 play/pause, 3 next). With `action` `set` and `index` 0, `value` is the target chosen on the climate page (sent once the user stops tapping) or the volume 0-100. |
 | `timer` | `state` (`started`, `paused`, `changed`, `reset` or `finished`), `seconds` (left) | The kitchen timer changes; `changed` is a time set on the panel. |
 | `stopwatch` | `state` (`started`, `stopped` or `reset`), `seconds` (measured) | The stopwatch starts, stops or goes back to zero. |
-| `wakeup` | `action`, `index`, `clock_id`, `clock_time` (`HH:MM`), `days`, `once`, `enabled` | Something is done with an alarm clock; see [Alarm clocks](#alarm-clocks). |
+| `wakeup` | `action`, `index`, `step`, `clock_id`, `clock_time` (`HH:MM`), `days`, `once`, `enabled` | Something is done with an alarm clock; see [Alarm clocks](#alarm-clocks). |
 | `alarm` | `mode` (the key of the mode button), `code` (digits typed, may be empty) | A mode is chosen on the alarm page. Home Assistant checks the code; the panel forgets it at once. |
 | `notify_closed` | `reason` (`ok`, `action`, `timeout` or `cleared`), `notify_id` | A message closes; `action` = its second button. |
 
@@ -137,7 +137,7 @@ clock it is about as it is on the panel at that moment: `clock_id` (empty for a 
 | --- | --- | --- |
 | `edit` | A clock is opened, or a new one is started | Takes the light, music and curtains of the clock (or of a new one) as the start of the changes, and drops earlier ones that were not saved |
 | `light`, `music`, `covers` | One of these buttons is tapped | Answers with `wakeup_options` |
-| `option` | A row of the options is tapped; `index` is 1-6 | Changes that option, not saved yet, and answers with `wakeup_options` |
+| `option` | A row of the options is tapped; `index` is 1-6, `step` is `1` for a tap and `-1` for a long press (0.8 s), e.g. a lower volume | Changes that option, not saved yet, and answers with `wakeup_options` |
 | `save` | *Save* is tapped; the panel is already back on the list | Saves the clock with its options, then sends `wakeups` and `wakeup` again. When that fails: `notify`, and the clocks again |
 | `enabled` | The switch in the list is tapped; the panel shows it already | Switches the clock, and sends it again when that fails |
 

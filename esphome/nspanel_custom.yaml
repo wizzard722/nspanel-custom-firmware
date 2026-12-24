@@ -1607,6 +1607,7 @@ script:
     parameters:
       action: string
       index: int
+      step: int
     then:
       - if:
           condition:
@@ -1621,6 +1622,7 @@ script:
                   firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
                   action: !lambda return action;
                   index: !lambda return to_string(index);
+                  step: !lambda return to_string(step);
                   clock_id: !lambda return nspanel_custom::state().wakeups.edit.id;
                   clock_time: !lambda return nspanel_custom::state().wakeups.edit.time();
                   days: !lambda return nspanel_custom::state().wakeups.edit.day_list();
@@ -2120,12 +2122,12 @@ display:
               w.note.clear();
               if (add || component_id == ROWS[n]) {
                 w.edit = add ? nc::Wakeup{} : w.list[i];
-                id(ev_wakeup).execute("edit", 0);  // Home Assistant keeps its light, music and curtains until Save
+                id(ev_wakeup).execute("edit", 0, 0);  // Home Assistant keeps its light, music and curtains until Save
                 nc::go_page(id(disp1), nc::PAGE_WAKEUP);
               } else if (nc::ha_listens()) {
                 w.list[i].enabled = !w.list[i].enabled;
                 w.edit = w.list[i];
-                id(ev_wakeup).execute("enabled", 0);
+                id(ev_wakeup).execute("enabled", 0, 0);
                 nc::draw_wakeups(id(disp1));
               }
             } else if (page_id == nc::PAGE_WAKEUP) {
@@ -2138,9 +2140,9 @@ display:
                 if (!nc::ha_listens()) {
                   w.note = nc::is_dutch() ? "Geen verbinding met Home Assistant" : "No connection to Home Assistant";
                 } else if (part) {
-                  id(ev_wakeup).execute(component_id == nc::WAKEUP_LIGHT ? "light" : component_id == nc::WAKEUP_MUSIC ? "music" : "covers", 0);
+                  id(ev_wakeup).execute(component_id == nc::WAKEUP_LIGHT ? "light" : component_id == nc::WAKEUP_MUSIC ? "music" : "covers", 0, 0);
                 } else {
-                  id(ev_wakeup).execute("save", 0);
+                  id(ev_wakeup).execute("save", 0, 0);
                   nc::go_page(id(disp1), nc::PAGE_WAKEUPS);
                   return;
                 }
@@ -2153,7 +2155,7 @@ display:
               if (component_id == nc::WAKEUP_BACK) nc::go_page(id(disp1), nc::PAGE_WAKEUP);
               else if (component_id >= nc::WAKEUP_OPTION1 && component_id <= nc::WAKEUP_OPTION6 &&
                        !s.wakeups.options[component_id - nc::WAKEUP_OPTION1].label.empty())
-                id(ev_wakeup).execute("option", component_id - nc::WAKEUP_OPTION1 + 1);
+                id(ev_wakeup).execute("option", component_id - nc::WAKEUP_OPTION1 + 1, long_press ? -1 : 1);
             } else if (page_id == nc::PAGE_ALARM) {
               auto &a = s.alarm;
               static const uint8_t DIGITS[] = {nc::ALARM_KEY_0, nc::ALARM_KEY_1, nc::ALARM_KEY_2, nc::ALARM_KEY_3,
