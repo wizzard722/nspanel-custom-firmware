@@ -81,26 +81,28 @@ static void named_theme(const char *name, const uint16_t (&c)[7]) {
 static void test_backgrounds() {
   auto &s = state();
   const State old_state = s;
-  const uint16_t dark[7] = {rgb(16, 25, 54), rgb(27, 37, 71), rgb(51, 64, 110), rgb(242, 244, 251), rgb(163, 174, 208),
-                            rgb(255, 178, 62), rgb(58, 49, 70)};
-  const uint16_t light[7] = {rgb(242, 239, 231), rgb(251, 248, 241), rgb(201, 180, 140), rgb(42, 42, 36), rgb(95, 97, 87),
-                             rgb(163, 78, 23), rgb(246, 223, 192)};
+  const uint16_t colors[][7] = {  // the integration's themes, in the order of BACKGROUNDS
+      {4294, 6440, 12813, 63423, 42362, 64903, 14728},
+      {6408, 6375, 18924, 65469, 54809, 64940, 18824},
+      {33, 4259, 12615, 63389, 44276, 64743, 14596},
+      {63356, 65502, 52657, 10564, 23306, 41570, 63224},
+      {2146, 4324, 10761, 61310, 38197, 62756, 12609}};
   for (auto &c : s.chips) c.icon.clear();
   s.grid_shown = 1;
   s.grid_part = 0;
   s.display_page = PAGE_HOME;
   s.tft_current = false;
-  named_theme("polder", dark);
+  named_theme("polder", colors[1]);
   assert(display_wall() == -1);  // a TFT without the pictures
   s.tft_current = true;
   assert(background_changed());
-  for (const char *background : BACKGROUNDS) {
-    const std::string name(background);
-    if (name == "dunes") named_theme(background, light);
-    else named_theme(background, dark);
-    assert(name == BACKGROUNDS[display_wall()] && !background_changed());
+  for (int i = 0; i < 5; i++) {
+    const std::string name(BACKGROUNDS[i]);
     picture((name + "_home").c_str());
-    open(PAGE_HOME);
+    s.display_page = PAGE_HOME;
+    named_theme(BACKGROUNDS[i], colors[i]);
+    assert(display_wall() == i && !background_changed());
+    for (auto &slot : s.grid[0]) slot.color_on = theme_color(THEME_ACCENT), slot.color_off = theme_color(THEME_MUTED);
     picture((name + "_lights").c_str());
     open(PAGE_GRID);
   }
