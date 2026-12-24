@@ -6,12 +6,17 @@ on timer.load:
   t_top.bco=bgc
   i_wifi.bco=bgc
   i_close.bco=bgc
+  t_th0.bco=bgc
   t_th.bco=bgc
-  t_tc1.bco=bgc
+  t_th2.bco=bgc
+  t_tm0.bco=bgc
   t_tm.bco=bgc
-  t_tc2.bco=bgc
+  t_tm2.bco=bgc
+  t_ts0.bco=bgc
   t_ts.bco=bgc
-  t_tstate.bco=bgc
+  t_ts2.bco=bgc
+  t_tc1.bco=bgc
+  t_tc2.bco=bgc
 on timer.loadend:
   sendme
 on m_bg.down:
@@ -19,6 +24,7 @@ on m_bg.down:
   sys1=tch1
   tx=tch0
   moved=0
+  wheel=0
   tm_touch.en=1
   printh 65 0b f6 01 ff ff ff
 on m_bg.up:
@@ -35,6 +41,7 @@ on m_home.down:
   sys1=tch1
   tx=tch0
   moved=0
+  wheel=0
   tm_touch.en=1
   printh 65 0b f7 01 ff ff ff
 on m_home.up:
@@ -51,6 +58,7 @@ on m_prev.down:
   sys1=tch1
   tx=tch0
   moved=0
+  wheel=0
   tm_touch.en=1
   printh 65 0b f8 01 ff ff ff
 on m_prev.up:
@@ -67,6 +75,7 @@ on m_next.down:
   sys1=tch1
   tx=tch0
   moved=0
+  wheel=0
   tm_touch.en=1
   printh 65 0b f9 01 ff ff ff
 on m_next.up:
@@ -83,6 +92,7 @@ on m_close.down:
   sys1=tch1
   tx=tch0
   moved=0
+  wheel=0
   tm_touch.en=1
   printh 65 0b f5 01 ff ff ff
 on m_close.up:
@@ -90,6 +100,159 @@ on m_close.up:
   if(moved==0)
   {
     printh 65 0b f5 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 0b 00 00 ff ff ff
+  }
+on m_th0.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  wheel=212
+  tm_touch.en=1
+  printh 65 0b d5 01 ff ff ff
+on m_th0.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 0b d5 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 0b 00 00 ff ff ff
+  }
+on m_th.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  wheel=212
+  tm_touch.en=1
+  printh 65 0b 15 01 ff ff ff
+on m_th.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 0b 15 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 0b 00 00 ff ff ff
+  }
+on m_th2.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  wheel=212
+  tm_touch.en=1
+  printh 65 0b d4 01 ff ff ff
+on m_th2.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 0b d4 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 0b 00 00 ff ff ff
+  }
+on m_tm0.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  wheel=214
+  tm_touch.en=1
+  printh 65 0b d7 01 ff ff ff
+on m_tm0.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 0b d7 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 0b 00 00 ff ff ff
+  }
+on m_tm.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  wheel=214
+  tm_touch.en=1
+  printh 65 0b 18 01 ff ff ff
+on m_tm.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 0b 18 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 0b 00 00 ff ff ff
+  }
+on m_tm2.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  wheel=214
+  tm_touch.en=1
+  printh 65 0b d6 01 ff ff ff
+on m_tm2.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 0b d6 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 0b 00 00 ff ff ff
+  }
+on m_ts0.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  wheel=216
+  tm_touch.en=1
+  printh 65 0b d9 01 ff ff ff
+on m_ts0.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 0b d9 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 0b 00 00 ff ff ff
+  }
+on m_ts.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  wheel=216
+  tm_touch.en=1
+  printh 65 0b 1b 01 ff ff ff
+on m_ts.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 0b 1b 00 ff ff ff
+  }else if(moved==1)
+  {
+    printh 65 0b 00 00 ff ff ff
+  }
+on m_ts2.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  wheel=216
+  tm_touch.en=1
+  printh 65 0b d8 01 ff ff ff
+on m_ts2.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 0b d8 00 ff ff ff
   }else if(moved==1)
   {
     printh 65 0b 00 00 ff ff ff
@@ -120,5 +283,27 @@ on tm_touch.timer:
     if(moved==0&&dy>20)
     {
       moved=1
+    }
+    if(moved==1&&wheel>0)
+    {
+      dx=sys1-tch1
+      while(dx>=12)
+      {
+        dx=dx-12
+        sys1=sys1-12
+        printh 65 0b
+        prints wheel,1
+        printh 00 ff ff ff
+      }
+      dx=tch1-sys1
+      swipe=wheel+1
+      while(dx>=12)
+      {
+        dx=dx-12
+        sys1=sys1+12
+        printh 65 0b
+        prints swipe,1
+        printh 00 ff ff ff
+      }
     }
   }

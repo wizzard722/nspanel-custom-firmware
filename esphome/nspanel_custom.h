@@ -282,6 +282,12 @@ struct KitchenTimer {
     left_s = std::max(0, std::min((int) left_s + seconds, 86399));
     if (left_s == 0) running = false;
   }
+  // Turns the hours (unit 3600), minutes (60) or seconds (1). At rest each is a wheel of its own: after 59 comes 0.
+  void turn(int unit, int steps) {
+    if (running) return add(unit * steps);
+    const int size = unit == 3600 ? 24 : 60, now = left_s / unit % size;
+    left_s += (((now + steps) % size + size) % size - now) * unit;
+  }
 };
 struct Stopwatch {
   bool on{false};  // in the page ring
@@ -1371,19 +1377,24 @@ inline void draw_timer(Nextion *d) {
   const auto &t = s.timer;
   const bool nl = s.settings.language == "nl";
   apply_theme(d, PAGE_TIMER);
-  draw_top(d, nl ? "Kookwekker" : "Timer");
-  const std::pair<const char *, uint32_t> parts[] = {
-      {"t_th", t.left_s / 3600}, {"t_tm", t.left_s / 60 % 60}, {"t_ts", t.left_s % 60}};
-  for (const auto &part : parts) {
-    char two[4];
-    snprintf(two, sizeof(two), "%02u", (unsigned) (part.second % 100));
-    text(d, part.first, two);
-    font_color(d, part.first, t.done ? s.theme.color[THEME_ACCENT] : s.theme.color[THEME_TEXT]);
+  draw_top(d, t.done      ? (nl ? "Tijd is om" : "Time is up")
+              : t.running ? (nl ? "Kookwekker loopt" : "Timer running")
+                          : (nl ? "Kookwekker" : "Timer"));
+  const auto two = [](uint32_t number) {
+    char out[4];
+    snprintf(out, sizeof(out), "%02u", (unsigned) (number % 100));
+    return std::string(out);
+  };
+  const struct { const char *name; uint32_t value, size; } wheels[] = {
+      {"t_th", t.left_s / 3600, 24}, {"t_tm", t.left_s / 60 % 60, 60}, {"t_ts", t.left_s % 60, 60}};
+  const bool still = !t.running && !t.done;  // only then the finger turns them
+  for (const auto &wheel : wheels) {
+    const std::string name = wheel.name;
+    text(d, (name + "0").c_str(), still ? two((wheel.value + wheel.size - 1) % wheel.size) : "");
+    text(d, wheel.name, two(wheel.value));
+    text(d, (name + "2").c_str(), still ? two((wheel.value + 1) % wheel.size) : "");
+    font_color(d, wheel.name, t.done ? s.theme.color[THEME_ACCENT] : s.theme.color[THEME_TEXT]);
   }
-  text(d, "t_tstate", t.done      ? (nl ? "Tijd is om" : "Time is up")
-                      : t.running ? (nl ? "Loopt" : "Running")
-                      : t.left_s  ? (nl ? "Gepauzeerd" : "Paused")
-                                  : "");
   text(d, "b_tstart", t.running ? ICON_PAUSE : ICON_PLAY);
 }
 

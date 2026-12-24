@@ -11,8 +11,11 @@ minutes with the right one, and also with the finger on the screen, and he wants
 
 ## Decision
 
-- The timer page shows hours, minutes and seconds, with an arrow above and below the hours and the minutes. A long press
-  on a minute arrow counts 10 minutes. The time stays between 0 and 23:59:59 and can change while the timer runs.
+- Hours, minutes and seconds are three wheels, as in phone clocks: the chosen number large, the numbers beside it dim
+  above and below. A finger that moves up turns to a higher number, 12 pixels (2 mm) for each step; a tap on a dim
+  number picks it. Each wheel goes round on its own: after 59 comes 0 and the hours stay. Moving sideways changes the page.
+- The wheels turn while the timer stands still. While it runs the dim numbers are gone, and only the hardware buttons
+  still add time.
 - While the timer page is open and the screen is awake, the left hardware button adds an hour and the right one a minute
   (a long press on the right one 10 minutes). While the timer rings, either button only silences it.
 - A new stopwatch page (17) starts, stops and resets on the screen. There the right hardware button starts and stops,
@@ -24,9 +27,10 @@ minutes with the right one, and also with the finger on the screen, and he wants
 
 ## Consequences
 
-- New action `stopwatch_page` and event `stopwatch`; the `timer` event has a new state `changed`; the `page` event
-  reports the stopwatch as 41. An older integration keeps working, without the stopwatch page.
-- `layout.json`: the keys `b_t1` to `b_t4` and the text `t_tleft` are gone from the timer page;
-  the texts `t_th`, `t_tm` and `t_ts` and the arrow buttons take their place, and the page `stopwatch` is new.
+- New action `stopwatch_page` and event `stopwatch`; the `page` event reports the stopwatch as 41. The `timer` event has
+  a new state `changed`, sent once, a second after the last step. An older integration keeps working, without the
+  stopwatch page.
+- `layout.json`: the page `stopwatch` is new. On the timer page `b_t1` to `b_t4`, `t_tleft` and `t_tstate` are gone;
+  `t_th`, `t_tm` and `t_ts` take their place, with `t_th0` above and `t_th2` below the hours, and so on.
 - A restart of the panel clears the stopwatch, as it does the timer. The stopwatch shows tenths of a second only when it
   stands still, which spares the display.

@@ -38,6 +38,7 @@ static const uint8_t CLIMATE_ROWS = 3;
 
 // Touches that are no component: swipes, and zones of the mode buttons and the volume bar.
 static const uint8_t SWIPE_LEFT = 250, SWIPE_RIGHT = 251;
+static const uint8_t WHEEL_HOUR = 212, WHEEL_MINUTE = 214, WHEEL_SECOND = 216;
 static const uint8_t MODE_ZONE = 200, MODE_ZONES = 12;
 static const uint8_t VOLUME_ZONE = 220, VOLUME_ZONES = 21;
 
@@ -83,12 +84,8 @@ static const uint8_t DETAILS_BACK = 18;
 static const uint8_t GRAPH_WAVE = 3;
 static const uint8_t GRAPH_BACK = 14;
 static const uint8_t HOME_CLOCK = 31;
-static const uint8_t TIMER_HOUR_UP = 15;
-static const uint8_t TIMER_HOUR_DOWN = 16;
-static const uint8_t TIMER_MINUTE_UP = 17;
-static const uint8_t TIMER_MINUTE_DOWN = 18;
-static const uint8_t TIMER_START = 19;
-static const uint8_t TIMER_RESET = 20;
+static const uint8_t TIMER_START = 29;
+static const uint8_t TIMER_RESET = 30;
 static const uint8_t STOPWATCH_START = 11;
 static const uint8_t STOPWATCH_RESET = 12;
 static const uint8_t WAKEUP_ROW1 = 21;
@@ -460,16 +457,17 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {11, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {11, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {11, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {11, "t_th0", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {11, "t_th", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00"},
-    {11, "t_tc1", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ":"},
+    {11, "t_th2", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {11, "t_tm0", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {11, "t_tm", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00"},
-    {11, "t_tc2", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ":"},
+    {11, "t_tm2", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {11, "t_ts0", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {11, "t_ts", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00"},
-    {11, "t_tstate", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
-    {11, "b_thup", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue142"},
-    {11, "b_thdown", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue13f"},
-    {11, "b_tmup", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue142"},
-    {11, "b_tmdown", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue13f"},
+    {11, "t_ts2", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {11, "t_tc1", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ":"},
+    {11, "t_tc2", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ":"},
     {11, "b_tstart", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue409"},
     {11, "b_treset", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue708"},
     {12, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},

@@ -103,7 +103,7 @@ class TouchTest(unittest.TestCase):
 
     def test_swipe_starts_anywhere(self):
         # Not on what can be tapped on these pages: the volume bar and the buttons
-        taps = {"media": lambda x, y: 243 <= x < 411 and 250 <= y < 300, "timer": lambda x, y: y >= 226 or x < 282 and not 88 <= y < 164,
+        taps = {"media": lambda x, y: 243 <= x < 411 and 250 <= y < 300, "timer": lambda x, y: y >= 226,
                 "stopwatch": lambda x, y: y >= 226,
                 "wakeups": lambda x, y: y >= 38 and (x >= 350 or y >= 246),
                 "alarm": lambda x, y: y >= 84, "details": lambda x, y: y >= 140, "graph": lambda x, y: y >= 274}
@@ -126,6 +126,15 @@ class TouchTest(unittest.TestCase):
     def test_cross(self):
         for page in ("grid", "thermostat", "media"):
             self.assertEqual(self.touch(page, (430, 12), (430, 12))[-1], (app_page(page), 245, 0))
+
+    def test_wheels(self):
+        steps = lambda *touch: [m[1] for m in self.touch("timer", *touch) if 212 <= m[1] < 218 and not m[2]]
+        self.assertEqual(steps((70, 190), (70, 130)), [212] * 5)  # hours, finger up: more
+        self.assertEqual(steps((220, 110), (222, 170)), [215] * 5)  # minutes, finger down: less
+        self.assertEqual(steps((360, 60), (360, 60)), [217])  # a tap on the second above
+        self.assertEqual(steps((360, 190), (360, 190)), [216])
+        self.assertEqual([m[1] for m in self.touch("timer", (70, 190), (170, 185)) if not m[2]], [251])  # sideways
+        self.assertEqual(steps((450, 190), (450, 100)), [])  # beside the wheels
 
     def test_zones(self):
         self.assertEqual(self.touch("media", (247, 275), (247, 275))[-1], (16, 220, 0))
