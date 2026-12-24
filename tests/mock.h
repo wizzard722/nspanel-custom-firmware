@@ -15,14 +15,43 @@
 #define ESP_LOGI(...)
 #define ESP_LOGD(...)
 #define ESP_OK 0
-#define HTTP_METHOD_HEAD 0
 typedef int esp_err_t;
-struct esp_http_client_config_t { const char *url; int method, timeout_ms; };
-typedef void *esp_http_client_handle_t;
-inline void *esp_http_client_init(void *) { return nullptr; }
-inline int esp_http_client_perform(void *) { return 0; }
-inline int esp_http_client_get_status_code(void *) { return 0; }
-inline void esp_http_client_cleanup(void *) {}
+// A web server: the status and text of each address, 404 for the others. An empty one: no network.
+enum esp_http_client_method_t { HTTP_METHOD_GET, HTTP_METHOD_HEAD };
+enum { HTTP_EVENT_ON_DATA };
+typedef struct esp_http_client *esp_http_client_handle_t;
+struct esp_http_client_event_t { int event_id; esp_http_client_handle_t client; void *data; int data_len; void *user_data; };
+struct esp_http_client_config_t {
+  const char *url;
+  esp_http_client_method_t method;
+  int timeout_ms;
+  esp_err_t (*event_handler)(esp_http_client_event_t *);
+  void *user_data;
+};
+struct esp_http_client { esp_http_client_config_t config; int status; };
+inline std::map<std::string, std::string> web;
+inline esp_http_client *esp_http_client_init(const esp_http_client_config_t *c) { return new esp_http_client{*c, 0}; }
+inline esp_err_t esp_http_client_perform(esp_http_client *c) {
+  if (web.empty()) return 1;
+  const auto page = web.find(c->config.url);
+  c->status = page == web.end() ? 404 : 200;
+  std::string text = page == web.end() ? "404: Not Found" : page->second;
+  if (c->config.method == HTTP_METHOD_HEAD) return ESP_OK;
+  esp_http_client_event_t event{HTTP_EVENT_ON_DATA, c, text.data(), (int) text.size(), c->config.user_data};
+  return c->config.event_handler(&event);
+}
+inline int esp_http_client_get_status_code(esp_http_client *c) { return c->status; }
+inline void esp_http_client_cleanup(esp_http_client *c) { delete c; }
+// A task runs when the test says so
+#define pdPASS 1
+inline void (*waiting_task)(void *) = nullptr;
+inline void *waiting_task_arg = nullptr;
+inline int xTaskCreate(void (*task)(void *), const char *, int, void *arg, int, void *) {
+  waiting_task = task;
+  waiting_task_arg = arg;
+  return pdPASS;
+}
+inline void vTaskDelete(void *) {}
 inline const char *esp_err_to_name(int) { return ""; }
 struct wifi_sta_list_t { int num; };
 inline int esp_wifi_ap_get_sta_list(wifi_sta_list_t *) { return 1; }
@@ -66,7 +95,6 @@ inline ParsedTimezone global_tz{};
 inline void set_global_tz(const ParsedTimezone &tz) { global_tz = tz; }
 inline const ParsedTimezone &get_global_tz() { return global_tz; }
 }  // namespace time
-namespace watchdog { struct WatchdogManager { explicit WatchdogManager(uint32_t) {} }; }
 namespace uart {
 struct UARTComponent {
   uint32_t get_baud_rate() { return 0; }

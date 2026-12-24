@@ -2,6 +2,7 @@
 // State and drawing for the NSPanel custom firmware. See docs/api.md.
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <deque>
 #include <map>
@@ -19,6 +20,8 @@
 #include <esp_http_client.h>
 #include <esp_system.h>
 #include <esp_wifi.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 #include <nvs.h>
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
@@ -28,7 +31,6 @@
 #include "esphome/core/preferences.h"
 #include "esphome/core/time.h"
 #include "esphome/components/time/posix_tz.h"
-#include "esphome/components/watchdog/watchdog.h"
 #include "nspanel_custom_ids.h"
 
 // Shows in the log of ESPHome while it compiles, so you see which version you are about to install
@@ -131,21 +133,62 @@ inline bool save_tft_tries(uint32_t count) {
   return tft_tries_pref().save(&t) && esphome::global_preferences->sync();
 }
 
-// Is the TFT file there? Asked before an automatic upload, so no internet or a missing file never blanks the display.
-inline bool tft_available(const char *url) {
-  esphome::watchdog::WatchdogManager wdm(60000);  // name lookup, redirect and TLS can outlast the normal 5 s
+// One HTTP request; returns the status, or 0 without an answer. The first bytes of the answer go to `body`.
+inline int http_ask(const std::string &url, esp_http_client_method_t method, std::string *body = nullptr) {
   esp_http_client_config_t config = {};
-  config.url = url;
-  config.method = HTTP_METHOD_HEAD;
+  config.url = url.c_str();
+  config.method = method;
   config.timeout_ms = 10000;
+  config.user_data = body;
+  config.event_handler = [](esp_http_client_event_t *event) -> esp_err_t {
+    auto *out = static_cast<std::string *>(event->user_data);
+    if (out != nullptr && event->event_id == HTTP_EVENT_ON_DATA && out->size() < 32 &&
+        esp_http_client_get_status_code(event->client) == 200)
+      out->append(static_cast<const char *>(event->data), std::min(event->data_len, 32));
+    return ESP_OK;
+  };
   esp_http_client_handle_t client = esp_http_client_init(&config);
-  if (client == nullptr) return false;
+  if (client == nullptr) return 0;
   const esp_err_t err = esp_http_client_perform(client);
-  const int status = esp_http_client_get_status_code(client);
+  const int status = err == ESP_OK ? esp_http_client_get_status_code(client) : 0;
   esp_http_client_cleanup(client);
-  if (err == ESP_OK && status == 200) return true;
-  ESP_LOGW("nspanel", "TFT file not available (%s, HTTP %d): %s", esp_err_to_name(err), status, url);
+  return status;
+}
+
+// Is the TFT file there, and of this firmware? Asked before an automatic upload, so no internet or a missing file never
+// blanks the display. A branch moves on, so its TFT can be newer than this firmware: `<url>.version` tells. A server
+// without that file (an own `tft_url`) is trusted.
+inline bool tft_usable(const std::string &url) {
+  std::string version;
+  if (http_ask(url + ".version", HTTP_METHOD_GET, &version) == 200) {
+    version.erase(version.find_last_not_of(" \r\n") + 1);
+    if (version != FIRMWARE_VERSION) {
+      ESP_LOGW("nspanel", "TFT file is version %s, this firmware %s: not uploaded. Install the firmware again if it is older",
+               version.c_str(), FIRMWARE_VERSION);
+      return false;
+    }
+  }
+  const int status = http_ask(url, HTTP_METHOD_HEAD);
+  if (status == 200) return true;
+  ESP_LOGW("nspanel", "TFT file not available (HTTP %d): %s", status, url.c_str());
   return false;
+}
+
+// Asked in a task of its own: the name lookup and TLS take most of a second, and up to 10 s without an answer.
+enum class TftFile : uint8_t { NOT_USABLE, ASKING, USABLE };
+inline std::atomic<TftFile> &tft_file() {
+  static std::atomic<TftFile> answer{TftFile::NOT_USABLE};
+  return answer;
+}
+
+inline void ask_tft_file(const char *url) {  // `url` must stay: a literal
+  if (tft_file().exchange(TftFile::ASKING) == TftFile::ASKING) return;  // the script was started again meanwhile
+  const auto task = [](void *arg) {
+    tft_file() = tft_usable(static_cast<const char *>(arg)) ? TftFile::USABLE : TftFile::NOT_USABLE;
+    vTaskDelete(nullptr);
+  };
+  if (xTaskCreate(task, "tft_file", 8192, const_cast<char *>(url), 1, nullptr) != pdPASS)
+    tft_file() = TftFile::NOT_USABLE;
 }
 
 // ---- settings that Home Assistant sends and that are entities too (firmware ADR 0043) ----

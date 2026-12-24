@@ -38,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.13.3"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.13.4"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -1496,13 +1496,16 @@ script:
                     return id(tft_auto_update_switch).state && tries < ${tft_auto_update_tries} &&
                            (id(display_ready) || id(disp1).is_connected() || tries > 0);
                 then:
+                  - lambda: nspanel_custom::ask_tft_file("${tft_url}");
                   - wait_until:
                       condition:
-                        lambda: return !nspanel_custom::screen_in_use() && !id(tft_upload).is_running();
+                        lambda: |-
+                          return nspanel_custom::tft_file() != nspanel_custom::TftFile::ASKING &&
+                                 !nspanel_custom::screen_in_use() && !id(tft_upload).is_running();
                   - if:
                       condition:
                         lambda: |-
-                          return nspanel_custom::tft_available("${tft_url}") &&
+                          return nspanel_custom::tft_file() == nspanel_custom::TftFile::USABLE &&
                                  nspanel_custom::save_tft_tries(nspanel_custom::tft_tries() + 1);
                       then:
                         - lambda: |-
@@ -1514,7 +1517,7 @@ script:
                             url: "${tft_url}"
                         - script.wait: tft_upload
                       else:
-                        - delay: 1h  # no internet, or no file: ask again later, the display keeps working
+                        - delay: 1h  # no internet, no file or one of another version: ask again later, the display keeps working
             - lambda: |-
                 if (id(tft_auto_update_switch).state)
                   ESP_LOGW("nspanel", "TFT '%s', firmware %s: no automatic TFT update (%u of ${tft_auto_update_tries} tries used, "

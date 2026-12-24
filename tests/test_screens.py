@@ -18,7 +18,7 @@ APP = ROOT / "hmi/src/nspanel_custom"
 HEADERS = (
     "esphome/components/api/api_server.h",
     "esphome/components/nextion/nextion.h", "esphome/components/uart/uart_component.h",
-    "esphome/components/watchdog/watchdog.h", "esphome/core/application.h", "esphome/core/hal.h",
+    "freertos/FreeRTOS.h", "freertos/task.h", "esphome/core/application.h", "esphome/core/hal.h",
     "esphome/core/helpers.h", "esphome/core/defines.h", "esphome/core/version.h", "esphome/core/log.h",
     "esphome/core/preferences.h", "esphome/components/time/posix_tz.h", "esp_wifi.h", "nvs.h", "esphome/core/time.h", "esp_heap_caps.h", "esp_chip_info.h", "esp_http_client.h",
     "esp_system.h",

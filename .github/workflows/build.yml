@@ -90,6 +90,7 @@ jobs:
         run: |
           version=$(sed -n 's/^    version: "\([0-9.]*\)".*/\1/p' esphome/nspanel_custom.yaml)
           test -n "$version" && grep -aqF "$version" hmi/nspanel_custom.tft
+          echo "$version" > hmi/nspanel_custom.tft.version  # panels ask for it before they upload the TFT
       - uses: actions/upload-artifact@v7
         with:
           name: nspanel_custom.tft
@@ -100,7 +101,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add hmi/nspanel_custom.tft hmi/src/nspanel_custom/fonts hmi/src/nspanel_custom/app.toml
+          git add hmi/nspanel_custom.tft hmi/nspanel_custom.tft.version hmi/src/nspanel_custom/fonts hmi/src/nspanel_custom/app.toml
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "build: TFT from hmi/src [skip ci]"
           git push

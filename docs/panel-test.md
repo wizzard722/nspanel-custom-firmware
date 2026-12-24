@@ -25,7 +25,7 @@ saw) so it can be fixed.
 | 1.5 | Wait. | Steps fill up: display, Wi-Fi, Home Assistant, time, configuration, ready; then home. | Which step stays empty; log lines on the screen. |
 | 1.6 | With an older TFT on the display, restart the panel and wait. | About a minute after home shows, the log says `automatic TFT update, try 1 of 2` and the upload starts; afterwards both versions are the same and no upload follows. | Log from the restart on. |
 | 1.7 | Set `tft_url` to a file that does not exist, with an older TFT on the display. | The log says `TFT file not available`; the display keeps working and the panel does not restart. | Log. |
-| 1.8 | Set `tft_url` to the TFT of another release. | Two uploads, then `no automatic TFT update (2 of 2 tries used`; no more restarts. | Switch off **Automatic TFT update**; log. |
+| 1.8 | Set `tft_url` to the TFT of release `v0.11.0` (it has no `.version` file). | Two uploads, then `no automatic TFT update (2 of 2 tries used`; no more restarts. | Switch off **Automatic TFT update**; log. |
 
 ## 2. Home Assistant and the integration
 

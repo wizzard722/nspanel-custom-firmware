@@ -229,6 +229,27 @@ static void test_ha_listens() {
   api->clients.clear();
 }
 
+// Only a TFT of this firmware's version is uploaded automatically, and the panel does not wait for the server.
+static void test_tft_file() {
+  const char *url = "http://x/a.tft";
+  const std::string version_url = std::string(url) + ".version";
+  assert(!tft_usable(url));  // no network
+  web = {{"http://x/other", ""}};
+  assert(!tft_usable(url));  // no file
+  web = {{url, "tft"}};
+  assert(tft_usable(url));  // a server that does not tell the version
+  web[version_url] = "0.13.9\n";
+  assert(!tft_usable(url));
+  web[version_url] = std::string(FIRMWARE_VERSION) + "\n";
+  assert(tft_usable(url));
+
+  ask_tft_file(url);
+  assert(tft_file() == TftFile::ASKING);
+  waiting_task(waiting_task_arg);
+  assert(tft_file() == TftFile::USABLE);
+  web.clear();
+}
+
 static Message message(const char *id, const char *title, const std::string &text, int priority = 0) {
   Message m;
   m.id = id;
@@ -296,6 +317,7 @@ static void test_kept() {
 int main() {
   test_messages();
   test_ha_listens();
+  test_tft_file();
   test_pump();
   auto &s = state();
   assert(!offline_tick(now) && s.offline);  // until Home Assistant is there

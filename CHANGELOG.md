@@ -3,6 +3,14 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.4
+
+Not released yet. Not tested on a real panel. Holds 0.13.3 below, and:
+
+- The automatic update only uploads a TFT of the firmware's own version. Firmware installed from a branch could get the
+  branch's newer TFT, with empty pages and `Invalid variable name` in the log. The log now says that the firmware is older.
+- The panel no longer stands still while it asks whether the TFT file is there (`a scheduled task took a long time`).
+
 ## 0.13.3
 
 Not released yet. Ran on a simulated display, not on a real panel. Holds 0.13.2 below, and:
