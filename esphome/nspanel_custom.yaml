@@ -1752,7 +1752,8 @@ display:
         - script.wait: read_tft_version
         - lambda: |-
             if (!id(tft_version).has_state()) nspanel_custom::boot_log(id(disp1), "nextion: TFT version unknown", 'W');
-        - lambda: id(boot_event) = nspanel_custom::ha_listens() ? 2 : 1;
+        - lambda: |-
+            id(boot_event) = nspanel_custom::ha_listens() ? 2 : 1;
         - script.execute:
             id: ev_simple
             type: boot
