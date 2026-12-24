@@ -377,6 +377,13 @@ inline SentCache &sent() {
 
 inline bool changed_value(const std::string &key, uint32_t v);
 
+// The background the display gives a page as it opens (`bgc` in program.nx). Setting it before the page opens, and not
+// after, matters: a page whose colour changes is painted again, over what was drawn on it.
+inline uint16_t &display_bg() {
+  static uint16_t bg = DEFAULT_THEME[THEME_BG];
+  return bg;
+}
+
 // ---- the commands that wait for the display ----
 // Drawing only adds commands here; pump() sends them from an interval, as many as the display has room for. So
 // drawing never blocks the main loop. The display keeps commands it has not carried out in a buffer of 1024 bytes and
@@ -451,7 +458,7 @@ inline void clear_cache(int page = -1) {
     if (c.page != page) continue;
     const std::string n(c.name);
     sent().text[n] = c.default_txt;
-    sent().value[n + ".bco"] = c.default_bco;
+    sent().value[n + ".bco"] = c.bg == THEME_BG ? display_bg() : c.default_bco;
     sent().value[n + ".pco"] = c.default_pco;
     sent().value[n + ".bco2"] = c.default_bco2;
     sent().value[n + ".pco2"] = c.default_pco2;
@@ -459,7 +466,7 @@ inline void clear_cache(int page = -1) {
   }
   char key[24];
   snprintf(key, sizeof(key), "page%d.bco", page);
-  sent().value[key] = DEFAULT_THEME[THEME_BG];
+  sent().value[key] = display_bg();
 }
 
 inline bool changed_value(const std::string &key, uint32_t v) {
@@ -543,6 +550,8 @@ inline void go_page(Nextion *d, uint8_t page) {
   outbox().page_opening = true;
   outbox().page = page;
   outbox().page_ms = esphome::millis();
+  const uint16_t bg = state().theme.color[THEME_BG];
+  if (display_bg() != bg && d->send_command_printf("bgc=%u", bg)) display_bg() = bg;
   d->goto_page(PAGE_NAMES[page]);
 }
 
@@ -550,6 +559,7 @@ inline void go_page(Nextion *d, uint8_t page) {
 // The boot page always counts: the display restarted.
 inline bool page_opened(uint8_t page) {
   if (outbox().page_opening && page != outbox().page && page != PAGE_BOOT) return false;
+  if (page == PAGE_BOOT) display_bg() = DEFAULT_THEME[THEME_BG];
   clear_cache(page);  // the display redrew the page from its defaults
   state().display_page = page;
   return true;
@@ -601,7 +611,7 @@ inline void hide_box(Nextion *d, const char *key, int x, int y, int w, int h) {
   const uint16_t bg = theme_color(THEME_BG);
   auto &m = sent().value;
   const std::string k = std::string(key) + ".box";
-  const bool clean = m.find(k) == m.end() && bg == DEFAULT_THEME[THEME_BG];
+  const bool clean = m.find(k) == m.end() && bg == display_bg();
   if (changed_value(k, (uint32_t) bg << 16 | bg) && !clean) draw(d, "fill %d,%d,%d,%d,%u", x, y, w, h, bg);
 }
 

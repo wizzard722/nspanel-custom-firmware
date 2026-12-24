@@ -56,6 +56,8 @@ class ScreensTest(unittest.TestCase):
         pngs = {}
         for name, commands in panel_output().items():
             for command in commands:
+                # The real display paints the page again after this, over the tiles and dots
+                self.assertNotRegex(command, r"^(home|grid|thermostat|media)\.bco=", name)
                 app.send(command)
             pngs[name] = app.screen()["png"]
             if out := os.environ.get("SCREENS_OUT"):

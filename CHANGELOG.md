@@ -16,6 +16,8 @@ Not released yet. The new screens ran on a simulated display, not on a real pane
   a page of their own.
 - New actions `slot_info`, `home_value_label`, `climate` and `media`; the `detail` event has a field `value`. An
   integration that does not know them keeps working, with less on the tiles.
+- Fixed: with a theme other than the compiled colours, empty dark tiles could stand on home and the page dots could be
+  missing. The display now opens a page in the theme's background, instead of painting it again afterwards.
 - Fixed: a message, alarm, countdown or kitchen timer did not wake a sleeping screen, because ESPHome drops commands
   while the display sleeps. States that changed during sleep now show after waking.
 - A display that connects but does not become ready (seen with an older TFT after the update to 0.11.0) is woken and

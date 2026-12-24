@@ -580,7 +580,12 @@ api:
             const int c[7] = {background, tile, nav, text_color, muted, accent, tile_pressed};
             for (int i = 0; i < 7; i++) t.color[i] = (uint16_t) std::max<int>(0, std::min<int>(c[i], 65535));
             id(theme_name).publish_state(name);
-        - script.execute: redraw
+            // Another background: open the page again, so that nothing of the old one stays
+            const uint8_t page = nspanel_custom::state().display_page;
+            if (page == nspanel_custom::PAGE_BOOT || t.color[nspanel_custom::THEME_BG] == nspanel_custom::display_bg())
+              id(redraw).execute();
+            else
+              nspanel_custom::go_page(id(disp1), page);
 
     - action: config_done
       variables:
@@ -1743,8 +1748,7 @@ display:
             auto &s = nspanel_custom::state();
             if (!s.boot_done) {
               // The display starts on the boot screen: device info and the start-up log
-              s.display_page = nspanel_custom::PAGE_BOOT;
-              nspanel_custom::clear_cache(nspanel_custom::PAGE_BOOT);
+              nspanel_custom::page_opened(nspanel_custom::PAGE_BOOT);
               id(update_boot_info).execute();
               nspanel_custom::boot_log(id(disp1), "nextion: Display ready");
               nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_DISPLAY);
@@ -1752,6 +1756,7 @@ display:
                 nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_WIFI);
             } else {
               // The display restarted on its own (or after a TFT upload): straight back to home
+              nspanel_custom::display_bg() = nspanel_custom::DEFAULT_THEME[nspanel_custom::THEME_BG];
               nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
             }
         - script.execute: ask_config

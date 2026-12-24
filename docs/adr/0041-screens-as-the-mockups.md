@@ -32,6 +32,9 @@ event. It does have drawing commands (`fill`, `cirs`, `xstr`) and gives the plac
   one that opens from a tile. The thermostat on the panel (ADR 0033) uses the same climate page.
 - The compiled colours are the mockups' (the integration's theme "graphite"); every theme still works. The typeface is
   Inter, drawn by `tools/make_fonts.py`, as in the mockups.
+- **Background:** the display keeps the theme's background in `bgc` and gives it to a page and its texts before it
+  paints them. The firmware sets `bgc` before it opens a page, and opens the page again when the theme changes: a page
+  whose colour changes while it is open is painted again, over the shapes.
 - **Waking:** ESPHome drops every command while it takes the display for asleep. A page that must open then waits until
   the display is awake, and a page that was drawn too early is drawn again.
 

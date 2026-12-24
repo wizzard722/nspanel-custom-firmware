@@ -22,9 +22,8 @@ static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
 }
 
 static void open(uint8_t page) {
-  d->goto_page(PAGE_NAMES[page]);
-  clear_cache(page);
-  state().display_page = page;
+  go_page(d, page);
+  page_opened(page);
   draw_page();
 }
 
@@ -51,7 +50,7 @@ static void light_theme() {
   const uint16_t c[7] = {rgb(244, 241, 235), rgb(255, 255, 255), rgb(220, 214, 204), rgb(40, 38, 35),
                          rgb(120, 114, 105), rgb(200, 110, 20), rgb(250, 232, 205)};
   std::copy(c, c + 7, state().theme.color);
-  draw_page();
+  open(state().display_page);  // as the action `theme`
 }
 
 // A display that is slower than the UART: its buffer must never overflow, and lost answers must not stop the drawing.
