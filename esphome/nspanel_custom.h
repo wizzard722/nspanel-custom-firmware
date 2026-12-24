@@ -2570,14 +2570,15 @@ inline void draw_window(Nextion *d, const Cover &c) {
   static const int HEM = 4, FOLD = 10, BUNCH = 14, BAR = 4;  // BUNCH: an open curtain hangs beside the glass
   const bool sides = c.style == COVER_CURTAIN;
   const uint16_t frame = mix(theme_color(THEME_NAV), theme_color(THEME_TEXT), 15);
-  const uint16_t glass = mix(value_color(COLOR_ART), theme_color(THEME_BG), 45);
+  const bool known = c.shown() >= 0;  // else an empty window in grey: neither open nor closed
+  const uint16_t glass = known ? mix(value_color(COLOR_ART), theme_color(THEME_BG), 45) : theme_color(THEME_TILE);
   const uint16_t fabric = fabric_color(), fold = mix(fabric, theme_color(THEME_TEXT), 15);
   const uint16_t hem = mix(fabric, theme_color(THEME_TEXT), 50);
   auto &m = sent().value;
   if (changed_value("window.glass", (uint32_t) glass << 16 | c.style)) m.erase("window.box");
   if (draw_box(d, "window", COVER_X - 6, COVER_Y - 6, COVER_W + 12, COVER_H + 12, 6, frame, frame)) m.erase("window.part");
   const int size = sides ? COVER_W / 2 : COVER_H, least = sides ? BUNCH : HEM;
-  const int part = least + (size - least) * (c.shown() < 0 ? 0 : covered(c.shown(), c.style)) / 100;
+  const int part = known ? least + (size - least) * covered(c.shown(), c.style) / 100 : 0;
   const auto it = m.find("window.part");
   const int before = it == m.end() ? -1 : (int) it->second;
   if (!changed_value("window.part", part)) return;
@@ -2592,6 +2593,7 @@ inline void draw_window(Nextion *d, const Cover &c) {
     const int top = std::max(middle, y), bottom = std::min(middle + BAR, end);
     if (w > 0 && top < bottom) draw(d, "fill %d,%d,%d,%d,%u", x, top, w, bottom - top, frame);
   }
+  if (!known) return;
   // The fabric that came, over the old hem
   const int from = before < 0 ? 0 : before - HEM;
   if (part - HEM > from) {

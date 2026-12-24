@@ -921,9 +921,13 @@ static void test_covers() {
   draw_page();
   picture("cover_unknown_fresh");
   open(PAGE_COVER);
+  picture("cover_known");
   c.position = 25;
   c.style = COVER_CURTAIN;
   c.buttons = 7;
+  draw_page();
+  picture("cover_known_fresh");
+  open(PAGE_COVER);
   picture("cover_light");
   light_theme();
   picture("cover_tiles_light");
