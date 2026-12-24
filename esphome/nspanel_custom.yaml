@@ -38,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.12.1"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.12.2"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -1819,6 +1819,7 @@ display:
             // Released. The top bar and swipes work the same on every page that has them (firmware ADR 0041).
             const uint8_t touched = id(touch_component);
             id(touch_component) = 0;
+            ESP_LOGI("nspanel", "Touch: page %d, pressed %d, released %d", page_id, touched, component_id);
             if (touched == 0) return;  // the press was not seen, e.g. the touch that woke the display
             const bool swipe = component_id == nc::SWIPE_LEFT || component_id == nc::SWIPE_RIGHT;
             if (swipe || (nc::has_top_bar(page_id) && component_id == touched &&

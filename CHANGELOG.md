@@ -3,10 +3,10 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
-## 0.12.1
+## 0.12.2
 
-0.12.0 was the test build before this one; it was never released. Every build to install has its own number now
-(ADR 0037), so the panel sees that the TFT is new and updates it by itself.
+0.12.0 and 0.12.1 were test builds before this one; they were never released. Every build to install has its own number
+now (ADR 0037), so the panel sees that the TFT is new and updates it by itself.
 
 Not released yet. The new screens ran on a simulated display, not on a real panel.
 
@@ -14,14 +14,14 @@ Not released yet. The new screens ran on a simulated display, not on a real pane
   them, an arc for the temperature, page dots, the Inter typeface and the mockups' colours.
 - Swipe left or right to change the page, or tap beside the page dots. Tap the title to go home.
 - A swipe may start anywhere on these pages, also on a text; only on the volume bar the finger sets the volume. The log
-  shows each swipe with the number of pages (`Swipe: page 2 of 5`).
+  shows each swipe with the number of pages (`Swipe: page 2 of 5`) and each touch (`Touch: page 1, pressed 245, released 245`).
 - Fixed: swiping did nothing on a real panel, because the display does not know where a finger is lifted. It now follows
   the finger, so the page changes while you swipe. A swipe may also start on the frame beside the picture. Moving up or
   down does nothing any more; it counted as a tap beside the page dots. The volume follows a sliding finger.
 - Home has no buttons any more: they are on the page right after it. Button pages show 6 tiles; slots 7 and 8 follow on
   a page of their own.
-- Every page of the ring except home has a cross at the top right that goes back to home. The panel also goes back by
-  itself after the time in the setting `home_after_s`.
+- Every page of the ring except home has a cross at the top right that goes back to home; a touch near it counts too. The
+  panel also goes back by itself after the time in the setting `home_after_s`.
 - Fixed: after waking, the tiles, dots and bars were gone. The panel opens the page again when the display wakes.
 - Fixed: no page dots on home. The display paints a changed text later than the commands after it, so the empty status
   icons came over the dots.

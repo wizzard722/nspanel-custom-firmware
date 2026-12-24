@@ -115,21 +115,21 @@ static const uint8_t ALARM_MODE4 = 19;
 static const uint8_t ALARM_HOME = 20;
 static const uint8_t COUNTDOWN_USE = 4;
 static const uint8_t COUNTDOWN_ALARM = 5;
-static const uint8_t CLIMATE_DOWN = 20;
-static const uint8_t CLIMATE_UP = 21;
+static const uint8_t CLIMATE_DOWN = 19;
+static const uint8_t CLIMATE_UP = 20;
 static const uint8_t DIAG_HOME = 30;
-static const uint8_t MEDIA_PREV = 20;
-static const uint8_t MEDIA_PLAY = 21;
-static const uint8_t MEDIA_NEXT = 22;
+static const uint8_t MEDIA_PREV = 19;
+static const uint8_t MEDIA_PLAY = 20;
+static const uint8_t MEDIA_NEXT = 21;
 
 // Tile (1-based) of the grid page for a touched component ID, 0 if it is none.
 inline uint8_t tile_for(uint8_t component_id) {
-  if (component_id == 45) return 1;
-  if (component_id == 46) return 2;
-  if (component_id == 47) return 3;
-  if (component_id == 48) return 4;
-  if (component_id == 49) return 5;
-  if (component_id == 50) return 6;
+  if (component_id == 44) return 1;
+  if (component_id == 45) return 2;
+  if (component_id == 46) return 3;
+  if (component_id == 47) return 4;
+  if (component_id == 48) return 5;
+  if (component_id == 49) return 6;
   return 0;
 }
 
