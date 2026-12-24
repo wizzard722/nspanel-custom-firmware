@@ -9,7 +9,7 @@ Use firmware v1.0.0 or later with NSPanel Control (the integration) v0.34.0b4 or
 2. In the panel's YAML in the Device Builder, replace the NSPanel Easy `packages` by the ones of
    [examples/nspanel-woonkamer.yaml](../examples/nspanel-woonkamer.yaml). Keep `name`, the API key and Wi-Fi, so
    Home Assistant keeps the same device. To stay on one release, set `firmware_ref` and the tag after every `@` to it,
-   e.g. `v1.0.0`; `main` follows the newest build.
+   e.g. `v1.0.1`; `main` follows the newest build.
 3. Set `sram1_as_iram: "false"` in the `substitutions`: with the old bootloader of a panel that was never flashed over
    USB with this firmware, it would not start any more. Install over Wi-Fi, then press **Upload TFT**. The integration notices the new model and switches driver; no
    new entry is needed.

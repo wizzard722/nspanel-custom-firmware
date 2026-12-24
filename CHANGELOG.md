@@ -5,7 +5,12 @@ Versions follow [Semantic Versioning](https://semver.org): the major number chan
 
 ## 1.0.1
 
-Not released yet. Ran on a simulated display, not on a real panel.
+CI compiles it and draws its screens on a simulated display; what is new has not run on a real panel yet
+([docs/panel-test.md](https://github.com/wizzard722/nspanel-custom-firmware/blob/v1.0.1/docs/panel-test.md)).
+
+**Updating:** set `firmware_ref` and the tag after `@` in every `packages` line to `v1.0.1`, the same everywhere. The panel
+uploads the matching TFT by itself, about a minute after the new firmware has started. The new actions need a version of
+NSPanel Control that sends them; with an older one the rest works as before.
 
 - Without a forecast the weather page stays closed: a tap on the weather on home does nothing, and with **Wake-up page**
   on "Weather" the panel wakes on home. Before, both opened an empty page.
