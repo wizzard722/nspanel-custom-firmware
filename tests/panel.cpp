@@ -816,7 +816,7 @@ static void test_covers() {
     cover(1, "\ufa6a", "Screen south", "Open · 45%", 45, COVER_SCREEN);
     cover(2, "\ufa6b", "Screen west", "Closed", 0, COVER_SCREEN);
     cover(3, "\ufb87", "Awning", "Open · 30%", 30, COVER_AWNING);
-    cover(4, "\uf845", "Bedroom", "Open · 80%", 80, COVER_CURTAIN);
+    cover(4, "\uf845", "Bedroom", "Open · 60%", 60, COVER_CURTAIN);
     s.grid[0][5] = slot("\ue335", "Lamp", "On · 45%", 1);
     s.grid[0][5].dim = 45;
   };
@@ -831,13 +831,23 @@ static void test_covers() {
   for (int p = 0; p <= 100; p += 9) {
     cover(1, "\ufa6a", "Screen south", "", p, COVER_SCREEN);
     cover(3, "\ufb87", "Awning", "", p, COVER_AWNING);
+    cover(4, "\uf845", "Bedroom", "", 100 - p, COVER_CURTAIN);
+    cover(0, "\uf845", "Curtains", "", p, p % 2 ? COVER_CURTAIN : COVER_SCREEN);
     draw_page();
   }
   all();
   draw_page();
   picture("cover_tiles_moved_fresh");
   open(PAGE_GRID);
+  picture("cover_curtains");
+  static_assert(curtain_width(100) == TILE_W / 2 && curtain_width(1) == 4 && curtain_width(0) == 0);
+  static const int POSITIONS[] = {0, 1, 25, 50, 90, 99};
+  for (int i = 0; i < TILES; i++) cover(i, "\uf845", "Curtains", "Open", POSITIONS[i], COVER_CURTAIN);
+  draw_page();
+  picture("cover_curtains_fresh");
+  open(PAGE_GRID);
   picture("cover_tiles_offline");
+  all();
   s.offline = true;
   draw_page();
   assert((sent().value["g2.bar"] & 0xFFFF) == 0);

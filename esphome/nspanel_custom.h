@@ -1154,6 +1154,9 @@ inline uint16_t dim_bar_color() { return luma(theme_color(THEME_TILE)) > 313 ? B
 // Pixels of a tile's height, from its bottom edge; 1% still shows.
 constexpr int dim_bar_height(int percent) { return percent <= 0 ? 0 : std::max(4, (TILE_H * percent + 50) / 100); }
 
+// The same for curtains: pixels of a tile's width, from both sides.
+constexpr int curtain_width(int percent) { return percent <= 0 ? 0 : std::max(4, (TILE_W * percent + 100) / 200); }
+
 // Fills the rows `from` up to `to` (not included) of a tile inside its border and rounded corners.
 inline void fill_tile_rows(Nextion *d, const Point &at, int from, int to, uint16_t c) {
   static const uint8_t INSET[TILE_R - 1] = {6, 4, 3, 2, 1, 1, 0, 0};  // of the outermost row inwards, as cirs draws it
@@ -1170,6 +1173,49 @@ inline void fill_tile_rows(Nextion *d, const Point &at, int from, int to, uint16
     draw(d, "fill %d,%d,%d,%d,%u", at.x + 1 + inset(from), from, TILE_W - 2 - 2 * inset(from), end - from, c);
     from = end;
   }
+}
+
+// The same for the columns `from` up to `to`, counted from the left and from the right edge: curtains.
+inline void fill_tile_sides(Nextion *d, const Point &at, int from, int to, uint16_t c) {
+  static const uint8_t INSET[TILE_R - 1] = {6, 4, 3, 2, 1, 1, 0, 0};
+  const auto inset = [&](int n) { return n < TILE_R ? INSET[n - 1] : 0; };
+  from = std::max(from, 1);
+  while (from < to) {
+    int end = from + 1;
+    while (end < to && inset(end) == inset(from)) end++;
+    const int y = at.y + 1 + inset(from), h = TILE_H - 2 - 2 * inset(from);
+    draw(d, "fill %d,%d,%d,%d,%u", at.x + from, y, end - from, h, c);
+    draw(d, "fill %d,%d,%d,%d,%u", at.x + TILE_W - end, y, end - from, h, c);
+    from = end;
+  }
+}
+
+// A text on a tile with curtains of `side` pixels at both sides.
+inline void curtain_text(Nextion *d, const char *name, const std::string &value, uint16_t color, uint16_t bg, uint16_t fabric,
+                         const Point &at, int side) {
+  const WallText *t = page_text(PAGE_GRID, name);
+  if (t == nullptr) return;
+  const int left = std::max(0, std::min((int) t->w, at.x + side - t->x));
+  const int right = std::max(0, std::min((int) t->w, t->x + t->w - (at.x + TILE_W - side)));
+  const bool all = left + right >= t->w, both = left + right > 0 && !all;
+  char command[96];
+  snprintf(command, sizeof(command), "xstr %u,%u,%u,%u,%u,%u,%u,%u,1,%d,\"", t->x, t->y, t->w, t->h, t->font, color,
+           all ? fabric : bg, t->xcen, both ? 3 : 1);
+  const std::string text = command + escaped(value) + "\"";
+  const std::string look = text + std::to_string(left) + "," + std::to_string(right);
+  auto &m = sent().text;
+  const auto it = m.find(name);
+  if (it != m.end() && it->second == look) return;
+  const bool nothing = it == m.end() && value.empty();
+  m[name] = look;
+  if (nothing) return;
+  if (both || value.empty()) {  // the old text has to go first
+    const int l = std::min(left, (int) t->w), r = all ? 0 : right;
+    if (l > 0) draw(d, "fill %u,%u,%d,%u,%u", t->x, t->y, all ? (int) t->w : l, t->h, fabric);
+    if (!all) draw(d, "fill %d,%u,%d,%u,%u", t->x + l, t->y, t->w - l - r, t->h, bg);
+    if (r > 0) draw(d, "fill %d,%u,%d,%u,%u", t->x + t->w - r, t->y, r, t->h, fabric);
+  }
+  if (!value.empty()) send(d, text);
 }
 
 // A text on a tile, of which the rows from `top` on have the colour `bar` and those above it `bg`. Drawn, never given to its component: that has
@@ -1221,18 +1267,22 @@ inline void draw_tile(Nextion *d, int n, const Slot &slot) {
   if (changed_value(std::string(name) + ".centered", slot.centered)) sent().value.erase(std::string(name) + ".box");
   const uint16_t bar = cover ? fabric_color() : dim_bar_color();
   uint32_t &shown = sent().value[std::string(name) + ".bar"];  // colour and height
-  if (shown >> 16 != bar) sent().value.erase(std::string(name) + ".box");
+  const bool sides = cover && slot.style == COVER_CURTAIN;
+  const uint32_t kind = (uint32_t) bar << 16 | sides << 8;
+  if ((shown & ~0xFFu) != kind) sent().value.erase(std::string(name) + ".box");
   const bool redrawn = draw_box(d, name, at.x, at.y, TILE_W, TILE_H, TILE_R, bg, border);
   // The bar: only the rows that change
   const int level = dims ? dimming.value : slot.level();
-  const int height = offline || now < 0 ? 0 : cover ? dim_bar_height(covered(level, slot.style)) : on ? dim_bar_height(level) : 0;
-  // A curtain or screen hangs from the top, a light fills from the bottom: `top` is where the colours meet
+  const int height = offline || now < 0 ? 0 : sides ? curtain_width(covered(level, slot.style)) : cover ? dim_bar_height(covered(level, slot.style)) : on ? dim_bar_height(level) : 0;
+  const int old = redrawn ? 0 : (int) (shown & 0xFF);
+  // Curtains close from both sides, a screen hangs from the top, a light fills from the bottom: `top` is where the colours meet
   const uint16_t above = cover ? bar : bg, below = cover ? bg : bar;
   const auto edge = [&](int h) { return cover ? at.y + h : at.y + TILE_H - h; };
-  const int top = edge(height), old_top = edge(redrawn ? 0 : (int) (shown & 0xFFFF));
-  if (top > old_top) fill_tile_rows(d, at, old_top, top, above);
+  const int top = edge(height), old_top = edge(old);
+  if (sides) fill_tile_sides(d, at, std::min(old, height), std::max(old, height), height > old ? bar : bg);
+  else if (top > old_top) fill_tile_rows(d, at, old_top, top, above);
   else fill_tile_rows(d, at, top, old_top, below);
-  shown = (uint32_t) bar << 16 | height;
+  shown = kind | height;
   const uint16_t dimmed = mix(theme_color(THEME_MUTED), bg, 40);  // unavailable
   const uint16_t label = now < 0 ? dimmed : theme_color(THEME_TEXT);
   const uint16_t info = offline && now < 0 ? dimmed
@@ -1244,12 +1294,13 @@ inline void draw_tile(Nextion *d, int n, const Slot &slot) {
   const auto put = [&](char part, const std::string &value, uint16_t color) {
     snprintf(name, sizeof(name), "g%d%c", n, part);
     if (redrawn) sent().text.erase(name);
-    tile_text(d, name, value, color, above, below, top);
+    if (sides) curtain_text(d, name, value, color, bg, bar, at, height);
+    else tile_text(d, name, value, color, above, below, top);
   };
   snprintf(name, sizeof(name), "g%d%c", n, slot.centered ? 'j' : 'i');
   const WallText *place = page_text(PAGE_GRID, name);
   // The accent is hard to see on the bar of a light, and the colour of "off" on a curtain
-  const bool reached = height > 0 && place != nullptr && (cover ? !on && top > place->y : top < place->y + place->h);
+  const bool reached = height > 0 && place != nullptr && (cover ? !on : top < place->y + place->h);
   put(slot.centered ? 'j' : 'i', slot.icon, now < 0 ? dimmed : reached ? label : on ? slot.color_on : slot.color_off);
   put(slot.centered ? 'm' : 'n', slot.label, label);
   put(slot.centered ? 'k' : 's', own, info);
