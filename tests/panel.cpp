@@ -23,6 +23,7 @@ static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
     case PAGE_UTILITIES: return draw_utilities(d);
     case PAGE_QRCODE: return draw_qrcode(d);
     case PAGE_TIMER: return draw_timer(d);
+    case PAGE_STOPWATCH: return draw_stopwatch(d);
     case PAGE_ALARM: return draw_alarm(d);
   }
 }
@@ -296,15 +297,32 @@ int main() {
   s.qr_title = "Guest Wi-Fi";
   s.qr_value = "WIFI:T:WPA;S:Guest;P:a-long-password-for-guests;;";
   s.qr_text = "Scan to join";
-  s.timer.on = true;
-  s.timer.left_s = 300;
+  s.timer.on = s.stopwatch.on = true;
+  s.timer.add(3600 + 600);
+  s.timer.add(-60);
+  assert(s.timer.left_s == 4140);
+  KitchenTimer limits;
+  limits.add(100000);
+  assert(limits.left_s == 86399);
+  limits.running = true;
+  limits.add(-100000);
+  assert(limits.left_s == 0 && !limits.running);
+  s.stopwatch.toggle();
+  esphome::now_ms += 61000;
+  assert(s.stopwatch.elapsed_ms() == 61000);
+  s.stopwatch.toggle();
+  esphome::now_ms += 5000;
+  s.stopwatch.toggle();
+  esphome::now_ms += 1400;
+  s.stopwatch.toggle();
+  assert(s.stopwatch.elapsed_ms() == 62400);  // the pause does not count
   s.alarm.title = "Alarm";
   s.alarm.state = "Disarmed";
   s.alarm.code_required = true;
   for (int n = 0; n < ALARM_MODES; n++) s.alarm.modes[n] = {"arm", "Arm away"};
-  assert(ring_entries(ring) == before + 6);
+  assert(ring_entries(ring) == before + 7);
   s.ent_shown = 1;
-  for (const uint8_t page : {PAGE_ENTITIES, PAGE_WEATHER, PAGE_UTILITIES, PAGE_QRCODE, PAGE_TIMER, PAGE_ALARM}) {
+  for (const uint8_t page : {PAGE_ENTITIES, PAGE_WEATHER, PAGE_UTILITIES, PAGE_QRCODE, PAGE_TIMER, PAGE_STOPWATCH, PAGE_ALARM}) {
     assert(has_top_bar(page));
     picture(PAGE_NAMES[page]);
     open(page);
@@ -314,7 +332,7 @@ int main() {
   assert(!ring_go(d, 1) && outbox().page == PAGE_WEATHER);
   s.ent_count = 0;
   s.weather[0].day = "";
-  s.utilities_on = s.timer.on = false;
+  s.utilities_on = s.timer.on = s.stopwatch.on = false;
   s.qr_value = "";
   s.alarm = {};
   assert(ring_entries(ring) == before);

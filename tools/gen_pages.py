@@ -61,6 +61,8 @@ ICON_PAUSE = "\ue3e3"          # mdi:pause
 ICON_RESTART = "\ue708"        # mdi:restart
 ICON_BACKSPACE = "\ue06d"      # mdi:backspace
 ICON_CHECK = "\ue12b"          # mdi:check
+ICON_UP = "\ue142"             # mdi:chevron-up
+ICON_DOWN = "\ue13f"           # mdi:chevron-down
 ICON_CLOSE = "\ue155"          # mdi:close
 ICON_PLUS = "\ue414"           # mdi:plus
 ICON_MINUS = "\ue373"          # mdi:minus
@@ -261,7 +263,7 @@ MODE_ZONE, MODE_ZONES = 200, 12
 VOLUME_ZONE, VOLUME_ZONES = 220, 21
 PAGE_IDS = {name: n for n, name in enumerate((
     "home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph",
-    "timer", "alarm", "countdown", "thermostat", "diag", "media"))}
+    "timer", "alarm", "countdown", "thermostat", "diag", "media", "stopwatch"))}
 
 BOOT_STEPS = 6
 BOOT_LOG_LINES = 14
@@ -536,14 +538,27 @@ def build() -> tuple[list[Page], list[str]]:
     # ---- page 11: kitchen timer: runs on the panel, the buzzer sounds at zero ----
     tmr = Page("timer")
     top_bar(tmr)
-    tmr.add(**text("t_tleft", 15, 44, 423, 90, "Inter60", FG, 1, "00:00", 10))
-    tmr.add(**text("t_tstate", 15, 136, 423, 30, "Inter22", MUTED, 1, "", 40))
+    # Hours, minutes and seconds in columns; the arrows above and below the first two set the time
+    for name, x, w, txt in (("t_th", 12, 125, "00"), ("t_tc1", 137, 20, ":"), ("t_tm", 157, 125, "00"),
+                            ("t_tc2", 282, 20, ":"), ("t_ts", 302, 135, "00")):
+        tmr.add(**text(name, x, 92, w, 70, "Inter60", FG, 1, txt, 4))
+    tmr.add(**text("t_tstate", 302, 164, 135, 50, "Inter22", MUTED, 1, "", 40))
     swipe_areas(tmr)
-    for n, (name, label) in enumerate((("TIMER_MINUS1", "-1 min"), ("TIMER_PLUS1", "+1 min"),
-                                       ("TIMER_PLUS5", "+5 min"), ("TIMER_PLUS10", "+10 min"))):
-        touch.append((name, tmr.add(**button(f"b_t{n + 1}", 15 + n * 106, 178, 100, 62, "Inter22", label, 8))))
-    touch.append(("TIMER_START", tmr.add(**button("b_tstart", 15, 248, 207, 62, "Icons32", ICON_PLAY))))
-    touch.append(("TIMER_RESET", tmr.add(**button("b_treset", 228, 248, 207, 62, "Icons32", ICON_RESTART))))
+    for name, x, y, icon in (("HOUR_UP", 12, 38, ICON_UP), ("HOUR_DOWN", 12, 164, ICON_DOWN),
+                             ("MINUTE_UP", 157, 38, ICON_UP), ("MINUTE_DOWN", 157, 164, ICON_DOWN)):
+        comp = f"b_t{name[0].lower()}{name.split('_')[1].lower()}"
+        touch.append((f"TIMER_{name}", tmr.add(**button(comp, x, y, 125, 50, "Icons32", icon))))
+    touch.append(("TIMER_START", tmr.add(**button("b_tstart", 12, 226, 209, 82, "Icons32", ICON_PLAY))))
+    touch.append(("TIMER_RESET", tmr.add(**button("b_treset", 228, 226, 209, 82, "Icons32", ICON_RESTART))))
+
+    # ---- page 17: stopwatch ----
+    stopw = Page("stopwatch")
+    top_bar(stopw)
+    stopw.add(**text("t_stime", 12, 72, 425, 90, "Inter60", FG, 1, "00:00", 12))
+    stopw.add(**text("t_sstate", 12, 170, 425, 30, "Inter22", MUTED, 1, "", 40))
+    swipe_areas(stopw)
+    touch.append(("STOPWATCH_START", stopw.add(**button("b_sstart", 12, 226, 209, 82, "Icons32", ICON_PLAY))))
+    touch.append(("STOPWATCH_RESET", stopw.add(**button("b_sreset", 228, 226, 209, 82, "Icons32", ICON_RESTART))))
 
     # ---- page 12: alarm: a keypad for the code (checked by Home Assistant, never on the panel), state, modes ----
     alarm = Page("alarm")
@@ -616,7 +631,7 @@ def build() -> tuple[list[Page], list[str]]:
     touch.append(("MEDIA_NEXT", media.hotspot("m_mnext", 150, 245, 56, 60)))
     media.hotspot("m_mvol", 243, 250, 168, 50, (VOLUME_ZONE, VOLUME_ZONES, 168 // VOLUME_ZONES), swipe=False)
 
-    pages = [home, grid, notify, boot, ents, weather, clock, det, qr, util, graph, tmr, alarm, cd, th, diag, media]
+    pages = [home, grid, notify, boot, ents, weather, clock, det, qr, util, graph, tmr, alarm, cd, th, diag, media, stopw]
     for page in pages:
         if any(c["type"] == "hotspot" for c in page.components):
             page.swipe_timer()
@@ -645,6 +660,7 @@ def build() -> tuple[list[Page], list[str]]:
         "static const uint8_t PAGE_THERMOSTAT = 14;",
         "static const uint8_t PAGE_DIAG = 15;",
         "static const uint8_t PAGE_MEDIA = 16;",
+        "static const uint8_t PAGE_STOPWATCH = 17;",
         "",
         "// Shapes the firmware draws under the components (x, y).",
         "struct Point { uint16_t x, y; };",

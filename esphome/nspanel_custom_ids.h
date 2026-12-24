@@ -21,6 +21,7 @@ static const uint8_t PAGE_COUNTDOWN = 13;
 static const uint8_t PAGE_THERMOSTAT = 14;
 static const uint8_t PAGE_DIAG = 15;
 static const uint8_t PAGE_MEDIA = 16;
+static const uint8_t PAGE_STOPWATCH = 17;
 
 // Shapes the firmware draws under the components (x, y).
 struct Point { uint16_t x, y; };
@@ -77,12 +78,14 @@ static const uint8_t DETAILS_BACK = 18;
 static const uint8_t GRAPH_WAVE = 3;
 static const uint8_t GRAPH_BACK = 14;
 static const uint8_t HOME_CLOCK = 31;
-static const uint8_t TIMER_MINUS1 = 11;
-static const uint8_t TIMER_PLUS1 = 12;
-static const uint8_t TIMER_PLUS5 = 13;
-static const uint8_t TIMER_PLUS10 = 14;
-static const uint8_t TIMER_START = 15;
-static const uint8_t TIMER_RESET = 16;
+static const uint8_t TIMER_HOUR_UP = 15;
+static const uint8_t TIMER_HOUR_DOWN = 16;
+static const uint8_t TIMER_MINUTE_UP = 17;
+static const uint8_t TIMER_MINUTE_DOWN = 18;
+static const uint8_t TIMER_START = 19;
+static const uint8_t TIMER_RESET = 20;
+static const uint8_t STOPWATCH_START = 11;
+static const uint8_t STOPWATCH_RESET = 12;
 static const uint8_t ALARM_KEY_1 = 11;
 static const uint8_t ALARM_KEY_2 = 12;
 static const uint8_t ALARM_KEY_3 = 13;
@@ -420,12 +423,16 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {11, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {11, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {11, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
-    {11, "t_tleft", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00:00"},
+    {11, "t_th", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00"},
+    {11, "t_tc1", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ":"},
+    {11, "t_tm", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00"},
+    {11, "t_tc2", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ":"},
+    {11, "t_ts", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00"},
     {11, "t_tstate", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
-    {11, "b_t1", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "-1 min"},
-    {11, "b_t2", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "+1 min"},
-    {11, "b_t3", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "+5 min"},
-    {11, "b_t4", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "+10 min"},
+    {11, "b_thup", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue142"},
+    {11, "b_thdown", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue13f"},
+    {11, "b_tmup", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue142"},
+    {11, "b_tmdown", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue13f"},
     {11, "b_tstart", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue409"},
     {11, "b_treset", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue708"},
     {12, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
@@ -512,8 +519,15 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {16, "i_mnext", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, "\ue4ac"},
     {16, "i_mvol", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, "\ue57d"},
     {16, "t_mvol", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {17, "t_stime", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00:00"},
+    {17, "t_sstate", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {17, "b_sstart", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue409"},
+    {17, "b_sreset", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue708"},
 };
 
-static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph", "timer", "alarm", "countdown", "thermostat", "diag", "media"};
+static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph", "timer", "alarm", "countdown", "thermostat", "diag", "media", "stopwatch"};
 
 }  // namespace nspanel_custom

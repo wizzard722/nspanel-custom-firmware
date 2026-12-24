@@ -54,27 +54,87 @@ txt = ""
 txt_maxl = 4
 
 [[component]]
-name = "t_tleft"
+name = "t_th"
 type = "text"
-x = 15
-y = 44
-w = 423
-h = 90
+x = 12
+y = 92
+w = 125
+h = 70
 sta = 1
 font = "Inter60"
 bco = "#080c10"
 pco = "#e8ecf2"
 xcen = 1
-txt = "00:00"
-txt_maxl = 10
+txt = "00"
+txt_maxl = 4
+
+[[component]]
+name = "t_tc1"
+type = "text"
+x = 137
+y = 92
+w = 20
+h = 70
+sta = 1
+font = "Inter60"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ":"
+txt_maxl = 4
+
+[[component]]
+name = "t_tm"
+type = "text"
+x = 157
+y = 92
+w = 125
+h = 70
+sta = 1
+font = "Inter60"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = "00"
+txt_maxl = 4
+
+[[component]]
+name = "t_tc2"
+type = "text"
+x = 282
+y = 92
+w = 20
+h = 70
+sta = 1
+font = "Inter60"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ":"
+txt_maxl = 4
+
+[[component]]
+name = "t_ts"
+type = "text"
+x = 302
+y = 92
+w = 135
+h = 70
+sta = 1
+font = "Inter60"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = "00"
+txt_maxl = 4
 
 [[component]]
 name = "t_tstate"
 type = "text"
-x = 15
-y = 136
-w = 423
-h = 30
+x = 302
+y = 164
+w = 135
+h = 50
 sta = 1
 font = "Inter22"
 bco = "#080c10"
@@ -88,7 +148,7 @@ name = "m_bg"
 type = "hotspot"
 x = 0
 y = 0
-w = 450
+w = 480
 h = 320
 
 [[component]]
@@ -124,85 +184,85 @@ w = 54
 h = 33
 
 [[component]]
-name = "b_t1"
+name = "b_thup"
 type = "button"
 sendkey = 3
-x = 15
-y = 178
-w = 100
-h = 62
+x = 12
+y = 38
+w = 125
+h = 50
 sta = 1
 style = 0
-font = "Inter22"
+font = "Icons32"
 bco = "#181c28"
 bco2 = "#2e2615"
 pco = "#e8ecf2"
 pco2 = "#e8ecf2"
-txt = "-1 min"
+txt = ""
 txt_maxl = 8
 
 [[component]]
-name = "b_t2"
+name = "b_thdown"
 type = "button"
 sendkey = 3
-x = 121
-y = 178
-w = 100
-h = 62
+x = 12
+y = 164
+w = 125
+h = 50
 sta = 1
 style = 0
-font = "Inter22"
+font = "Icons32"
 bco = "#181c28"
 bco2 = "#2e2615"
 pco = "#e8ecf2"
 pco2 = "#e8ecf2"
-txt = "+1 min"
+txt = ""
 txt_maxl = 8
 
 [[component]]
-name = "b_t3"
+name = "b_tmup"
 type = "button"
 sendkey = 3
-x = 227
-y = 178
-w = 100
-h = 62
+x = 157
+y = 38
+w = 125
+h = 50
 sta = 1
 style = 0
-font = "Inter22"
+font = "Icons32"
 bco = "#181c28"
 bco2 = "#2e2615"
 pco = "#e8ecf2"
 pco2 = "#e8ecf2"
-txt = "+5 min"
+txt = ""
 txt_maxl = 8
 
 [[component]]
-name = "b_t4"
+name = "b_tmdown"
 type = "button"
 sendkey = 3
-x = 333
-y = 178
-w = 100
-h = 62
+x = 157
+y = 164
+w = 125
+h = 50
 sta = 1
 style = 0
-font = "Inter22"
+font = "Icons32"
 bco = "#181c28"
 bco2 = "#2e2615"
 pco = "#e8ecf2"
 pco2 = "#e8ecf2"
-txt = "+10 min"
+txt = ""
 txt_maxl = 8
 
 [[component]]
 name = "b_tstart"
 type = "button"
 sendkey = 3
-x = 15
-y = 248
-w = 207
-h = 62
+x = 12
+y = 226
+w = 209
+h = 82
 sta = 1
 style = 0
 font = "Icons32"
@@ -218,9 +278,9 @@ name = "b_treset"
 type = "button"
 sendkey = 3
 x = 228
-y = 248
-w = 207
-h = 62
+y = 226
+w = 209
+h = 82
 sta = 1
 style = 0
 font = "Icons32"
@@ -230,3 +290,9 @@ pco = "#e8ecf2"
 pco2 = "#e8ecf2"
 txt = ""
 txt_maxl = 8
+
+[[component]]
+name = "tm_touch"
+type = "timer"
+tim = 50
+en = 0

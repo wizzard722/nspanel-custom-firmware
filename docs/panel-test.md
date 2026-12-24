@@ -49,6 +49,8 @@ saw) so it can be fixed.
 | 3.3c | Let the screen go off, send a message with `notify`. Then let it go off again and touch it. | The message wakes the screen. After the touch every tile is complete. |
 | 3.3d | Look at the tiles and the arc up close; note how fast a page fills. | No holes or left-overs; photos of home, a button page, climate and media. |
 | 3.3e | Swipe through entities, weather, utilities, timer, alarm and QR code; swipe on details and graph. Type on the alarm keys. | Every page has the title and dots at the top; details and graph go back; typing never changes the page. |
+| 3.3f | Timer page: press the left and right hardware button, then the arrows, start it. Let it ring and press a hardware button. | Left adds an hour, right a minute; no relay switches; the button silences the timer. |
+| 3.3g | Stopwatch page (action `stopwatch_page`): right button, wait, right button, left button; do the same on the screen. | It starts, stops and goes to zero; no relay switches. On home both buttons switch their relay again. |
 | 3.4 | Tap the weather icon. | Weather page with 5 days. |
 | 3.5 | Set "Clock screensaver after" to 20 s. | After 20 s without touch: the clock page; a touch goes home. |
 | 3.6 | Change the theme on the NSPanels page (e.g. Linen). | Colours change at once, no restart. |

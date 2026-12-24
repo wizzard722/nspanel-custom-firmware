@@ -88,7 +88,7 @@ name = "m_bg"
 type = "hotspot"
 x = 0
 y = 0
-w = 450
+w = 480
 h = 320
 
 [[component]]
@@ -410,3 +410,9 @@ pco = "#e8ecf2"
 pco2 = "#e8ecf2"
 txt = ""
 txt_maxl = 20
+
+[[component]]
+name = "tm_touch"
+type = "timer"
+tim = 50
+en = 0

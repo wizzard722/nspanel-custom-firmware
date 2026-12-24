@@ -15,6 +15,10 @@ Not released yet. Ran on a simulated display, not on a real panel.
 - On the kitchen timer and the alarm a swipe does not start on a key. A running timer runs on; while it rings, a swipe
   only silences it. Leaving the alarm page forgets the digits typed.
 - Messages and the alarm countdown cannot be swiped away.
+- Kitchen timer: set hours and minutes with arrows on the screen, or with the hardware buttons while the page is open
+  (left adds an hour, right a minute). They do not switch the relays there (ADR 0044).
+- New stopwatch page: start, stop and reset on the screen or with the hardware buttons. New action `stopwatch_page` and
+  event `stopwatch`; the `timer` event has a new state `changed`.
 
 ## 0.12.0
 

@@ -14,14 +14,15 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 | `home` (0) | Room name, page dots, **7 chips** (status icons) and Wi-Fi in the top bar; clock, date, weather icon, outdoor temperature and a status line; tiles with the indoor temperature and **4 values** (name and text); a line at the bottom for each hardware button that is on |
 | `grid` (1) | A title and **6 tiles** (icon, name, second line). Shown for grid page 1 to 4, and for the 7 slots of page 0 right after home. Slots 7 and 8 come on a second part of the page |
 | `notify` (2) | A notification with a title, text and OK |
-| `entities` (4) | Entity pages 1-4: a title and **8 entities** (icon, name, value) in 2 columns. The page ring runs through home, its buttons, the grid pages, the entity pages, weather, utilities, timer, climate, media, alarm and QR code, as far as they are in use |
+| `entities` (4) | Entity pages 1-4: a title and **8 entities** (icon, name, value) in 2 columns. The page ring runs through home, its buttons, the grid pages, the entity pages, weather, utilities, timer, stopwatch, climate, media, alarm and QR code, as far as they are in use |
 | `weather` (5) | **5 days**: day, icon, high, low and one extra line (e.g. rain). In the page ring once day 1 is set, and opened by tapping the weather on home |
 | `clock` (6) | Screensaver: large time, date and outdoor temperature; any touch goes home |
 | `details` (7) | Details of one entity: title, icon, state, an info line and up to **6 control buttons** defined by the integration; back returns to the page it came from |
 | `qrcode` (8) | A title, a QR code (up to 200 characters, black on white) and a line of text; the last page of the page ring |
 | `utilities` (9) | Energy dashboard: a title and **8 groups** (grid, 6 groups, home), each with an icon, a label, two values and a flow arrow (in or out); in the page ring before the QR code page |
 | `graph` (10) | The last 24 hours of a home value: a line of **288 points** (one per 5 minutes), the value now, highest, lowest and mean; back returns to the page it came from |
-| `timer` (11) | Kitchen timer: time left, state, -1/+1/+5/+10 minutes, start/pause and reset; runs on the panel, the buzzer rings at zero; in the page ring when enabled |
+| `timer` (11) | Kitchen timer: hours, minutes and seconds left, state, arrows to set hours and minutes (long press on a minute arrow: 10), start/pause and reset. While it is open the left hardware button adds an hour and the right one a minute. Runs on the panel, the buzzer rings at zero; in the page ring when enabled |
+| `stopwatch` (17) | Stopwatch: time and state, start/stop and reset, also with the right and left hardware button; runs on the panel; in the page ring when enabled |
 | `alarm` (12) | Alarm: title, state (in its colour), a keypad for the code (hidden when no code is needed) and up to **4 mode buttons**; in the page ring while defined |
 | `countdown` (13) | A full-screen countdown (e.g. the exit delay): title, seconds, a line of text, *Use panel* (hides it; the countdown runs on in the status line on home) and *Disarm* (opens the alarm page) |
 | `thermostat` (14) | Climate: the target on an arc with -/+, the temperature now, up to **4 modes** and 3 rows of facts. For the thermostat on the panel (in the page ring while it has a relay), for a climate entity in the ring, and for one opened from a tile (`climate` action) |
@@ -53,10 +54,11 @@ Every event is `esphome.nspanel_custom` with these fields, plus the fields of it
 | `boot` | `tft_version` (empty when unknown) | The panel and its display have started. The integration sends the whole configuration. |
 | `config_request` | `tft_version` (empty when unknown) | The panel has no configuration: when Home Assistant connects, 20 s after `boot` without `config_done`, or after a `resync`. |
 | `tap` | `page` (0-4, 11-14 for an entity page, or 40 for a value on home), `slot` (1-8; 1-4 for a value), `action` (`short` or `long`, long = held 0.8 s or more) | A slot, an entity or a home value is tapped. |
-| `hw_button` | `button` (`left` or `right`), `action` (`short` or `long`) | A hardware button is pressed. Sent always, also when the button switches its relay itself. |
-| `page` | `page` (0 home, 1-4 grid page, 7 the buttons of page 0, 8 boot screen, 9 notification, 11-14 entity page 1-4, 20 weather, 21 clock, 30 details, 31 QR code, 32 utilities, 33 graph, 34 timer, 35 alarm, 36 countdown, 37 thermostat or climate, 38 diagnostics, 39 media) | The page shown changes. |
+| `hw_button` | `button` (`left` or `right`), `action` (`short` or `long`) | A hardware button is pressed. Sent also when the button switches its relay itself, but not while the timer or stopwatch page is open: there the buttons set the time (ADR 0044). |
+| `page` | `page` (0 home, 1-4 grid page, 7 the buttons of page 0, 8 boot screen, 9 notification, 11-14 entity page 1-4, 20 weather, 21 clock, 30 details, 31 QR code, 32 utilities, 33 graph, 34 timer, 35 alarm, 36 countdown, 37 thermostat or climate, 38 diagnostics, 39 media, 41 stopwatch) | The page shown changes. |
 | `detail` | `key`, `index` (1-6), `action` (`short` or `long`), `value` | A control button on the details page is tapped; `key` is the one given in `details_show`. Also on the climate page (`key` of `climate`; `index` 3-6 = mode 1-4) and the media page (`key` of `media`; 1 previous, 2 play/pause, 3 next). With `action` `set` and `index` 0, `value` is the target chosen on the climate page (sent once the user stops tapping) or the volume 0-100. |
-| `timer` | `state` (`started`, `paused`, `reset` or `finished`), `seconds` (left) | The kitchen timer changes. |
+| `timer` | `state` (`started`, `paused`, `changed`, `reset` or `finished`), `seconds` (left) | The kitchen timer changes; `changed` is a time set on the panel. |
+| `stopwatch` | `state` (`started`, `stopped` or `reset`), `seconds` (measured) | The stopwatch starts, stops or goes back to zero. |
 | `alarm` | `mode` (the key of the mode button), `code` (digits typed, may be empty) | A mode is chosen on the alarm page. Home Assistant checks the code; the panel forgets it at once. |
 | `notify_closed` | `reason` (`ok`, `action`, `timeout` or `cleared`), `notify_id` | A message closes; `action` = its second button. |
 
@@ -94,6 +96,7 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `cleaning` | `seconds` int (1-600) | Cleaning mode: touch is off for this long; the clock page shows the seconds left, then home. Also a button entity "Cleaning mode" (30 s). |
 | `child_lock` | `locked` bool | Touch off (`true`) or on again. The hardware buttons keep working. Also a switch entity "Child lock", kept over restarts. Holding the left hardware button 5 s unlocks it (and ends cleaning mode). |
 | `timer_page` | `enabled` bool | Puts the kitchen timer page in the page ring. |
+| `stopwatch_page` | `enabled` bool | Puts the stopwatch page in the page ring. |
 | `timer_start` | `seconds` int | Starts the kitchen timer. |
 | `timer_stop` | none | Stops and clears the kitchen timer. |
 | `alarm` | `title` string, `state` string, `color` int, `code_required` bool, `mode1`..`mode4` string, `key1`..`key4` string | Defines the alarm page: its state in `color`, and up to 4 mode buttons (label and key; an empty key hides the button). Sent again when the alarm's state changes. |

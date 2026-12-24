@@ -10,96 +10,109 @@ on alarm.loadend:
   sendme
 on m_bg.down:
   sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
   printh 65 0c f6 01 ff ff ff
 on m_bg.up:
-  sys1=tch2-sys0
-  if(sys1>30)
+  tm_touch.en=0
+  if(moved==0)
   {
-    printh 65 0c fb 00 ff ff ff
-  }else
+    printh 65 0c f6 00 ff ff ff
+  }else if(moved==1)
   {
-    sys1=sys0-tch2
-    if(sys1>30)
-    {
-      printh 65 0c fa 00 ff ff ff
-    }else
-    {
-      printh 65 0c f6 00 ff ff ff
-    }
+    printh 65 0c 00 00 ff ff ff
   }
 on m_home.down:
   sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
   printh 65 0c f7 01 ff ff ff
 on m_home.up:
-  sys1=tch2-sys0
-  if(sys1>30)
+  tm_touch.en=0
+  if(moved==0)
   {
-    printh 65 0c fb 00 ff ff ff
-  }else
+    printh 65 0c f7 00 ff ff ff
+  }else if(moved==1)
   {
-    sys1=sys0-tch2
-    if(sys1>30)
-    {
-      printh 65 0c fa 00 ff ff ff
-    }else
-    {
-      printh 65 0c f7 00 ff ff ff
-    }
+    printh 65 0c 00 00 ff ff ff
   }
 on m_prev.down:
   sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
   printh 65 0c f8 01 ff ff ff
 on m_prev.up:
-  sys1=tch2-sys0
-  if(sys1>30)
+  tm_touch.en=0
+  if(moved==0)
   {
-    printh 65 0c fb 00 ff ff ff
-  }else
+    printh 65 0c f8 00 ff ff ff
+  }else if(moved==1)
   {
-    sys1=sys0-tch2
-    if(sys1>30)
-    {
-      printh 65 0c fa 00 ff ff ff
-    }else
-    {
-      printh 65 0c f8 00 ff ff ff
-    }
+    printh 65 0c 00 00 ff ff ff
   }
 on m_next.down:
   sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
   printh 65 0c f9 01 ff ff ff
 on m_next.up:
-  sys1=tch2-sys0
-  if(sys1>30)
+  tm_touch.en=0
+  if(moved==0)
   {
-    printh 65 0c fb 00 ff ff ff
-  }else
+    printh 65 0c f9 00 ff ff ff
+  }else if(moved==1)
   {
-    sys1=sys0-tch2
-    if(sys1>30)
-    {
-      printh 65 0c fa 00 ff ff ff
-    }else
-    {
-      printh 65 0c f9 00 ff ff ff
-    }
+    printh 65 0c 00 00 ff ff ff
   }
 on m_close.down:
   sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
   printh 65 0c f5 01 ff ff ff
 on m_close.up:
-  sys1=tch2-sys0
-  if(sys1>30)
+  tm_touch.en=0
+  if(moved==0)
   {
-    printh 65 0c fb 00 ff ff ff
-  }else
+    printh 65 0c f5 00 ff ff ff
+  }else if(moved==1)
   {
-    sys1=sys0-tch2
-    if(sys1>30)
+    printh 65 0c 00 00 ff ff ff
+  }
+on tm_touch.timer:
+  if(tch0>0)
+  {
+    tx=tch0
+    dy=tch1-sys1
+    if(dy<0)
     {
-      printh 65 0c fa 00 ff ff ff
-    }else
+      dy=0-dy
+    }
+    dx=tx-sys0
+    swipe=251
+    if(dx<0)
     {
-      printh 65 0c f5 00 ff ff ff
+      dx=0-dx
+      swipe=250
+    }
+    if(moved<2&&dx>20&&dx>dy)
+    {
+      moved=3
+      printh 65 0c
+      prints swipe,1
+      printh 00 ff ff ff
+    }
+    if(moved==0&&dy>20)
+    {
+      moved=1
     }
   }

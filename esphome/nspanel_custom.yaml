@@ -657,6 +657,14 @@ api:
             nspanel_custom::state().timer.on = enabled;
             nspanel_custom::draw_dots(id(disp1));
 
+    - action: stopwatch_page  # the stopwatch page; enabled puts it in the page ring
+      variables:
+        enabled: bool
+      then:
+        - lambda: |-
+            nspanel_custom::state().stopwatch.on = enabled;
+            nspanel_custom::draw_dots(id(disp1));
+
     - action: timer_start  # start the kitchen timer (also from Home Assistant, e.g. by voice)
       variables:
         seconds: int
@@ -668,7 +676,7 @@ api:
             t.done = false;
             nspanel_custom::draw_timer(id(disp1));
             nspanel_custom::draw_status(id(disp1));
-            id(ev_timer).execute("started", t.left_s);
+            id(ev_timer).execute("timer", "started", t.left_s);
 
     - action: timer_stop
       then:
@@ -678,7 +686,7 @@ api:
             t.left_s = 0;
             nspanel_custom::draw_timer(id(disp1));
             nspanel_custom::draw_status(id(disp1));
-            id(ev_timer).execute("reset", 0);
+            id(ev_timer).execute("timer", "reset", 0);
 
     - action: alarm  # the alarm page: title, state, its colour, whether a code is needed and up to 4 modes
       variables:
@@ -966,6 +974,7 @@ interval:
             nspanel_custom::draw_timer(id(disp1));
             nspanel_custom::draw_status(id(disp1));
           }
+          if (s.stopwatch.running) nspanel_custom::draw_status(id(disp1));
           for (auto &m : s.media)
             if (m.playing && m.position < m.duration) m.position++;
           nspanel_custom::draw_media_position(id(disp1));
@@ -978,6 +987,9 @@ interval:
               nspanel_custom::draw_status(id(disp1));
             }
           }
+  - interval: 100ms  # the seconds of the stopwatch in step; sends only what changed
+    then:
+      - lambda: if (nspanel_custom::state().stopwatch.running) nspanel_custom::draw_stopwatch_time(id(disp1));
   - interval: 2s
     then:
       - if:
@@ -1485,6 +1497,7 @@ script:
           else if (s.display_page == nspanel_custom::PAGE_UTILITIES) nspanel_custom::draw_utilities(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_GRAPH) nspanel_custom::draw_graph(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_TIMER) nspanel_custom::draw_timer(id(disp1));
+          else if (s.display_page == nspanel_custom::PAGE_STOPWATCH) nspanel_custom::draw_stopwatch(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_NOTIFY) nspanel_custom::draw_notify(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_ALARM) nspanel_custom::draw_alarm(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_COUNTDOWN) nspanel_custom::draw_countdown(id(disp1));
@@ -1492,9 +1505,10 @@ script:
           else if (s.display_page == nspanel_custom::PAGE_MEDIA) nspanel_custom::draw_media(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_DIAG) id(update_diag).execute();
 
-  - id: ev_timer  # the kitchen timer: started, paused, reset or finished
+  - id: ev_timer  # the kitchen timer: started, paused, changed, reset or finished; the stopwatch: started, stopped or reset
     mode: queued
     parameters:
+      type: string
       state: string
       seconds: int
     then:
@@ -1506,7 +1520,7 @@ script:
                 event: esphome.nspanel_custom
                 data:
                   device_name: ${name}
-                  type: timer
+                  type: !lambda return type;
                   api_version: !lambda return nspanel_custom::API_VERSION;
                   firmware_version: !lambda return nspanel_custom::FIRMWARE_VERSION;
                   state: !lambda return state;
@@ -1532,12 +1546,63 @@ script:
                   mode: !lambda return key;
                   code: !lambda return code;
 
+  - id: silence_timer
+    then:
+      - lambda: |-
+          nspanel_custom::state().timer.done = false;
+          id(timer_finished).stop();
+          id(buzzer).stop();
+          nspanel_custom::draw_timer(id(disp1));
+
+  - id: stopwatch_key  # start or stop, or back to zero
+    parameters:
+      reset: bool
+    then:
+      - lambda: |-
+          auto &w = nspanel_custom::state().stopwatch;
+          if (reset) w.running = false, w.before_ms = 0;
+          else w.toggle();
+          nspanel_custom::draw_stopwatch(id(disp1));
+          id(ev_timer).execute("stopwatch", reset ? "reset" : w.running ? "started" : "stopped", w.elapsed_ms() / 1000);
+
+  # A hardware button. On the timer page it sets the time and on the stopwatch page it is a key of the stopwatch
+  # (firmware ADR 0044); elsewhere, or with the screen asleep, it switches its relay and tells Home Assistant.
+  - id: hw_button
+    mode: queued
+    parameters:
+      right: bool
+      long_press: bool
+    then:
+      - lambda: |-
+          auto &s = nspanel_custom::state();
+          const bool timer = s.display_page == nspanel_custom::PAGE_TIMER;
+          if (!id(disp1).is_sleeping() && (timer || s.display_page == nspanel_custom::PAGE_STOPWATCH)) {
+            id(idle_home).execute();
+            if (s.idle_s > 0) id(idle_clock).execute();
+            if (!timer) {
+              id(stopwatch_key).execute(!right);
+            } else if (s.timer.done) {
+              id(silence_timer).execute();
+            } else {
+              s.timer.add(!right ? 3600 : long_press ? 600 : 60);
+              nspanel_custom::draw_timer(id(disp1));
+              id(ev_timer).execute("timer", "changed", s.timer.left_s);
+            }
+            return;
+          }
+          if (!long_press && (right ? s.settings.relay2_local : s.settings.relay1_local) &&
+              id(thermostat_relay) != (right ? 2 : 1)) {
+            if (right) id(relay2).toggle();
+            else id(relay1).toggle();
+          }
+          id(ev_hw_button).execute(right ? "right" : "left", long_press ? "long" : "short");
+
   - id: timer_finished  # wake the screen, show the timer and ring three times
     then:
       - lambda: |-
           nspanel_custom::wake(id(disp1));
           if (nspanel_custom::state().display_page != nspanel_custom::PAGE_TIMER) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_TIMER);
-          id(ev_timer).execute("finished", 0);
+          id(ev_timer).execute("timer", "finished", 0);
       - repeat:
           count: 3
           then:
@@ -1648,6 +1713,7 @@ script:
                             s.display_page == nspanel_custom::PAGE_UTILITIES || s.display_page == nspanel_custom::PAGE_GRAPH ||
                             s.display_page == nspanel_custom::PAGE_THERMOSTAT || s.display_page == nspanel_custom::PAGE_DIAG ||
                             (s.display_page == nspanel_custom::PAGE_TIMER && !s.timer.done) ||
+                            (s.display_page == nspanel_custom::PAGE_STOPWATCH && !s.stopwatch.running) ||
                             s.display_page == nspanel_custom::PAGE_MEDIA || s.display_page == nspanel_custom::PAGE_ALARM;
           if (s.settings.home_after_s > 0 && away) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
 
@@ -1798,6 +1864,7 @@ display:
             else if (x == nspanel_custom::PAGE_UTILITIES) nspanel_custom::draw_utilities(id(disp1));
             else if (x == nspanel_custom::PAGE_GRAPH) nspanel_custom::draw_graph(id(disp1));
             else if (x == nspanel_custom::PAGE_TIMER) nspanel_custom::draw_timer(id(disp1));
+            else if (x == nspanel_custom::PAGE_STOPWATCH) nspanel_custom::draw_stopwatch(id(disp1));
             else if (x == nspanel_custom::PAGE_ALARM) nspanel_custom::draw_alarm(id(disp1));
             else if (x == nspanel_custom::PAGE_COUNTDOWN) nspanel_custom::draw_countdown(id(disp1));
             else if (x == nspanel_custom::PAGE_THERMOSTAT) id(update_thermostat).execute();
@@ -1826,10 +1893,7 @@ display:
                           (component_id == nc::TOP_HOME || component_id == nc::TOP_PREV || component_id == nc::TOP_NEXT ||
                            component_id == nc::TOP_CLOSE))) {
               if (page_id == nc::PAGE_TIMER && s.timer.done) {  // it rings: only stop that
-                s.timer.done = false;
-                id(timer_finished).stop();
-                id(buzzer).stop();
-                nc::draw_timer(id(disp1));
+                id(silence_timer).execute();
                 if (component_id != nc::TOP_CLOSE) return;
               }
               if (page_id == nc::PAGE_ALARM) s.alarm.code.clear();  // never kept on the panel
@@ -1886,23 +1950,26 @@ display:
               if (component_id == nc::GRAPH_BACK) nspanel_custom::go_page(id(disp1), s.graph.back_page);
             } else if (page_id == nc::PAGE_TIMER) {
               auto &t = s.timer;
-              const bool was_done = t.done;
-              t.done = false;
-              if (was_done) { id(timer_finished).stop(); id(buzzer).stop(); }
-              int add = component_id == nc::TIMER_MINUS1 ? -60 : component_id == nc::TIMER_PLUS1 ? 60
-                        : component_id == nc::TIMER_PLUS5 ? 300 : component_id == nc::TIMER_PLUS10 ? 600 : 0;
+              if (t.done) { id(silence_timer).execute(); return; }  // it rings: any key only stops that
+              const int minutes = long_press ? 10 : 1;
+              const int add = component_id == nc::TIMER_HOUR_UP ? 3600 : component_id == nc::TIMER_HOUR_DOWN ? -3600
+                              : component_id == nc::TIMER_MINUTE_UP ? 60 * minutes
+                              : component_id == nc::TIMER_MINUTE_DOWN ? -60 * minutes : 0;
               if (add != 0) {
-                t.left_s = (uint32_t) std::max<int>(0, std::min<int>((int) t.left_s + add, 86399));
-                if (t.left_s == 0) t.running = false;
+                t.add(add);
+                id(ev_timer).execute("timer", "changed", t.left_s);
               } else if (component_id == nc::TIMER_START && t.left_s > 0) {
                 t.running = !t.running;
-                id(ev_timer).execute(t.running ? "started" : "paused", t.left_s);
+                id(ev_timer).execute("timer", t.running ? "started" : "paused", t.left_s);
               } else if (component_id == nc::TIMER_RESET) {
                 t.running = false;
                 t.left_s = 0;
-                id(ev_timer).execute("reset", 0);
+                id(ev_timer).execute("timer", "reset", 0);
               }
               nc::draw_timer(id(disp1));
+            } else if (page_id == nc::PAGE_STOPWATCH) {
+              if (component_id == nc::STOPWATCH_START) id(stopwatch_key).execute(false);
+              else if (component_id == nc::STOPWATCH_RESET) id(stopwatch_key).execute(true);
             } else if (page_id == nc::PAGE_ALARM) {
               auto &a = s.alarm;
               static const uint8_t DIGITS[] = {nc::ALARM_KEY_0, nc::ALARM_KEY_1, nc::ALARM_KEY_2, nc::ALARM_KEY_3,
@@ -2083,22 +2150,17 @@ binary_sensor:
       - min_length: 20ms
         max_length: ${long_press_ms}ms
         then:
-          - if:
-              condition:
-                lambda: return nspanel_custom::state().settings.relay1_local && id(thermostat_relay) != 1;
-              then:
-                - switch.toggle: relay1
           - script.execute:
-              id: ev_hw_button
-              button: left
-              action: short
+              id: hw_button
+              right: false
+              long_press: false
       - min_length: ${long_press_ms}ms
         max_length: 4999ms
         then:
           - script.execute:
-              id: ev_hw_button
-              button: left
-              action: long
+              id: hw_button
+              right: false
+              long_press: true
       # Held 5 s: unlocks the child lock and ends cleaning mode (else an ordinary long press)
       - min_length: 5s
         max_length: 30s
@@ -2114,9 +2176,9 @@ binary_sensor:
                 - rtttl.play: "unlock:d=16,o=6,b=200:c,e,g"
               else:
                 - script.execute:
-                    id: ev_hw_button
-                    button: left
-                    action: long
+                    id: hw_button
+                    right: false
+                    long_press: true
   - platform: gpio
     name: Right button
     pin:
@@ -2126,22 +2188,17 @@ binary_sensor:
       - min_length: 20ms
         max_length: ${long_press_ms}ms
         then:
-          - if:
-              condition:
-                lambda: return nspanel_custom::state().settings.relay2_local && id(thermostat_relay) != 2;
-              then:
-                - switch.toggle: relay2
           - script.execute:
-              id: ev_hw_button
-              button: right
-              action: short
+              id: hw_button
+              right: true
+              long_press: false
       - min_length: ${long_press_ms}ms
         max_length: 30s
         then:
           - script.execute:
-              id: ev_hw_button
-              button: right
-              action: long
+              id: hw_button
+              right: true
+              long_press: true
 
 sensor:
   - platform: debug

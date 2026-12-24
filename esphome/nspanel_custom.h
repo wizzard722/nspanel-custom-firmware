@@ -51,6 +51,7 @@ static const uint8_t PAGE_EVENT_COUNTDOWN = 36;
 static const uint8_t PAGE_EVENT_THERMOSTAT = 37;
 static const uint8_t PAGE_EVENT_DIAG = 38;
 static const uint8_t PAGE_EVENT_MEDIA = 39;
+static const uint8_t PAGE_EVENT_STOPWATCH = 41;  // 40 is a tap on a value of home
 static const uint8_t TAP_PAGE_VALUES = 40;  // `tap` event page for a tap on a home value (slot 1-4)
 
 // Does Home Assistant receive our events? It subscribes to them, together with the states, a moment after it connects.
@@ -274,6 +275,24 @@ struct KitchenTimer {
   bool on{false};  // in the page ring
   uint32_t set_s{0}, left_s{0};
   bool running{false}, done{false};
+
+  // Sets the time, also while it runs: 0 to 23:59:59.
+  void add(int seconds) {
+    left_s = std::max(0, std::min((int) left_s + seconds, 86399));
+    if (left_s == 0) running = false;
+  }
+};
+struct Stopwatch {
+  bool on{false};  // in the page ring
+  bool running{false};
+  uint32_t before_ms{0}, started_ms{0};  // measured before the last start, and when that was
+
+  uint32_t elapsed_ms() const { return before_ms + (running ? esphome::millis() - started_ms : 0); }
+  void toggle() {
+    before_ms = elapsed_ms();
+    started_ms = esphome::millis();
+    running = !running;
+  }
 };
 
 // A message on the notification page. Messages wait in a queue: the highest priority first, then the oldest.
@@ -321,6 +340,7 @@ struct State {
   UtilityGroup utility[UTILITY_GROUPS];
   Graph graph;
   KitchenTimer timer;
+  Stopwatch stopwatch;
   Alarm alarm;
   Countdown countdown;
   Thermostat thermostat;
@@ -358,7 +378,7 @@ inline State &state() {
 // Something on the screen that an automatic TFT update must not interrupt
 inline bool screen_in_use() {
   const auto &s = state();
-  return s.notify_shown || s.countdown.left > 0 || s.timer.running || s.timer.done || s.cleaning_left > 0;
+  return s.notify_shown || s.countdown.left > 0 || s.timer.running || s.timer.done || s.stopwatch.running || s.cleaning_left > 0;
 }
 
 // ---- send only what changed ----
@@ -777,14 +797,14 @@ inline std::string temp_in_text() {
   return format_number(s.own_temp, st.temp_decimals) + (st.unit_space ? " " : "") + st.temp_unit;
 }
 
-// The page ring: home, its buttons, the grid pages, entity pages, weather, utilities, timer, thermostat, climate, media, alarm,
+// The page ring: home, its buttons, the grid pages, entity pages, weather, utilities, timer, stopwatch, thermostat, climate, media, alarm,
 // then the QR code page, each while it is in use. Swiping and the dots in the top bar go through it.
 struct RingEntry {
   uint8_t page;
   uint8_t index;  // grid page (0 = the buttons of page 0), entity page, or Source
   uint8_t part;   // of a grid page: slots 1-6 or the rest
 };
-static const uint8_t RING_MAX = 1 + 2 * (MAX_GRID_PAGES + 1) + MAX_GRID_PAGES + 8;
+static const uint8_t RING_MAX = 1 + 2 * (MAX_GRID_PAGES + 1) + MAX_GRID_PAGES + 9;
 
 inline bool slots_used(int page, int first, int last) {
   for (int n = first; n <= last; n++) {
@@ -806,6 +826,7 @@ inline uint8_t ring_entries(RingEntry *out) {
   if (!s.weather[0].day.empty()) out[n++] = {PAGE_WEATHER, 0, 0};
   if (s.utilities_on) out[n++] = {PAGE_UTILITIES, 0, 0};
   if (s.timer.on) out[n++] = {PAGE_TIMER, 0, 0};
+  if (s.stopwatch.on) out[n++] = {PAGE_STOPWATCH, 0, 0};
   if (s.thermostat.relay > 0) out[n++] = {PAGE_THERMOSTAT, SOURCE_PANEL, 0};
   if (!s.climate[SOURCE_RING].key.empty()) out[n++] = {PAGE_THERMOSTAT, SOURCE_RING, 0};
   if (!s.media[SOURCE_RING].key.empty()) out[n++] = {PAGE_MEDIA, SOURCE_RING, 0};
@@ -834,7 +855,7 @@ inline uint8_t chips_used() {
 inline bool has_top_bar(uint8_t page) {
   return page == PAGE_HOME || page == PAGE_GRID || page == PAGE_THERMOSTAT || page == PAGE_MEDIA ||
          page == PAGE_ENTITIES || page == PAGE_WEATHER || page == PAGE_UTILITIES || page == PAGE_QRCODE ||
-         page == PAGE_TIMER || page == PAGE_ALARM;
+         page == PAGE_TIMER || page == PAGE_STOPWATCH || page == PAGE_ALARM;
 }
 
 // The page dots in the top bar, one for each page in the ring. Many pages: "3/12". An opened page has none.
@@ -962,6 +983,7 @@ inline std::string status_text() {
   if (s.countdown.left > 0 && s.countdown.hidden) return s.countdown.title + ": " + std::to_string(s.countdown.left) + " s";
   if (s.timer.running) return (nl ? "Kookwekker " : "Timer ") + mmss(s.timer.left_s);
   if (s.timer.done) return nl ? "Kookwekker: tijd is om" : "Timer: time is up";
+  if (s.stopwatch.running) return "Stopwatch " + mmss(s.stopwatch.elapsed_ms() / 1000);
   return s.status;
 }
 
@@ -1284,13 +1306,42 @@ inline void draw_timer(Nextion *d) {
   const bool nl = s.settings.language == "nl";
   apply_theme(d, PAGE_TIMER);
   draw_top(d, nl ? "Kookwekker" : "Timer");
-  text(d, "t_tleft", mmss(t.left_s));
-  font_color(d, "t_tleft", t.done ? s.theme.color[THEME_ACCENT] : s.theme.color[THEME_TEXT]);
+  const std::pair<const char *, uint32_t> parts[] = {
+      {"t_th", t.left_s / 3600}, {"t_tm", t.left_s / 60 % 60}, {"t_ts", t.left_s % 60}};
+  for (const auto &part : parts) {
+    char two[4];
+    snprintf(two, sizeof(two), "%02u", (unsigned) (part.second % 100));
+    text(d, part.first, two);
+    font_color(d, part.first, t.done ? s.theme.color[THEME_ACCENT] : s.theme.color[THEME_TEXT]);
+  }
   text(d, "t_tstate", t.done      ? (nl ? "Tijd is om" : "Time is up")
                       : t.running ? (nl ? "Loopt" : "Running")
                       : t.left_s  ? (nl ? "Gepauzeerd" : "Paused")
                                   : "");
   text(d, "b_tstart", t.running ? ICON_PAUSE : ICON_PLAY);
+}
+
+// ---- stopwatch ----
+
+inline void draw_stopwatch_time(Nextion *d) {
+  if (state().display_page != PAGE_STOPWATCH) return;
+  const auto &w = state().stopwatch;
+  const uint32_t ms = w.elapsed_ms();
+  std::string time = mmss(ms / 1000);
+  if (!w.running && ms > 0) time += (state().settings.decimal_separator == "," ? "," : ".") + std::to_string(ms / 100 % 10);
+  text(d, "t_stime", time);
+}
+
+inline void draw_stopwatch(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_STOPWATCH) return;
+  const auto &w = s.stopwatch;
+  const bool nl = s.settings.language == "nl";
+  apply_theme(d, PAGE_STOPWATCH);
+  draw_top(d, "Stopwatch");
+  draw_stopwatch_time(d);
+  text(d, "t_sstate", w.running ? (nl ? "Loopt" : "Running") : w.before_ms > 0 ? (nl ? "Gestopt" : "Stopped") : "");
+  text(d, "b_sstart", w.running ? ICON_PAUSE : ICON_PLAY);
 }
 
 // ---- alarm ----
@@ -1664,6 +1715,7 @@ inline int event_page() {
   if (s.display_page == PAGE_THERMOSTAT) return PAGE_EVENT_THERMOSTAT;
   if (s.display_page == PAGE_DIAG) return PAGE_EVENT_DIAG;
   if (s.display_page == PAGE_MEDIA) return PAGE_EVENT_MEDIA;
+  if (s.display_page == PAGE_STOPWATCH) return PAGE_EVENT_STOPWATCH;
   return 0;
 }
 
