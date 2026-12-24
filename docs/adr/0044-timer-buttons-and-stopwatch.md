@@ -32,5 +32,6 @@ minutes with the right one, and also with the finger on the screen, and he wants
   stopwatch page.
 - `layout.json`: the page `stopwatch` is new. On the timer page `b_t1` to `b_t4`, `t_tleft` and `t_tstate` are gone;
   `t_th`, `t_tm` and `t_ts` take their place, with `t_th0` above and `t_th2` below the hours, and so on.
-- A restart of the panel clears the stopwatch, as it does the timer. The stopwatch shows tenths of a second only when it
-  stands still, which spares the display.
+- A restart of the panel clears the stopwatch, as it does the timer. The stopwatch shows hundredths of a
+  second (asked by Paul, 0.13.12), in a component of their own (`t_shund`), so the display paints only those all the time:
+  every 70 ms, so their last digit does not stand still.

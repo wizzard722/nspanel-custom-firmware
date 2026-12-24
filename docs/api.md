@@ -22,7 +22,7 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 | `utilities` (9) | Energy dashboard: a title and **8 groups** (grid, 6 groups, home), each with an icon, a label, two values and a flow arrow (in or out); in the page ring before the QR code page |
 | `graph` (10) | The last 24 hours of a home value: a line of **288 points** (one per 5 minutes), the value now, highest, lowest and mean; back returns to the page it came from |
 | `timer` (11) | Kitchen timer: hours, minutes and seconds left as wheels that turn with the finger, start/pause and reset. While it is open the left hardware button adds an hour and the right one a minute. Runs on the panel, the buzzer rings at zero; in the page ring when enabled |
-| `stopwatch` (17) | Stopwatch: time and state, start/stop and reset, also with the right and left hardware button; runs on the panel; in the page ring when enabled |
+| `stopwatch` (17) | Stopwatch: time with hundredths of a second and state, start/stop and reset, also with the right and left hardware button; runs on the panel; in the page ring when enabled |
 | `wakeups` (18) | The room's alarm clocks (ADR 0045): **3 a page**, at most 9, each with time, name, a line of text and on/off, and a button for a new one; in the page ring when enabled |
 | `wakeup` (19) | One alarm clock: time (wheels and hardware buttons, as on the timer page), on, once, days, buttons for light, music and curtains, cancel and save |
 | `wakeup_opt` (20) | The light, music or curtains of that clock: up to **6 rows** (label and value) from the integration, and back |

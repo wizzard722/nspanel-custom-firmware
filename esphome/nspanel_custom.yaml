@@ -38,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.13.11"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.13.12"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -1145,7 +1145,7 @@ interval:
               nspanel_custom::draw_status(id(disp1));
             }
           }
-  - interval: 100ms  # the seconds of the stopwatch in step; sends only what changed
+  - interval: 70ms  # the hundredths of the stopwatch; not 50 or 100, or their last digit would seem to stand still
     then:
       - lambda: if (nspanel_custom::state().stopwatch.running) nspanel_custom::draw_stopwatch_time(id(disp1));
   - interval: 2s

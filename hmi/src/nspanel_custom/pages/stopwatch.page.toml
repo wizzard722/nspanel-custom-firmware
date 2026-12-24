@@ -58,15 +58,30 @@ name = "t_stime"
 type = "text"
 x = 12
 y = 72
-w = 425
+w = 250
 h = 90
 sta = 1
 font = "Inter60"
 bco = "#080c10"
 pco = "#e8ecf2"
-xcen = 1
+xcen = 2
 txt = "00:00"
 txt_maxl = 12
+
+[[component]]
+name = "t_shund"
+type = "text"
+x = 262
+y = 78
+w = 100
+h = 84
+sta = 1
+font = "Inter44"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 4
 
 [[component]]
 name = "t_sstate"

@@ -2081,9 +2081,10 @@ inline void draw_stopwatch_time(Nextion *d) {
   if (state().display_page != PAGE_STOPWATCH) return;
   const auto &w = state().stopwatch;
   const uint32_t ms = w.elapsed_ms();
-  std::string time = mmss(ms / 1000);
-  if (!w.running && ms > 0) time += (state().settings.decimal_separator == "," ? "," : ".") + std::to_string(ms / 100 % 10);
-  text(d, "t_stime", time);
+  char hundredths[4];
+  snprintf(hundredths, sizeof(hundredths), "%c%02u", state().settings.decimal_separator == "," ? ',' : '.', (unsigned) (ms / 10 % 100));
+  text(d, "t_stime", mmss(ms / 1000));
+  text(d, "t_shund", hundredths);
 }
 
 inline void draw_stopwatch(Nextion *d) {

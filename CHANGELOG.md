@@ -3,6 +3,12 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.12
+
+Not released yet. Not tested on a real panel. Holds 0.13.11 below, and:
+
+- The stopwatch shows hundredths of a second, also while it runs.
+
 ## 0.13.11
 
 Not released yet. Not tested on a real panel. Holds 0.13.10 below, and:

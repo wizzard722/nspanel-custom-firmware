@@ -658,7 +658,9 @@ def build() -> tuple[list[Page], list[str]]:
     # ---- page 17: stopwatch ----
     stopw = Page("stopwatch")
     top_bar(stopw)
-    stopw.add(**text("t_stime", 12, 72, 425, 90, "Inter60", FG, 1, "00:00", 12))
+    # The hundredths apart: only they are painted again all the time, and the seconds do not move with their width
+    stopw.add(**text("t_stime", 12, 72, 250, 90, "Inter60", FG, 2, "00:00", 12))
+    stopw.add(**text("t_shund", 262, 78, 100, 84, "Inter44", MUTED, 0, "", 4))
     stopw.add(**text("t_sstate", 12, 170, 425, 30, "Inter22", MUTED, 1, "", 40))
     swipe_areas(stopw)
     touch.append(("STOPWATCH_START", stopw.add(**button("b_sstart", 12, 226, 209, 82, "Icons32", ICON_PLAY))))

@@ -7,6 +7,7 @@ on stopwatch.load:
   i_wifi.bco=bgc
   i_close.bco=bgc
   t_stime.bco=bgc
+  t_shund.bco=bgc
   t_sstate.bco=bgc
 on stopwatch.loadend:
   sendme

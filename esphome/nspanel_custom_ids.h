@@ -98,8 +98,8 @@ static const uint8_t GRAPH_BACK = 14;
 static const uint8_t HOME_CLOCK = 35;
 static const uint8_t TIMER_START = 28;
 static const uint8_t TIMER_RESET = 29;
-static const uint8_t STOPWATCH_START = 10;
-static const uint8_t STOPWATCH_RESET = 11;
+static const uint8_t STOPWATCH_START = 11;
+static const uint8_t STOPWATCH_RESET = 12;
 static const uint8_t WAKEUP_ROW1 = 20;
 static const uint8_t WAKEUP_ON1 = 21;
 static const uint8_t WAKEUP_ROW2 = 22;
@@ -569,6 +569,7 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {17, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {17, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
     {17, "t_stime", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00:00"},
+    {17, "t_shund", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {17, "t_sstate", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {17, "b_sstart", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue409"},
     {17, "b_sreset", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue708"},

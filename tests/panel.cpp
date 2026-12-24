@@ -594,9 +594,9 @@ int main() {
   s.stopwatch.toggle();
   esphome::now_ms += 5000;
   s.stopwatch.toggle();
-  esphome::now_ms += 1400;
+  esphome::now_ms += 1450;
   s.stopwatch.toggle();
-  assert(s.stopwatch.elapsed_ms() == 62400);  // the pause does not count
+  assert(s.stopwatch.elapsed_ms() == 62450);  // the pause does not count
   s.alarm.title = "Alarm";
   s.alarm.state = "Disarmed";
   s.alarm.code_required = true;
