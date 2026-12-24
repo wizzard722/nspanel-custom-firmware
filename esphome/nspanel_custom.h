@@ -285,6 +285,7 @@ struct Message {
   uint32_t seq{0};   // arrival order
 };
 static const uint8_t MAX_MESSAGES = 8;
+static const char *const EASY_MESSAGE = "notification_show";  // id of the one message of notification_show
 
 struct State {
   Slot home[HOME_SLOTS];
@@ -484,12 +485,34 @@ template<typename... Args> inline void draw(Nextion *d, const char *format, Args
   send(d, command);
 }
 
+// A text as the display reads it between quotes: a quote in it would end the command.
+inline std::string escaped(const std::string &value) {
+  std::string out;
+  for (char c : value) {
+    if (c == '\n') out += "\\r";  // the display's line break
+    else if (c == '"' || c == '\\') (out += '\\') += c;
+    else if (c != '\r') out += c;
+  }
+  return out;
+}
+
+// At most `max` bytes on the display (txt_maxl of the component), without cutting a character in two.
+inline std::string shortened(const std::string &value, size_t max) {
+  size_t size = 0, end = 0;  // end: where the text is cut to leave room for the ellipsis of 3 bytes
+  for (size_t i = 0; i < value.size(); i++) {
+    if ((value[i] & 0xC0) != 0x80 && size + 3 <= max) end = i;
+    size += value[i] == '\n' ? 2 : 1;  // the display keeps a line break as two bytes
+    if (size > max) return value.substr(0, end) + "…";
+  }
+  return value;
+}
+
 inline void text(Nextion *d, const char *name, const std::string &value) {
   auto &m = sent().text;
   auto it = m.find(name);
   if (it != m.end() && it->second == value) return;
   m[name] = value;
-  send(d, std::string(name) + ".txt=\"" + value + "\"");
+  send(d, std::string(name) + ".txt=\"" + escaped(value) + "\"");
 }
 
 inline void font_color(Nextion *d, const char *name, uint16_t c) {
@@ -1137,14 +1160,21 @@ inline bool add_message(Message msg) {
   return !m.empty() && m.front().seq == msg.seq;
 }
 
+// The page to go back to when the last message is closed.
+inline uint8_t page_after_notify() {
+  auto &s = state();
+  const uint8_t page = s.page_before_notify;
+  return page == PAGE_NOTIFY || (page == PAGE_BOOT && s.boot_done) ? PAGE_HOME : page;
+}
+
 inline void draw_notify(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_NOTIFY || s.messages.empty()) return;
   const auto &msg = s.messages.front();
-  std::string title = msg.title;
-  if (s.messages.size() > 1) title += " (1/" + std::to_string(s.messages.size()) + ")";
-  text(d, "t_ntitle", title);
-  text(d, "t_ntext", msg.text);
+  std::string count;
+  if (s.messages.size() > 1) count = " (1/" + std::to_string(s.messages.size()) + ")";
+  text(d, "t_ntitle", shortened(msg.title, 48 - count.size()) + count);  // sizes: txt_maxl in notify.page.toml
+  text(d, "t_ntext", shortened(msg.text, 255));
   const uint16_t color = msg.level == "alarm"                              ? COLOR_ALARM
                          : msg.level == "warning" || msg.level == "doorbell" ? s.theme.color[THEME_ACCENT]
                                                                            : s.theme.color[THEME_TEXT];
