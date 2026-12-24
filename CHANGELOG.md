@@ -18,6 +18,7 @@ Not released yet. Ran on a simulated display, not on a real panel.
 - A long press on a hardware button can open the light of that button, while the button is still held. There the left button
   dims down and the right one dims up, a press by steps and held it goes on; unused for a while the panel goes home (ADR 0060).
   New: `hw_button` with `hold`, and the action `details_dim`. The back key of the details page is narrower.
+  With the child lock on, the buttons work as before.
 
 ## 1.0.0
 
