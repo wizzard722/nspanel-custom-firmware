@@ -9,3 +9,22 @@ on graph.load:
   t_gto.bco=bgc
 on graph.loadend:
   sendme
+on m_bg.down:
+  sys0=tch0
+  printh 65 0a f6 01 ff ff ff
+on m_bg.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 0a fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 0a fa 00 ff ff ff
+    }else
+    {
+      printh 65 0a f6 00 ff ff ff
+    }
+  }

@@ -46,3 +46,4 @@ set the status to *Proposed* until it is accepted.
 | [0039](0039-automatic-tft-update.md) | Automatic TFT update after the start | Accepted |
 | [0040](0040-display-at-921600-baud.md) | The display runs at 921600 baud | Accepted |
 | [0041](0041-screens-as-the-mockups.md) | Home, buttons, climate and media look like the mockups | Accepted |
+| [0042](0042-swipe-on-every-page.md) | Swipe on every page in the ring | Accepted |

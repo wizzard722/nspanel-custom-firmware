@@ -776,14 +776,14 @@ inline std::string temp_in_text() {
   return format_number(s.own_temp, st.temp_decimals) + (st.unit_space ? " " : "") + st.temp_unit;
 }
 
-// The page ring: home, its buttons, the grid pages, entity pages, utilities, timer, thermostat, climate, media, alarm,
+// The page ring: home, its buttons, the grid pages, entity pages, weather, utilities, timer, thermostat, climate, media, alarm,
 // then the QR code page, each while it is in use. Swiping and the dots in the top bar go through it.
 struct RingEntry {
   uint8_t page;
   uint8_t index;  // grid page (0 = the buttons of page 0), entity page, or Source
   uint8_t part;   // of a grid page: slots 1-6 or the rest
 };
-static const uint8_t RING_MAX = 1 + 2 * (MAX_GRID_PAGES + 1) + MAX_GRID_PAGES + 7;
+static const uint8_t RING_MAX = 1 + 2 * (MAX_GRID_PAGES + 1) + MAX_GRID_PAGES + 8;
 
 inline bool slots_used(int page, int first, int last) {
   for (int n = first; n <= last; n++) {
@@ -802,6 +802,7 @@ inline uint8_t ring_entries(RingEntry *out) {
     if (slots_used(p, TILES + 1, 2 * TILES)) out[n++] = {PAGE_GRID, p, 1};
   }
   for (uint8_t i = 1; i <= s.ent_count; i++) out[n++] = {PAGE_ENTITIES, i, 0};
+  if (!s.weather[0].day.empty()) out[n++] = {PAGE_WEATHER, 0, 0};
   if (s.utilities_on) out[n++] = {PAGE_UTILITIES, 0, 0};
   if (s.timer.on) out[n++] = {PAGE_TIMER, 0, 0};
   if (s.thermostat.relay > 0) out[n++] = {PAGE_THERMOSTAT, SOURCE_PANEL, 0};
@@ -830,7 +831,9 @@ inline uint8_t chips_used() {
 }
 
 inline bool has_top_bar(uint8_t page) {
-  return page == PAGE_HOME || page == PAGE_GRID || page == PAGE_THERMOSTAT || page == PAGE_MEDIA;
+  return page == PAGE_HOME || page == PAGE_GRID || page == PAGE_THERMOSTAT || page == PAGE_MEDIA ||
+         page == PAGE_ENTITIES || page == PAGE_WEATHER || page == PAGE_UTILITIES || page == PAGE_QRCODE ||
+         page == PAGE_TIMER || page == PAGE_ALARM;
 }
 
 // The page dots in the top bar, one for each page in the ring. Many pages: "3/12". An opened page has none.
@@ -868,9 +871,11 @@ inline void draw_wifi(Nextion *d) {
 }
 
 inline void draw_top(Nextion *d, const std::string &title) {
+  const auto &m = sent().text;
+  const auto it = m.find("t_top");
+  if (it == m.end() || it->second != title) sent().value.erase("dots.box");  // a long title reaches under them
   text(d, "t_top", title);
   draw_wifi(d);
-  sent().value.erase("dots.box");  // a long title reaches under them
   draw_dots(d);
 }
 
@@ -987,10 +992,7 @@ inline void draw_grid_title(Nextion *d) {
     if (slot != nullptr && slot->state > 0 && !slot->centered && !slot->empty()) on++;
   }
   if (on > 0) title += " · " + std::to_string(on) + (is_dutch() ? " aan" : " on");
-  const auto &m = sent().text;
-  const auto it = m.find("t_top");
-  if (it == m.end() || it->second != title) draw_top(d, title);
-  else draw_dots(d);
+  draw_top(d, title);
 }
 
 inline void draw_grid(Nextion *d) {
@@ -1002,7 +1004,6 @@ inline void draw_grid(Nextion *d) {
     const auto *slot = slot_at(s.grid_shown, s.grid_part * TILES + n);
     draw_tile(d, n, slot != nullptr ? *slot : EMPTY);
   }
-  draw_wifi(d);
   draw_grid_title(d);
 }
 
@@ -1037,13 +1038,8 @@ inline void draw_entities(Nextion *d) {
   auto &s = state();
   if (s.ent_shown < 1 || s.ent_shown > s.ent_count) s.ent_shown = 1;
   apply_theme(d, PAGE_ENTITIES);
-  text(d, "t_etitle", s.ent_title[s.ent_shown - 1]);
-  char idx[8];
-  snprintf(idx, sizeof(idx), "%d/%d", s.ent_shown, s.ent_count);
-  text(d, "t_eindex", idx);
+  draw_top(d, s.ent_title[s.ent_shown - 1]);
   for (int n = 1; n <= ENTITY_ROWS; n++) draw_entity_row(d, n);
-  visible(d, "b_eprev", s.ent_count > 1);
-  visible(d, "b_enext", s.ent_count > 1);
 }
 
 // ---- weather page ----
@@ -1062,6 +1058,7 @@ inline void draw_weather_day(Nextion *d, int n) {
 
 inline void draw_weather(Nextion *d) {
   apply_theme(d, PAGE_WEATHER);
+  draw_top(d, is_dutch() ? "Weer" : "Weather");
   for (int n = 1; n <= WEATHER_DAYS; n++) draw_weather_day(d, n);
 }
 
@@ -1106,7 +1103,7 @@ inline void draw_qrcode(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_QRCODE) return;
   apply_theme(d, PAGE_QRCODE);
-  text(d, "t_qtitle", s.qr_title);
+  draw_top(d, s.qr_title);
   text(d, "q_code", s.qr_value);
   text(d, "t_qtext", s.qr_text);
 }
@@ -1178,7 +1175,7 @@ inline void draw_utilities(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_UTILITIES) return;
   apply_theme(d, PAGE_UTILITIES);
-  text(d, "t_utitle", s.utilities_title);
+  draw_top(d, s.utilities_title);
   for (int n = 1; n <= UTILITY_GROUPS; n++) draw_utility(d, n);
 }
 
@@ -1281,7 +1278,7 @@ inline void draw_timer(Nextion *d) {
   const auto &t = s.timer;
   const bool nl = s.settings.language == "nl";
   apply_theme(d, PAGE_TIMER);
-  text(d, "t_ttitle", nl ? "Kookwekker" : "Timer");
+  draw_top(d, nl ? "Kookwekker" : "Timer");
   text(d, "t_tleft", mmss(t.left_s));
   font_color(d, "t_tleft", t.done ? s.theme.color[THEME_ACCENT] : s.theme.color[THEME_TEXT]);
   text(d, "t_tstate", t.done      ? (nl ? "Tijd is om" : "Time is up")
@@ -1297,7 +1294,7 @@ inline void draw_alarm(Nextion *d) {
   if (s.display_page != PAGE_ALARM) return;
   const auto &a = s.alarm;
   apply_theme(d, PAGE_ALARM);
-  text(d, "t_atitle", a.title);
+  draw_top(d, a.title);
   text(d, "t_astate", a.state);
   font_color(d, "t_astate", a.color);
   text(d, "t_apin", std::string(a.code.size(), '*'));

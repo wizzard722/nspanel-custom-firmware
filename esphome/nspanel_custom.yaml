@@ -38,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.12.0"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.13.0"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -304,7 +304,7 @@ api:
             if (page < 1 || page > nspanel_custom::MAX_GRID_PAGES) return;
             s.ent_title[page - 1] = title;
             if (s.display_page == nspanel_custom::PAGE_ENTITIES && s.ent_shown == page)
-              nspanel_custom::text(id(disp1), "t_etitle", title);
+              nspanel_custom::draw_top(id(disp1), title);
 
     - action: entity_pages  # how many entity pages are used (0-4)
       variables:
@@ -351,6 +351,7 @@ api:
             w.low = low;
             w.extra = extra;
             nspanel_custom::draw_weather_day(id(disp1), day);
+            nspanel_custom::draw_dots(id(disp1));
 
     - action: screensaver  # the clock page after idle_s seconds without a touch (0 = off)
       variables:
@@ -1817,7 +1818,17 @@ display:
             const bool swipe = component_id == nc::SWIPE_LEFT || component_id == nc::SWIPE_RIGHT;
             if (swipe || (nc::has_top_bar(page_id) && component_id == touched &&
                           (component_id == nc::TOP_HOME || component_id == nc::TOP_PREV || component_id == nc::TOP_NEXT))) {
-              if (nc::opened_shown()) nc::go_page(id(disp1), s.opened_from);
+              if (page_id == nc::PAGE_TIMER && s.timer.done) {  // it rings: only stop that
+                s.timer.done = false;
+                id(timer_finished).stop();
+                id(buzzer).stop();
+                nc::draw_timer(id(disp1));
+                return;
+              }
+              if (page_id == nc::PAGE_ALARM) s.alarm.code.clear();  // never kept on the panel
+              if (page_id == nc::PAGE_DETAILS) nc::go_page(id(disp1), s.details.back_page);
+              else if (page_id == nc::PAGE_GRAPH) nc::go_page(id(disp1), s.graph.back_page);
+              else if (nc::opened_shown()) nc::go_page(id(disp1), s.opened_from);
               else if (component_id == nc::TOP_HOME) { if (page_id != nc::PAGE_HOME) nc::go_page(id(disp1), nc::PAGE_HOME); }
               else if (nc::ring_go(id(disp1), component_id == nc::SWIPE_LEFT || component_id == nc::TOP_NEXT ? 1 : -1))
                 id(ev_page).execute(nc::event_page());
@@ -1853,11 +1864,6 @@ display:
               const auto *slot = nc::slot_at(s.grid_shown, n);
               if (tile > 0 && slot != nullptr && !slot->empty()) id(ev_tap).execute(s.grid_shown, n, action);
             } else if (page_id == nc::PAGE_ENTITIES) {
-              if (component_id == nc::ENT_HOME) { nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME); return; }
-              if (component_id == nc::ENT_PREV || component_id == nc::ENT_NEXT) {
-                if (nc::ring_go(id(disp1), component_id == nc::ENT_NEXT ? 1 : -1)) id(ev_page).execute(nc::event_page());
-                return;
-              }
               uint8_t row = nc::entity_row_for(component_id);
               if (row > 0 && !s.ent[s.ent_shown - 1][row - 1].empty())
                 id(ev_tap).execute(nc::PAGE_EVENT_ENTITIES + s.ent_shown, row, action);
@@ -1868,14 +1874,6 @@ display:
               }
               uint8_t n = nc::detail_button_for(component_id);
               if (n > 0) id(ev_detail).execute(s.details.key, n, action, "");
-            } else if (page_id == nc::PAGE_QRCODE) {
-              if (component_id == nc::QR_HOME) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
-              else if (component_id == nc::QR_PREV || component_id == nc::QR_NEXT)
-                nc::ring_go(id(disp1), component_id == nc::QR_NEXT ? 1 : -1);
-            } else if (page_id == nc::PAGE_UTILITIES) {
-              if (component_id == nc::UTIL_HOME) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
-              else if (component_id == nc::UTIL_PREV || component_id == nc::UTIL_NEXT)
-                nc::ring_go(id(disp1), component_id == nc::UTIL_NEXT ? 1 : -1);
             } else if (page_id == nc::PAGE_GRAPH) {
               if (component_id == nc::GRAPH_BACK) nspanel_custom::go_page(id(disp1), s.graph.back_page);
             } else if (page_id == nc::PAGE_TIMER) {
@@ -1883,11 +1881,6 @@ display:
               const bool was_done = t.done;
               t.done = false;
               if (was_done) { id(timer_finished).stop(); id(buzzer).stop(); }
-              if (component_id == nc::TIMER_HOME) { nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME); return; }
-              if (component_id == nc::TIMER_PREV || component_id == nc::TIMER_NEXT) {
-                nc::ring_go(id(disp1), component_id == nc::TIMER_NEXT ? 1 : -1);
-                return;
-              }
               int add = component_id == nc::TIMER_MINUS1 ? -60 : component_id == nc::TIMER_PLUS1 ? 60
                         : component_id == nc::TIMER_PLUS5 ? 300 : component_id == nc::TIMER_PLUS10 ? 600 : 0;
               if (add != 0) {
@@ -1904,7 +1897,6 @@ display:
               nc::draw_timer(id(disp1));
             } else if (page_id == nc::PAGE_ALARM) {
               auto &a = s.alarm;
-              if (component_id == nc::ALARM_HOME) { a.code.clear(); nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME); return; }
               static const uint8_t DIGITS[] = {nc::ALARM_KEY_0, nc::ALARM_KEY_1, nc::ALARM_KEY_2, nc::ALARM_KEY_3,
                                                nc::ALARM_KEY_4, nc::ALARM_KEY_5, nc::ALARM_KEY_6, nc::ALARM_KEY_7,
                                                nc::ALARM_KEY_8, nc::ALARM_KEY_9};
@@ -1960,8 +1952,6 @@ display:
               if (button > 0) id(ev_detail).execute(m.key, button, action, "");
             } else if (page_id == nc::PAGE_DIAG) {
               if (component_id == nc::DIAG_HOME) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
-            } else if (page_id == nc::PAGE_WEATHER) {
-              if (component_id == nc::WEATHER_HOME) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
             } else if (page_id == nc::PAGE_NOTIFY) {
               if (component_id == nc::NOTIFY_OK) id(notify_close).execute("ok");
               else if (component_id == nc::NOTIFY_ACTION) id(notify_close).execute("action");

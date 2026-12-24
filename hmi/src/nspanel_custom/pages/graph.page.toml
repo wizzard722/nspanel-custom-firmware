@@ -190,6 +190,14 @@ txt = ""
 txt_maxl = 20
 
 [[component]]
+name = "m_bg"
+type = "hotspot"
+x = 0
+y = 0
+w = 450
+h = 320
+
+[[component]]
 name = "b_gback"
 type = "button"
 sendkey = 3

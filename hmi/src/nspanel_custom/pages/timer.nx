@@ -3,8 +3,85 @@
 on timer.load:
   // Before the page is painted: the theme's background, also under what the firmware draws
   timer.bco=bgc
-  t_ttitle.bco=bgc
+  t_top.bco=bgc
+  i_wifi.bco=bgc
   t_tleft.bco=bgc
   t_tstate.bco=bgc
 on timer.loadend:
   sendme
+on m_bg.down:
+  sys0=tch0
+  printh 65 0b f6 01 ff ff ff
+on m_bg.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 0b fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 0b fa 00 ff ff ff
+    }else
+    {
+      printh 65 0b f6 00 ff ff ff
+    }
+  }
+on m_home.down:
+  sys0=tch0
+  printh 65 0b f7 01 ff ff ff
+on m_home.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 0b fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 0b fa 00 ff ff ff
+    }else
+    {
+      printh 65 0b f7 00 ff ff ff
+    }
+  }
+on m_prev.down:
+  sys0=tch0
+  printh 65 0b f8 01 ff ff ff
+on m_prev.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 0b fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 0b fa 00 ff ff ff
+    }else
+    {
+      printh 65 0b f8 00 ff ff ff
+    }
+  }
+on m_next.down:
+  sys0=tch0
+  printh 65 0b f9 01 ff ff ff
+on m_next.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 0b fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 0b fa 00 ff ff ff
+    }else
+    {
+      printh 65 0b f9 00 ff ff ff
+    }
+  }

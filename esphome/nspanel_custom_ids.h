@@ -72,47 +72,33 @@ static const uint8_t TOP_HOME = 247, TOP_PREV = 248, TOP_NEXT = 249;
 static const uint8_t NOTIFY_OK = 4;
 static const uint8_t NOTIFY_ACTION = 3;
 static const uint8_t HOME_WEATHER = 32;
-static const uint8_t ENT_HOME = 27;
-static const uint8_t ENT_PREV = 28;
-static const uint8_t ENT_NEXT = 29;
-static const uint8_t WEATHER_HOME = 27;
 static const uint8_t CLOCK_TOUCH = 1;
-static const uint8_t DETAILS_BACK = 17;
-static const uint8_t QR_HOME = 4;
-static const uint8_t QR_PREV = 5;
-static const uint8_t QR_NEXT = 6;
-static const uint8_t UTIL_HOME = 42;
-static const uint8_t UTIL_PREV = 43;
-static const uint8_t UTIL_NEXT = 44;
+static const uint8_t DETAILS_BACK = 18;
 static const uint8_t GRAPH_WAVE = 3;
-static const uint8_t GRAPH_BACK = 13;
+static const uint8_t GRAPH_BACK = 14;
 static const uint8_t HOME_CLOCK = 31;
-static const uint8_t TIMER_MINUS1 = 4;
-static const uint8_t TIMER_PLUS1 = 5;
-static const uint8_t TIMER_PLUS5 = 6;
-static const uint8_t TIMER_PLUS10 = 7;
-static const uint8_t TIMER_START = 8;
-static const uint8_t TIMER_RESET = 9;
-static const uint8_t TIMER_HOME = 10;
-static const uint8_t TIMER_PREV = 11;
-static const uint8_t TIMER_NEXT = 12;
-static const uint8_t ALARM_KEY_1 = 4;
-static const uint8_t ALARM_KEY_2 = 5;
-static const uint8_t ALARM_KEY_3 = 6;
-static const uint8_t ALARM_KEY_4 = 7;
-static const uint8_t ALARM_KEY_5 = 8;
-static const uint8_t ALARM_KEY_6 = 9;
-static const uint8_t ALARM_KEY_7 = 10;
-static const uint8_t ALARM_KEY_8 = 11;
-static const uint8_t ALARM_KEY_9 = 12;
-static const uint8_t ALARM_KEY_DEL = 13;
-static const uint8_t ALARM_KEY_0 = 14;
-static const uint8_t ALARM_KEY_OK = 15;
-static const uint8_t ALARM_MODE1 = 16;
-static const uint8_t ALARM_MODE2 = 17;
-static const uint8_t ALARM_MODE3 = 18;
-static const uint8_t ALARM_MODE4 = 19;
-static const uint8_t ALARM_HOME = 20;
+static const uint8_t TIMER_MINUS1 = 9;
+static const uint8_t TIMER_PLUS1 = 10;
+static const uint8_t TIMER_PLUS5 = 11;
+static const uint8_t TIMER_PLUS10 = 12;
+static const uint8_t TIMER_START = 13;
+static const uint8_t TIMER_RESET = 14;
+static const uint8_t ALARM_KEY_1 = 9;
+static const uint8_t ALARM_KEY_2 = 10;
+static const uint8_t ALARM_KEY_3 = 11;
+static const uint8_t ALARM_KEY_4 = 12;
+static const uint8_t ALARM_KEY_5 = 13;
+static const uint8_t ALARM_KEY_6 = 14;
+static const uint8_t ALARM_KEY_7 = 15;
+static const uint8_t ALARM_KEY_8 = 16;
+static const uint8_t ALARM_KEY_9 = 17;
+static const uint8_t ALARM_KEY_DEL = 18;
+static const uint8_t ALARM_KEY_0 = 19;
+static const uint8_t ALARM_KEY_OK = 20;
+static const uint8_t ALARM_MODE1 = 21;
+static const uint8_t ALARM_MODE2 = 22;
+static const uint8_t ALARM_MODE3 = 23;
+static const uint8_t ALARM_MODE4 = 24;
 static const uint8_t COUNTDOWN_USE = 4;
 static const uint8_t COUNTDOWN_ALARM = 5;
 static const uint8_t CLIMATE_DOWN = 18;
@@ -134,14 +120,14 @@ inline uint8_t tile_for(uint8_t component_id) {
 }
 
 inline uint8_t entity_row_for(uint8_t component_id) {
-  if (component_id == 3 || component_id == 5) return 1;
-  if (component_id == 6 || component_id == 8) return 2;
-  if (component_id == 9 || component_id == 11) return 3;
-  if (component_id == 12 || component_id == 14) return 4;
-  if (component_id == 15 || component_id == 17) return 5;
-  if (component_id == 18 || component_id == 20) return 6;
-  if (component_id == 21 || component_id == 23) return 7;
-  if (component_id == 24 || component_id == 26) return 8;
+  if (component_id == 31) return 1;
+  if (component_id == 32) return 2;
+  if (component_id == 33) return 3;
+  if (component_id == 34) return 4;
+  if (component_id == 35) return 5;
+  if (component_id == 36) return 6;
+  if (component_id == 37) return 7;
+  if (component_id == 38) return 8;
   return 0;
 }
 
@@ -155,12 +141,12 @@ inline uint8_t home_tile_for(uint8_t component_id) {
 }
 
 inline uint8_t detail_button_for(uint8_t component_id) {
-  if (component_id == 5 || component_id == 6) return 1;
-  if (component_id == 7 || component_id == 8) return 2;
-  if (component_id == 9 || component_id == 10) return 3;
-  if (component_id == 11 || component_id == 12) return 4;
-  if (component_id == 13 || component_id == 14) return 5;
-  if (component_id == 15 || component_id == 16) return 6;
+  if (component_id == 6 || component_id == 7) return 1;
+  if (component_id == 8 || component_id == 9) return 2;
+  if (component_id == 10 || component_id == 11) return 3;
+  if (component_id == 12 || component_id == 13) return 4;
+  if (component_id == 14 || component_id == 15) return 5;
+  if (component_id == 16 || component_id == 17) return 6;
   return 0;
 }
 
@@ -294,8 +280,8 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {3, "t_bl12", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {3, "t_bl13", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {3, "t_bl14", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
-    {4, "t_etitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
-    {4, "t_eindex", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {4, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {4, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {4, "e1i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
     {4, "e1n", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
     {4, "e1v", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
@@ -320,10 +306,8 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {4, "e8i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
     {4, "e8n", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
     {4, "e8v", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
-    {4, "b_ehome", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue2db"},
-    {4, "b_eprev", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue140"},
-    {4, "b_enext", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue141"},
-    {5, "t_wtitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "Weather"},
+    {5, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {5, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {5, "w1d", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
     {5, "w1i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
     {5, "w1h", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
@@ -349,7 +333,6 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {5, "w5h", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
     {5, "w5l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
     {5, "w5p", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {5, "b_whome", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue2db"},
     {6, "t_kbg", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {6, "t_ktime", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00:00"},
     {6, "t_kdate", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
@@ -371,12 +354,11 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {7, "d6i", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
     {7, "d6l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
     {7, "b_dback", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue140"},
-    {8, "t_qtitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {8, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {8, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {8, "t_qtext", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
-    {8, "b_qhome", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue2db"},
-    {8, "b_qprev", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue140"},
-    {8, "b_qnext", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue141"},
-    {9, "t_utitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {9, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {9, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {9, "u1i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
     {9, "u1f", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
     {9, "u1l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
@@ -417,9 +399,6 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {9, "u8l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
     {9, "u8a", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
     {9, "u8b", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {9, "b_uhome", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue2db"},
-    {9, "b_uprev", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue140"},
-    {9, "b_unext", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue141"},
     {10, "i_gicon", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
     {10, "t_gtitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
     {10, "g_wave", THEME_TILE, THEME_NONE, 0, 6373, 61310, 6373, 61310, ""},
@@ -433,7 +412,8 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {10, "t_gavgl", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, "Mean"},
     {10, "t_gavg", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
     {10, "b_gback", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue140"},
-    {11, "t_ttitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "Timer"},
+    {11, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {11, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {11, "t_tleft", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "00:00"},
     {11, "t_tstate", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {11, "b_t1", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "-1 min"},
@@ -442,10 +422,8 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {11, "b_t4", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "+10 min"},
     {11, "b_tstart", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue409"},
     {11, "b_treset", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "\ue708"},
-    {11, "b_thome", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue2db"},
-    {11, "b_tprev", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue140"},
-    {11, "b_tnext", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue141"},
-    {12, "t_atitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {12, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {12, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {12, "t_apin", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
     {12, "t_astate", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
     {12, "b_k1", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, "1"},
@@ -464,7 +442,6 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {12, "b_am2", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
     {12, "b_am3", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
     {12, "b_am4", THEME_TILE, THEME_TEXT, 1, 6373, 61310, 10530, 61310, ""},
-    {12, "b_ahome", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue2db"},
     {13, "t_ctitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
     {13, "t_cnum", THEME_BG, THEME_NONE, 0, 2146, 62756, 2146, 62756, ""},
     {13, "t_csub", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},

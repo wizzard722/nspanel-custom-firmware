@@ -3,7 +3,235 @@
 on entities.load:
   // Before the page is painted: the theme's background, also under what the firmware draws
   entities.bco=bgc
-  t_etitle.bco=bgc
-  t_eindex.bco=bgc
+  t_top.bco=bgc
+  i_wifi.bco=bgc
 on entities.loadend:
   sendme
+on m_bg.down:
+  sys0=tch0
+  printh 65 04 f6 01 ff ff ff
+on m_bg.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 04 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 04 fa 00 ff ff ff
+    }else
+    {
+      printh 65 04 f6 00 ff ff ff
+    }
+  }
+on m_home.down:
+  sys0=tch0
+  printh 65 04 f7 01 ff ff ff
+on m_home.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 04 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 04 fa 00 ff ff ff
+    }else
+    {
+      printh 65 04 f7 00 ff ff ff
+    }
+  }
+on m_prev.down:
+  sys0=tch0
+  printh 65 04 f8 01 ff ff ff
+on m_prev.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 04 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 04 fa 00 ff ff ff
+    }else
+    {
+      printh 65 04 f8 00 ff ff ff
+    }
+  }
+on m_next.down:
+  sys0=tch0
+  printh 65 04 f9 01 ff ff ff
+on m_next.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 04 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 04 fa 00 ff ff ff
+    }else
+    {
+      printh 65 04 f9 00 ff ff ff
+    }
+  }
+on m_e1.down:
+  sys0=tch0
+  printh 65 04 1f 01 ff ff ff
+on m_e1.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 04 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 04 fa 00 ff ff ff
+    }else
+    {
+      printh 65 04 1f 00 ff ff ff
+    }
+  }
+on m_e2.down:
+  sys0=tch0
+  printh 65 04 20 01 ff ff ff
+on m_e2.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 04 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 04 fa 00 ff ff ff
+    }else
+    {
+      printh 65 04 20 00 ff ff ff
+    }
+  }
+on m_e3.down:
+  sys0=tch0
+  printh 65 04 21 01 ff ff ff
+on m_e3.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 04 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 04 fa 00 ff ff ff
+    }else
+    {
+      printh 65 04 21 00 ff ff ff
+    }
+  }
+on m_e4.down:
+  sys0=tch0
+  printh 65 04 22 01 ff ff ff
+on m_e4.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 04 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 04 fa 00 ff ff ff
+    }else
+    {
+      printh 65 04 22 00 ff ff ff
+    }
+  }
+on m_e5.down:
+  sys0=tch0
+  printh 65 04 23 01 ff ff ff
+on m_e5.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 04 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 04 fa 00 ff ff ff
+    }else
+    {
+      printh 65 04 23 00 ff ff ff
+    }
+  }
+on m_e6.down:
+  sys0=tch0
+  printh 65 04 24 01 ff ff ff
+on m_e6.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 04 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 04 fa 00 ff ff ff
+    }else
+    {
+      printh 65 04 24 00 ff ff ff
+    }
+  }
+on m_e7.down:
+  sys0=tch0
+  printh 65 04 25 01 ff ff ff
+on m_e7.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 04 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 04 fa 00 ff ff ff
+    }else
+    {
+      printh 65 04 25 00 ff ff ff
+    }
+  }
+on m_e8.down:
+  sys0=tch0
+  printh 65 04 26 01 ff ff ff
+on m_e8.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 04 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 04 fa 00 ff ff ff
+    }else
+    {
+      printh 65 04 26 00 ff ff ff
+    }
+  }

@@ -3,7 +3,84 @@
 on qrcode.load:
   // Before the page is painted: the theme's background, also under what the firmware draws
   qrcode.bco=bgc
-  t_qtitle.bco=bgc
+  t_top.bco=bgc
+  i_wifi.bco=bgc
   t_qtext.bco=bgc
 on qrcode.loadend:
   sendme
+on m_bg.down:
+  sys0=tch0
+  printh 65 08 f6 01 ff ff ff
+on m_bg.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 08 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 08 fa 00 ff ff ff
+    }else
+    {
+      printh 65 08 f6 00 ff ff ff
+    }
+  }
+on m_home.down:
+  sys0=tch0
+  printh 65 08 f7 01 ff ff ff
+on m_home.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 08 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 08 fa 00 ff ff ff
+    }else
+    {
+      printh 65 08 f7 00 ff ff ff
+    }
+  }
+on m_prev.down:
+  sys0=tch0
+  printh 65 08 f8 01 ff ff ff
+on m_prev.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 08 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 08 fa 00 ff ff ff
+    }else
+    {
+      printh 65 08 f8 00 ff ff ff
+    }
+  }
+on m_next.down:
+  sys0=tch0
+  printh 65 08 f9 01 ff ff ff
+on m_next.up:
+  sys1=tch2-sys0
+  if(sys1>60)
+  {
+    printh 65 08 fb 00 ff ff ff
+  }else
+  {
+    sys1=sys0-tch2
+    if(sys1>60)
+    {
+      printh 65 08 fa 00 ff ff ff
+    }else
+    {
+      printh 65 08 f9 00 ff ff ff
+    }
+  }

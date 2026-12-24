@@ -14,8 +14,8 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 | `home` (0) | Room name, page dots, **7 chips** (status icons) and Wi-Fi in the top bar; clock, date, weather icon, outdoor temperature and a status line; tiles with the indoor temperature and **4 values** (name and text); a line at the bottom for each hardware button that is on |
 | `grid` (1) | A title and **6 tiles** (icon, name, second line). Shown for grid page 1 to 4, and for the 7 slots of page 0 right after home. Slots 7 and 8 come on a second part of the page |
 | `notify` (2) | A notification with a title, text and OK |
-| `entities` (4) | Entity pages 1-4: a title and **8 entities** (icon, name, value) in 2 columns; home, previous and next. Previous/next, and swiping on the pages without buttons, run through home, its buttons, the grid pages, the entity pages, utilities, timer, thermostat, climate, media, alarm and the QR code page as one ring, each while in use |
-| `weather` (5) | **5 days**: day, icon, high, low and one extra line (e.g. rain). Opened by tapping the weather icon on home |
+| `entities` (4) | Entity pages 1-4: a title and **8 entities** (icon, name, value) in 2 columns. The page ring runs through home, its buttons, the grid pages, the entity pages, weather, utilities, timer, climate, media, alarm and QR code, as far as they are in use |
+| `weather` (5) | **5 days**: day, icon, high, low and one extra line (e.g. rain). In the page ring once day 1 is set, and opened by tapping the weather on home |
 | `clock` (6) | Screensaver: large time, date and outdoor temperature; any touch goes home |
 | `details` (7) | Details of one entity: title, icon, state, an info line and up to **6 control buttons** defined by the integration; back returns to the page it came from |
 | `qrcode` (8) | A title, a QR code (up to 200 characters, black on white) and a line of text; the last page of the page ring |

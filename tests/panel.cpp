@@ -18,6 +18,12 @@ static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
     case PAGE_GRID: return draw_grid(d);
     case PAGE_THERMOSTAT: return draw_climate(d);
     case PAGE_MEDIA: return draw_media(d);
+    case PAGE_ENTITIES: return draw_entities(d);
+    case PAGE_WEATHER: return draw_weather(d);
+    case PAGE_UTILITIES: return draw_utilities(d);
+    case PAGE_QRCODE: return draw_qrcode(d);
+    case PAGE_TIMER: return draw_timer(d);
+    case PAGE_ALARM: return draw_alarm(d);
   }
 }
 
@@ -277,6 +283,41 @@ int main() {
   s.grid_shown = 0;
   s.grid_part = 1;
   open(PAGE_GRID);
+
+  // The other pages with the top bar; each is in the ring once it has something to show
+  const uint8_t before = ring_entries(ring);
+  s.ent_count = 1;
+  s.ent_title[0] = "Ground floor";
+  for (int n = 0; n < ENTITY_ROWS; n++) s.ent[0][n] = {"\ue335", "Living room humidity", "54.2 %", s.theme.color[THEME_ACCENT]};
+  for (int n = 0; n < WEATHER_DAYS; n++) s.weather[n] = {"Thu 24", "\ue58f", "6°", "1°", "0.4 mm"};
+  s.utilities_on = true;
+  s.utilities_title = "Energy";
+  for (int n = 0; n < UTILITY_GROUPS; n++) s.utility[n] = {"\ue335", "Solar", "1.25 kW", "8.4 kWh", s.theme.color[THEME_TEXT], (int8_t) (n % 3 - 1)};
+  s.qr_title = "Guest Wi-Fi";
+  s.qr_value = "WIFI:T:WPA;S:Guest;P:a-long-password-for-guests;;";
+  s.qr_text = "Scan to join";
+  s.timer.on = true;
+  s.timer.left_s = 300;
+  s.alarm.title = "Alarm";
+  s.alarm.state = "Disarmed";
+  s.alarm.code_required = true;
+  for (int n = 0; n < ALARM_MODES; n++) s.alarm.modes[n] = {"arm", "Arm away"};
+  assert(ring_entries(ring) == before + 6);
+  s.ent_shown = 1;
+  for (const uint8_t page : {PAGE_ENTITIES, PAGE_WEATHER, PAGE_UTILITIES, PAGE_QRCODE, PAGE_TIMER, PAGE_ALARM}) {
+    assert(has_top_bar(page));
+    picture(PAGE_NAMES[page]);
+    open(page);
+  }
+  picture("next_page");
+  open(PAGE_ENTITIES);
+  assert(!ring_go(d, 1) && outbox().page == PAGE_WEATHER);
+  s.ent_count = 0;
+  s.weather[0].day = "";
+  s.utilities_on = s.timer.on = false;
+  s.qr_value = "";
+  s.alarm = {};
+  assert(ring_entries(ring) == before);
 
   // A light theme, applied while the page is open
   picture("home_light");

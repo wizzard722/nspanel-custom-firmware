@@ -89,14 +89,18 @@ class TouchTest(unittest.TestCase):
         self.assertEqual(self.touch("home", (200, 200), (300, 190))[-1], (0, 251, 0))
 
     def test_swipe_starts_anywhere(self):
-        for page in ("home", "grid", "thermostat", "media"):
+        # Not on what can be tapped on these pages: the volume bar and the buttons
+        taps = {"media": lambda x, y: 243 <= x < 411 and 250 <= y < 300, "timer": lambda x, y: y >= 178,
+                "alarm": lambda x, y: y >= 84, "details": lambda x, y: y >= 140, "graph": lambda x, y: y >= 274}
+        for page in ("home", "grid", "thermostat", "media", "entities", "weather", "utilities", "qrcode", "timer",
+                     "alarm", "details", "graph"):
             app = AppSimulation(str(APP), page=page)
             app.line.timeout = 0.02
             app.line.read(1000)
             for x in range(6, 450, 37):
                 for y in range(6, 320, 13):
-                    if page == "media" and 243 <= x < 411 and 250 <= y < 300:
-                        continue  # the volume bar
+                    if page in taps and taps[page](x, y):
+                        continue
                     app.press_at(x, y)
                     app.move(x + 100 if x < 225 else x - 100, y)
                     app.release()

@@ -3,6 +3,19 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.0
+
+Not released yet. Ran on a simulated display, not on a real panel.
+
+- Swipe on every page you can browse: entities, weather, utilities, kitchen timer, alarm and QR code also have the title,
+  page dots and Wi-Fi at the top now. Their home and arrow buttons are gone, which leaves larger rows and keys.
+- The weather page is one of those pages as soon as Home Assistant sends a forecast. Tapping the weather on home still
+  opens it.
+- Details and graph: a swipe goes back, like the back button.
+- On the kitchen timer and the alarm a swipe does not start on a key. A running timer runs on; while it rings, a swipe
+  only silences it. Leaving the alarm page forgets the digits typed.
+- Messages and the alarm countdown cannot be swiped away.
+
 ## 0.12.0
 
 Not released yet. The new screens ran on a simulated display, not on a real panel.

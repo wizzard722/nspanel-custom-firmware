@@ -9,19 +9,34 @@ sta = 1
 bco = "#080c10"
 
 [[component]]
-name = "t_ttitle"
+name = "t_top"
 type = "text"
-x = 15
-y = 4
-w = 423
-h = 36
+x = 12
+y = 6
+w = 170
+h = 20
 sta = 1
-font = "Inter26"
+font = "Inter16"
 bco = "#080c10"
-pco = "#e8ecf2"
+pco = "#8e98a8"
 xcen = 0
-txt = "Timer"
-txt_maxl = 40
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "i_wifi"
+type = "text"
+x = 420
+y = 6
+w = 24
+h = 20
+sta = 1
+font = "Icons16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 1
+txt = ""
+txt_maxl = 4
 
 [[component]]
 name = "t_tleft"
@@ -54,13 +69,45 @@ txt = ""
 txt_maxl = 40
 
 [[component]]
+name = "m_bg"
+type = "hotspot"
+x = 0
+y = 0
+w = 450
+h = 320
+
+[[component]]
+name = "m_home"
+type = "hotspot"
+x = 0
+y = 0
+w = 150
+h = 32
+
+[[component]]
+name = "m_prev"
+type = "hotspot"
+x = 150
+y = 0
+w = 75
+h = 32
+
+[[component]]
+name = "m_next"
+type = "hotspot"
+x = 225
+y = 0
+w = 75
+h = 32
+
+[[component]]
 name = "b_t1"
 type = "button"
 sendkey = 3
 x = 15
-y = 170
+y = 178
 w = 100
-h = 50
+h = 62
 sta = 1
 style = 0
 font = "Inter22"
@@ -76,9 +123,9 @@ name = "b_t2"
 type = "button"
 sendkey = 3
 x = 121
-y = 170
+y = 178
 w = 100
-h = 50
+h = 62
 sta = 1
 style = 0
 font = "Inter22"
@@ -94,9 +141,9 @@ name = "b_t3"
 type = "button"
 sendkey = 3
 x = 227
-y = 170
+y = 178
 w = 100
-h = 50
+h = 62
 sta = 1
 style = 0
 font = "Inter22"
@@ -112,9 +159,9 @@ name = "b_t4"
 type = "button"
 sendkey = 3
 x = 333
-y = 170
+y = 178
 w = 100
-h = 50
+h = 62
 sta = 1
 style = 0
 font = "Inter22"
@@ -130,9 +177,9 @@ name = "b_tstart"
 type = "button"
 sendkey = 3
 x = 15
-y = 224
+y = 248
 w = 207
-h = 46
+h = 62
 sta = 1
 style = 0
 font = "Icons32"
@@ -148,9 +195,9 @@ name = "b_treset"
 type = "button"
 sendkey = 3
 x = 228
-y = 224
+y = 248
 w = 207
-h = 46
+h = 62
 sta = 1
 style = 0
 font = "Icons32"
@@ -159,58 +206,4 @@ bco2 = "#2e2615"
 pco = "#e8ecf2"
 pco2 = "#e8ecf2"
 txt = ""
-txt_maxl = 8
-
-[[component]]
-name = "b_thome"
-type = "button"
-sendkey = 3
-x = 15
-y = 274
-w = 136
-h = 44
-sta = 1
-style = 0
-font = "Icons32"
-bco = "#232a35"
-bco2 = "#2e2615"
-pco = "#e8ecf2"
-pco2 = "#e8ecf2"
-txt = ""
-txt_maxl = 8
-
-[[component]]
-name = "b_tprev"
-type = "button"
-sendkey = 3
-x = 157
-y = 274
-w = 136
-h = 44
-sta = 1
-style = 0
-font = "Icons32"
-bco = "#232a35"
-bco2 = "#2e2615"
-pco = "#e8ecf2"
-pco2 = "#e8ecf2"
-txt = ""
-txt_maxl = 8
-
-[[component]]
-name = "b_tnext"
-type = "button"
-sendkey = 3
-x = 299
-y = 274
-w = 136
-h = 44
-sta = 1
-style = 0
-font = "Icons32"
-bco = "#232a35"
-bco2 = "#2e2615"
-pco = "#e8ecf2"
-pco2 = "#e8ecf2"
-txt = ""
 txt_maxl = 8

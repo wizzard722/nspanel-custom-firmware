@@ -433,30 +433,26 @@ def build() -> tuple[list[Page], list[str]]:
 
     # ---- page 4: entities (one page, filled per entity page 1-4): 8 entities in 2 columns ----
     ents = Page("entities")
-    ents.add(**text("t_etitle", 15, 4, 330, 36, "Inter26", maxl=40))
-    ents.add(**text("t_eindex", 350, 8, 88, 30, "Inter16", MUTED, 2, "", 8))
-    ent_ids = []
-    for n in range(1, ENTITY_ROWS + 1):
-        x, y = 12 + (n - 1) % 2 * 216, 44 + (n - 1) // 2 * 56
-        icon = ents.add(**text(f"e{n}i", x, y, 36, 52, "Icons32", FG, 1, "", 4, touch=True, bco=TILE))
-        ents.add(**text(f"e{n}n", x + 36, y, 174, 22, "Inter16", MUTED, 0, "", 40, bco=TILE))
-        value = ents.add(**text(f"e{n}v", x + 36, y + 22, 174, 30, "Inter22", FG, 0, "", 30, touch=True, bco=TILE))
-        ent_ids.append((icon, value))
-    e_home = ents.add(**button("b_ehome", 15, 274, 136, 44, "Icons32", ICON_HOME, bco=NAV))
-    e_prev = ents.add(**button("b_eprev", 157, 274, 136, 44, "Icons32", ICON_PREV, bco=NAV))
-    e_next = ents.add(**button("b_enext", 299, 274, 136, 44, "Icons32", ICON_NEXT, bco=NAV))
+    top_bar(ents)
+    row_at = [(12 + n % 2 * 216, 40 + n // 2 * 69) for n in range(ENTITY_ROWS)]
+    for n, (x, y) in enumerate(row_at, 1):
+        ents.add(**text(f"e{n}i", x, y, 40, 64, "Icons32", FG, 1, "", 4, bco=TILE))
+        ents.add(**text(f"e{n}n", x + 40, y, 170, 28, "Inter16", MUTED, 0, "", 40, bco=TILE))
+        ents.add(**text(f"e{n}v", x + 40, y + 28, 170, 36, "Inter22", FG, 0, "", 30, bco=TILE))
+    swipe_areas(ents)
+    row_ids = [ents.hotspot(f"m_e{n}", x, y, 210, 64) for n, (x, y) in enumerate(row_at, 1)]
 
     # ---- page 5: weather: 5 days ----
     weather = Page("weather")
-    weather.add(**text("t_wtitle", 15, 4, 330, 36, "Inter26", txt="Weather", maxl=40))
+    top_bar(weather)
     for n in range(1, WEATHER_DAYS + 1):
         x = 12 + (n - 1) * 86
-        weather.add(**text(f"w{n}d", x, 48, 82, 26, "Inter16", MUTED, 1, "", 12, bco=TILE))
-        weather.add(**text(f"w{n}i", x, 74, 82, 64, "Icons48", FG, 1, "", 4, bco=TILE))
-        weather.add(**text(f"w{n}h", x, 138, 82, 32, "Inter22", FG, 1, "", 10, bco=TILE))
-        weather.add(**text(f"w{n}l", x, 170, 82, 26, "Inter16", MUTED, 1, "", 10, bco=TILE))
-        weather.add(**text(f"w{n}p", x, 196, 82, 26, "Inter16", MUTED, 1, "", 10, bco=TILE))
-    w_home = weather.add(**button("b_whome", 15, 274, 420, 44, "Icons32", ICON_HOME, bco=NAV))
+        weather.add(**text(f"w{n}d", x, 40, 82, 44, "Inter16", MUTED, 1, "", 12, bco=TILE))
+        weather.add(**text(f"w{n}i", x, 84, 82, 80, "Icons48", FG, 1, "", 4, bco=TILE))
+        weather.add(**text(f"w{n}h", x, 164, 82, 48, "Inter22", FG, 1, "", 10, bco=TILE))
+        weather.add(**text(f"w{n}l", x, 212, 82, 40, "Inter16", MUTED, 1, "", 10, bco=TILE))
+        weather.add(**text(f"w{n}p", x, 252, 82, 59, "Inter16", MUTED, 1, "", 10, bco=TILE))
+    swipe_areas(weather)
 
     # ---- page 6: clock (screensaver): time, date and outdoor temperature; any touch goes home ----
     clock = Page("clock")
@@ -471,6 +467,7 @@ def build() -> tuple[list[Page], list[str]]:
     det.add(**text("i_dicon", 12, 44, 64, 64, "Icons32", FG, 1, "", 4))
     det.add(**text("t_dstate", 84, 46, 354, 36, "Inter26", FG, 0, "", 30))
     det.add(**text("t_dinfo", 84, 84, 354, 48, "Inter16", MUTED, 0, "", 120, wrap=True))
+    swipe_areas(det, bar=False)
     det_ids = []
     for n in range(1, DETAIL_BUTTONS + 1):
         x = 12 + (n - 1) * 72
@@ -481,27 +478,23 @@ def build() -> tuple[list[Page], list[str]]:
 
     # ---- page 8: QR code (e.g. guest Wi-Fi): title, the code and a line of text; in the page ring ----
     qr = Page("qrcode")
-    qr.add(**text("t_qtitle", 15, 4, 423, 36, "Inter26", maxl=40))
-    qr.add(name="q_code", type="qr-code", x=127, y=44, w=196, h=196, sta=1, bco="#ffffff", pco="#000000", txt="",
+    top_bar(qr)
+    qr.add(name="q_code", type="qr-code", x=107, y=40, w=236, h=236, sta=1, bco="#ffffff", pco="#000000", txt="",
            txt_maxl=QR_MAX)
-    qr.add(**text("t_qtext", 15, 244, 423, 26, "Inter16", MUTED, 1, "", 60))
-    q_home = qr.add(**button("b_qhome", 15, 274, 136, 44, "Icons32", ICON_HOME, bco=NAV))
-    q_prev = qr.add(**button("b_qprev", 157, 274, 136, 44, "Icons32", ICON_PREV, bco=NAV))
-    q_next = qr.add(**button("b_qnext", 299, 274, 136, 44, "Icons32", ICON_NEXT, bco=NAV))
+    qr.add(**text("t_qtext", 15, 284, 423, 26, "Inter16", MUTED, 1, "", 60))
+    swipe_areas(qr)
 
     # ---- page 9: utilities (energy dashboard): 8 groups with icon, label, two values and a flow arrow ----
     util = Page("utilities")
-    util.add(**text("t_utitle", 15, 4, 423, 36, "Inter26", maxl=40))
+    top_bar(util)
     for n in range(1, UTILITY_GROUPS + 1):
-        x, y = 12 + (n - 1) % 4 * 108, 44 + (n - 1) // 4 * 114
-        util.add(**text(f"u{n}i", x, y, 52, 40, "Icons32", FG, 1, "", 4, bco=TILE))
-        util.add(**text(f"u{n}f", x + 52, y, 50, 40, "Icons32", MUTED, 1, "", 4, bco=TILE))
-        util.add(**text(f"u{n}l", x, y + 40, 102, 22, "Inter16", MUTED, 1, "", 20, bco=TILE))
-        util.add(**text(f"u{n}a", x, y + 62, 102, 26, "Inter22", FG, 1, "", 16, bco=TILE))
-        util.add(**text(f"u{n}b", x, y + 88, 102, 22, "Inter16", MUTED, 1, "", 16, bco=TILE))
-    u_home = util.add(**button("b_uhome", 15, 274, 136, 44, "Icons32", ICON_HOME, bco=NAV))
-    u_prev = util.add(**button("b_uprev", 157, 274, 136, 44, "Icons32", ICON_PREV, bco=NAV))
-    u_next = util.add(**button("b_unext", 299, 274, 136, 44, "Icons32", ICON_NEXT, bco=NAV))
+        x, y = 12 + (n - 1) % 4 * 108, 40 + (n - 1) // 4 * 138
+        util.add(**text(f"u{n}i", x, y, 52, 50, "Icons32", FG, 1, "", 4, bco=TILE))
+        util.add(**text(f"u{n}f", x + 52, y, 50, 50, "Icons32", MUTED, 1, "", 4, bco=TILE))
+        util.add(**text(f"u{n}l", x, y + 50, 102, 26, "Inter16", MUTED, 1, "", 20, bco=TILE))
+        util.add(**text(f"u{n}a", x, y + 76, 102, 30, "Inter22", FG, 1, "", 16, bco=TILE))
+        util.add(**text(f"u{n}b", x, y + 106, 102, 27, "Inter16", MUTED, 1, "", 16, bco=TILE))
+    swipe_areas(util)
 
     # ---- page 10: graph of a home value: the last 24 hours, with the value now, highest, lowest and mean ----
     graph = Page("graph")
@@ -516,29 +509,29 @@ def build() -> tuple[list[Page], list[str]]:
         y = 92 + n * 52
         graph.add(**text(f"{name}l", 310, y, 128, 22, "Inter16", MUTED, 2, label, 12, bco=TILE))
         graph.add(**text(name, 310, y + 22, 128, 26, "Inter22", FG, 2, "", 20, bco=TILE))
+    swipe_areas(graph, bar=False)
     gr_back = graph.add(**button("b_gback", 15, 274, 420, 44, "Icons32", ICON_PREV, bco=NAV))
 
     touch: list[tuple[str, int]] = []  # (constant name, component ID) of the touch areas of pages 11-15
 
     # ---- page 11: kitchen timer: runs on the panel, the buzzer sounds at zero ----
     tmr = Page("timer")
-    tmr.add(**text("t_ttitle", 15, 4, 423, 36, "Inter26", txt="Timer", maxl=40))
+    top_bar(tmr)
     tmr.add(**text("t_tleft", 15, 44, 423, 90, "Inter60", FG, 1, "00:00", 10))
     tmr.add(**text("t_tstate", 15, 136, 423, 30, "Inter22", MUTED, 1, "", 40))
+    swipe_areas(tmr)
     for n, (name, label) in enumerate((("TIMER_MINUS1", "-1 min"), ("TIMER_PLUS1", "+1 min"),
                                        ("TIMER_PLUS5", "+5 min"), ("TIMER_PLUS10", "+10 min"))):
-        touch.append((name, tmr.add(**button(f"b_t{n + 1}", 15 + n * 106, 170, 100, 50, "Inter22", label, 8))))
-    touch.append(("TIMER_START", tmr.add(**button("b_tstart", 15, 224, 207, 46, "Icons32", ICON_PLAY))))
-    touch.append(("TIMER_RESET", tmr.add(**button("b_treset", 228, 224, 207, 46, "Icons32", ICON_RESTART))))
-    touch.append(("TIMER_HOME", tmr.add(**button("b_thome", 15, 274, 136, 44, "Icons32", ICON_HOME, bco=NAV))))
-    touch.append(("TIMER_PREV", tmr.add(**button("b_tprev", 157, 274, 136, 44, "Icons32", ICON_PREV, bco=NAV))))
-    touch.append(("TIMER_NEXT", tmr.add(**button("b_tnext", 299, 274, 136, 44, "Icons32", ICON_NEXT, bco=NAV))))
+        touch.append((name, tmr.add(**button(f"b_t{n + 1}", 15 + n * 106, 178, 100, 62, "Inter22", label, 8))))
+    touch.append(("TIMER_START", tmr.add(**button("b_tstart", 15, 248, 207, 62, "Icons32", ICON_PLAY))))
+    touch.append(("TIMER_RESET", tmr.add(**button("b_treset", 228, 248, 207, 62, "Icons32", ICON_RESTART))))
 
     # ---- page 12: alarm: a keypad for the code (checked by Home Assistant, never on the panel), state, modes ----
     alarm = Page("alarm")
-    alarm.add(**text("t_atitle", 15, 4, 423, 30, "Inter22", maxl=40))
+    top_bar(alarm)
     alarm.add(**text("t_apin", 15, 38, 222, 42, "Inter26", FG, 1, "", 12, bco=TILE))
     alarm.add(**text("t_astate", 244, 38, 194, 42, "Inter22", FG, 1, "", 30, bco=TILE))
+    swipe_areas(alarm)
     keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "del", "0", "ok"]
     for n, key in enumerate(keys):
         x, y = 15 + n % 3 * 76, 84 + n // 3 * 52
@@ -547,9 +540,8 @@ def build() -> tuple[list[Page], list[str]]:
         cid = alarm.add(**button(f"b_k{key}", x, y, 72, 48, font, label, 4))
         touch.append((f"ALARM_KEY_{key.upper()}", cid))
     for n in range(1, ALARM_MODES + 1):
-        touch.append((f"ALARM_MODE{n}", alarm.add(**button(f"b_am{n}", 244, 84 + (n - 1) * 48, 194, 44,
+        touch.append((f"ALARM_MODE{n}", alarm.add(**button(f"b_am{n}", 244, 84 + (n - 1) * 52, 194, 48,
                                                           "Inter22", "", 20))))
-    touch.append(("ALARM_HOME", alarm.add(**button("b_ahome", 244, 276, 194, 40, "Icons32", ICON_HOME, bco=NAV))))
 
     # ---- page 13: countdown (alarm arming, exit delay): runs on the panel; "Use panel" hides it ----
     cd = Page("countdown")
@@ -677,18 +669,8 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const uint8_t NOTIFY_OK = {n_ok};",
         f"static const uint8_t NOTIFY_ACTION = {n_action};",
         f"static const uint8_t HOME_WEATHER = {h_weather};",
-        f"static const uint8_t ENT_HOME = {e_home};",
-        f"static const uint8_t ENT_PREV = {e_prev};",
-        f"static const uint8_t ENT_NEXT = {e_next};",
-        f"static const uint8_t WEATHER_HOME = {w_home};",
         f"static const uint8_t CLOCK_TOUCH = {k_touch};",
         f"static const uint8_t DETAILS_BACK = {d_back};",
-        f"static const uint8_t QR_HOME = {q_home};",
-        f"static const uint8_t QR_PREV = {q_prev};",
-        f"static const uint8_t QR_NEXT = {q_next};",
-        f"static const uint8_t UTIL_HOME = {u_home};",
-        f"static const uint8_t UTIL_PREV = {u_prev};",
-        f"static const uint8_t UTIL_NEXT = {u_next};",
         f"static const uint8_t GRAPH_WAVE = {wave};",
         f"static const uint8_t GRAPH_BACK = {gr_back};",
         f"static const uint8_t HOME_CLOCK = {h_clock};",
@@ -700,8 +682,8 @@ def build() -> tuple[list[Page], list[str]]:
     for n, cid in enumerate(tile_ids, 1):
         defs.append(f"  if (component_id == {cid}) return {n};")
     defs += ["  return 0;", "}", "", "inline uint8_t entity_row_for(uint8_t component_id) {"]
-    for n, (a, b) in enumerate(ent_ids, 1):
-        defs.append(f"  if (component_id == {a} || component_id == {b}) return {n};")
+    for n, cid in enumerate(row_ids, 1):
+        defs.append(f"  if (component_id == {cid}) return {n};")
     defs += ["  return 0;", "}", "", "inline uint8_t home_tile_for(uint8_t component_id) {"]
     for n, cid in enumerate(value_ids, 1):
         defs.append(f"  if (component_id == {cid}) return {n};")

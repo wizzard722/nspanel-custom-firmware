@@ -71,6 +71,14 @@ isbr = 1
 ycen = 0
 
 [[component]]
+name = "m_bg"
+type = "hotspot"
+x = 0
+y = 0
+w = 450
+h = 320
+
+[[component]]
 name = "d1i"
 type = "button"
 sendkey = 3
