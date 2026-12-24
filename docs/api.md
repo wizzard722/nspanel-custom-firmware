@@ -16,7 +16,7 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 | `notify` (2) | A notification with a title, text and OK |
 | `entities` (4) | Entity pages 1-4: a title and **8 entities** (icon, name, value) in 2 columns. The page ring runs through home, its buttons, the grid pages, the entity pages, weather, utilities, timer, stopwatch, alarm clocks, media, alarm and QR code, as far as they are in use |
 | `weather` (5) | **5 days**: day, icon, high, low and one extra line (e.g. rain). In the page ring once day 1 is set, and opened by tapping the weather on home |
-| `clock` (6) | Screensaver: large time, date and outdoor temperature; any touch goes home |
+| `clock` (6) | Screensaver (ADR 0055): a large clock that moves every minute, with the date and the weather or on a background picture; also shown asleep and while cleaning. Any touch opens the wake-up page |
 | `details` (7) | Details of one entity: title, icon, state, an info line and up to **6 control buttons** defined by the integration; back returns to the page it came from |
 | `qrcode` (8) | A title, a QR code (up to 200 characters, black on white) and a line of text; the last page of the page ring, unless `qrcode_button` is on: then only the button opens it (0.13.9) |
 | `utilities` (9) | Energy dashboard: a title and **8 groups** (grid, 6 groups, home), each with an icon, a label, two values and a flow arrow (in or out); in the page ring before the QR code page |
@@ -93,7 +93,7 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `entity_page` | `page` int (1-4), `title` string | Title of an entity page. |
 | `entity_row` | `page` int, `row` int (1-8), `icon` string, `name` string, `value` string, `color` int | One entity: glyph in `color`, name and formatted value. All empty hides it. |
 | `weather_day` | `day` int (1-5), `name` string, `icon` string, `high` string, `low` string, `extra` string | One day of the weather page, texts formatted by the integration. |
-| `screensaver` | `idle_s` int | Show the clock page after this many seconds without a touch; 0 = off. |
+| `screensaver` | `idle_s` int | Sets the entity "Timeout screensaver": the screensaver after this many seconds without a touch; 0 = off. Only another value than the last one sent counts. |
 | `details_show` | `key` string, `title` string, `icon` string, `color` int, `state` string, `info` string | Opens the details page (or refreshes it) and clears its buttons. `key` names what is shown, usually the entity id. |
 | `details_update` | `key` string, `icon` string, `color` int, `state` string, `info` string | New state while the page shows `key`. |
 | `details_button` | `key` string, `index` int (1-6), `icon` string, `label` string, `active` bool | One control button; `active` shows it in the accent colour. Empty icon and label hide it. |
@@ -178,7 +178,10 @@ Assistant on their own.
 | Display brightness dimmed, Timeout dimming | number | Brightness after that many seconds without a touch; 0 s = never |
 | Display brightness sleep, Timeout sleep | number | After that many seconds: 0 % = display off, else the clock page at that brightness; 0 s = never |
 | Timeout page | number | Back to home after that many seconds without a touch; 0 = never (`home_after_s`) |
-| Wake-up page | select | The page after sleep and after a touch on the clock; home when that page is not in use |
+| Timeout screensaver | number | The screensaver after that many seconds without a touch; 0 = never (`idle_s` of `screensaver`). Shorter than Timeout sleep, or the display is off first |
+| Screensaver | select | Clock, Clock and weather, Pictures (all in turn), or one picture: Canal houses, Polder, Horizon, Dunes, Contours |
+| Screensaver picture time | number | With Pictures: the next one after so many minutes |
+| Wake-up page | select | The page after sleep and after the screensaver; home when that page is not in use |
 | Heap free, Heap max block, PSRAM free | sensor | Memory of the ESP32 |
 | Left button, Right button | binary_sensor | The hardware buttons |
 | Device name, Theme, Config version, API version | text_sensor | The integration finds the panel's action prefix by Device name |

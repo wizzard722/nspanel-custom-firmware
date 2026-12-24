@@ -3,6 +3,20 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.19
+
+Not released yet. Not tested on a real panel. Holds 0.13.15 to 0.13.18 below: curtains and screens, the alarm page, the fan
+slider and the screensaver in one build.
+
+## 0.13.18
+
+Not released yet. Not tested on a real panel. Holds 0.13.14 below, and:
+
+- A new screensaver: a large clock that moves every minute, with the weather or on the background pictures. Entities
+  "Timeout screensaver" (0 = off, the default), "Screensaver" and "Screensaver picture time" (ADR 0055).
+- The screensaver no longer comes while a countdown, kitchen timer or stopwatch runs, and `wake` ends it.
+- After a touch on the screensaver the panel opens the "Wake-up page"; asleep with the backlight on it looks the same.
+
 ## 0.13.17
 
 Not released yet. Not tested on a real panel. Holds 0.13.14 below, and:

@@ -85,6 +85,8 @@ saw) so it can be fixed.
 | 4.5 | Do not touch the screen. | Dims after 30 s, off after 60 s; a touch wakes it on home at full brightness. |
 | 4.6 | Set "Display brightness sleep" to 10 and wait 60 s. | The clock at 10%; a touch opens home at full brightness. |
 | 4.7 | Change "Timeout dimming" and "Display brightness", restart the panel. | Both keep their values after Home Assistant has connected. |
+| 4.7b | Set "Timeout sleep" to 300 and "Timeout screensaver" to 20, wait 20 s, then a few minutes. | The clock with the weather; it moves every minute without remains of the old one. A touch opens the wake-up page. |
+| 4.7c | Choose "Pictures" with "Screensaver picture time" 1, then each picture. | Another picture every minute, all texts readable. Note whether the change of the minute flashes. |
 
 ## 5. Robustness
 

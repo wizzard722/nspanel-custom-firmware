@@ -38,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.13.17"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.13.19"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -281,6 +281,7 @@ api:
             else if (field == "weather_icon") { s.weather_icon = value; if (shown) nspanel_custom::text(id(disp1), "i_weather", value); }
             else if (field == "room") { s.room = value; if (shown) nspanel_custom::draw_top(id(disp1), value); }
             else ESP_LOGW("nspanel", "home_text: unknown field %s", field.c_str());
+            if (s.display_page == nspanel_custom::PAGE_CLOCK) nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
 
     - action: home_value  # one of the 4 values on home: a formatted value (the icon is not shown since 0.12.0)
       variables:
@@ -392,13 +393,16 @@ api:
             nspanel_custom::draw_weather_day(id(disp1), day);
             nspanel_custom::draw_dots(id(disp1));
 
-    - action: screensaver  # the clock page after idle_s seconds without a touch (0 = off)
+    - action: screensaver  # after idle_s seconds without a touch (0 = off); sets "Timeout screensaver"
       variables:
         idle_s: int
       then:
         - lambda: |-
-            nspanel_custom::state().idle_s = std::max<int>(0, idle_s);
-            if (idle_s > 0) id(idle_clock).execute(); else id(idle_clock).stop();
+            const int seconds = std::max<int>(0, std::min<int>(idle_s, 86400));
+            if (!nspanel_custom::ha_saver_changed(seconds)) return;
+            auto call = id(timeout_screensaver).make_call();
+            call.set_value(seconds);
+            call.perform();
 
     - action: details_show  # open the details page of an entity; key comes back in detail taps
       variables:
@@ -1922,7 +1926,7 @@ script:
           const bool timer = s.display_page == nspanel_custom::PAGE_TIMER;
           if (!id(disp1).is_sleeping() && s.display_page == nspanel_custom::PAGE_WAKEUP) {  // as on the timer page
             id(idle_home).execute();
-            if (s.idle_s > 0) id(idle_clock).execute();
+            s.touched_ms = millis();  // no screensaver, dimming or sleep while a button is used
             if (right) s.wakeups.edit.turn_minute(long_press ? 10 : 1);
             else s.wakeups.edit.turn_hour(1);
             nspanel_custom::draw_wakeup(id(disp1));
@@ -1930,7 +1934,7 @@ script:
           }
           if (!id(disp1).is_sleeping() && (timer || s.display_page == nspanel_custom::PAGE_STOPWATCH)) {
             id(idle_home).execute();
-            if (s.idle_s > 0) id(idle_clock).execute();
+            s.touched_ms = millis();
             if (!timer) {
               id(stopwatch_key).execute(!right);
             } else if (s.timer.done) {
@@ -2044,15 +2048,6 @@ script:
                 if (s.cleaning_left > 0) s.cleaning_left--;
                 nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
                 if (s.cleaning_left == 0) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
-
-  - id: idle_clock  # the clock page after idle_s without a touch (screensaver); restarted by every touch
-    mode: restart
-    then:
-      - delay: !lambda return std::max<uint32_t>(1, nspanel_custom::state().idle_s) * 1000;
-      - lambda: |-
-          auto &s = nspanel_custom::state();
-          if (s.idle_s > 0 && s.boot_done && !s.notify_shown && s.display_page != nspanel_custom::PAGE_CLOCK)
-            nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_CLOCK);
 
   - id: idle_home  # back to home after home_after_s without a touch
     mode: restart
@@ -2239,7 +2234,6 @@ display:
             if (nc::touch_blocked()) return;  // cleaning mode or child lock
             if (touch_event) {  // pressed
               id(idle_home).execute();
-              if (s.idle_s > 0) id(idle_clock).execute();
               id(touch_started_ms) = millis();
               id(touch_component) = component_id;
               if (page_id == nc::PAGE_COVER && component_id >= nc::COVER_ZONE && component_id < nc::COVER_ZONE + nc::COVER_ZONES)
@@ -2885,8 +2879,55 @@ number:
       - lambda: |-
           nspanel_custom::state().settings.sleep_s = x;
           id(disp1).set_touch_sleep_timeout(nspanel_custom::display_sleep_s());
+  - platform: template
+    id: timeout_screensaver
+    name: Timeout screensaver
+    icon: mdi:timer
+    entity_category: config
+    unit_of_measurement: "s"
+    mode: box
+    min_value: 0
+    max_value: 86400
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 0
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.saver_s = x;
+  - platform: template
+    id: screensaver_picture_time
+    name: Screensaver picture time
+    icon: mdi:image-sync-outline
+    entity_category: config
+    unit_of_measurement: min
+    mode: box
+    min_value: 1
+    max_value: 1440
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 10
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.saver_picture_min = x;
+          nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
 
 select:
+  - platform: template
+    id: screensaver_type
+    name: Screensaver
+    icon: mdi:monitor-shimmer
+    entity_category: config
+    # As enum Saver, then one for each of BACKGROUNDS in its order
+    options: ["Clock", "Clock and weather", "Pictures", "Canal houses", "Polder", "Horizon", "Dunes", "Contours"]
+    initial_option: "Clock and weather"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.saver = i;
+          nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
   - platform: template
     id: wake_up_page
     name: Wake-up page

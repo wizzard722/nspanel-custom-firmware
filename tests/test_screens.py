@@ -217,6 +217,10 @@ class TouchTest(unittest.TestCase):
         key = int(re.search(r"ALARM_KEY_5 = (\d+)", ids)[1])
         self.assertEqual(self.touch("alarm", (345, 140), (290, 145))[-1], (12, key, 0))  # a sliding finger still types
 
+    def test_screensaver(self):
+        for end in ((240, 160), (100, 300)):  # any touch, also one that slides
+            self.assertEqual(self.touch("clock", (240, 160), end), [(6, 1, 1), (6, 1, 0)])
+
     def test_zones(self):
         self.assertEqual(self.touch("media", (247, 275), (247, 275))[-1], (16, 220, 0))
         self.assertEqual(self.touch("media", (247, 275), (350, 275))[-1], (16, 233, 0))  # slides, no swipe

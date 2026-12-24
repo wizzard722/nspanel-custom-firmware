@@ -17,6 +17,7 @@ static void test_alarm();
 static void test_offline();
 static void test_detail_slider();
 static void test_covers();
+static void test_saver();
 
 static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
   switch (state().display_page) {
@@ -38,6 +39,7 @@ static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
     case PAGE_WAKEUP: return draw_wakeup(d);
     case PAGE_WAKEUP_OPT: return draw_wakeup_options(d);
     case PAGE_SETTINGS: return draw_settings(d, true);
+    case PAGE_CLOCK: return draw_clock_page(d, now);
     case PAGE_NOTIFY: return apply_theme(d, PAGE_NOTIFY), draw_notify(d);
   }
 }
@@ -792,6 +794,7 @@ int main() {
   page_opened(PAGE_GRID);
   assert(!awake_tick(d) && !outbox().page_opening);
   test_sleep();
+  test_saver();
 
   // A message of RoomControl with quotes, a line break and more text than fits
   picture("message");
@@ -1044,6 +1047,86 @@ static void test_detail_slider() {
   picture("details_done");
   s.details = old;
   open(old_page);
+}
+
+// The screensaver: when it comes and goes, what it shows, and that nothing of the minute before stays behind.
+static void test_saver() {
+  auto &s = state();
+  auto &st = s.settings;
+  const State old_state = s;
+  const auto old_now = now;
+  s.boot_done = s.tft_current = true;
+  st.dim_s = st.sleep_s = 0;
+  st.saver_s = 60;
+  s.offline = false;
+  s.temp_out = "4°";
+  s.status = "Cloudy · 1° / 6°";
+  s.weather_icon = "\ue58f";
+  s.theme = {};
+  open(PAGE_GRID);
+  s.touched_ms = esphome::now_ms;
+  esphome::now_ms += 59999;
+  sleep_tick(d);
+  assert(s.display_page == PAGE_GRID && !outbox().page_opening);
+  esphome::now_ms++;
+  s.timer.running = true;
+  sleep_tick(d);
+  assert(!outbox().page_opening);  // the kitchen timer keeps the page
+  s.timer.running = false;
+  sleep_tick(d);
+  assert(outbox().page == PAGE_CLOCK && page_opened(PAGE_CLOCK));
+  wake(d);  // e.g. motion in the room
+  sleep_tick(d);
+  assert(outbox().page == wake_page() && page_opened(wake_page()));
+  sleep_tick(d);
+  assert(!outbox().page_opening);
+  st.saver_s = 0;
+  esphome::now_ms += 10000000;
+  assert(!resting());
+
+  assert(st.saver == SAVER_WEATHER && saver_wall(0) == -1);
+  st.saver = SAVER_PICTURES;
+  assert(saver_wall(9) == 0 && saver_wall(10) == 1 && saver_wall(50) == 0);
+  st.saver = SAVER_PICTURE + 4;
+  assert(saver_wall(9) == 4);
+  s.tft_current = false;
+  assert(saver_wall(9) == -1);
+  s.tft_current = true;
+
+  static const char *const NAMES[] = {"clock", "weather", "pictures", "canal-houses", "polder", "horizon", "dunes", "contours"};
+  for (int look = 0; look < 8; look++) {
+    const std::string name = std::string("saver_") + NAMES[look];
+    st.saver = look;
+    now = old_now;
+    picture(name.c_str());
+    open(PAGE_CLOCK);
+    draw_clock(d, now);
+    picture((name + "_later").c_str());
+    now.minute = 59;
+    draw_clock(d, now);
+    picture((name + "_later_fresh").c_str());
+    open(PAGE_CLOCK);
+  }
+  now = old_now;
+  // The cleaning mode stands still and counts down
+  picture("saver_cleaning");
+  s.cleaning_left = 30;
+  open(PAGE_CLOCK);
+  s.cleaning_left = 9;
+  draw_clock(d, now);
+  picture("saver_cleaning_fresh");
+  open(PAGE_CLOCK);
+  s.cleaning_left = 0;
+  st.saver = SAVER_WEATHER;
+  st.time_format = "%I:%M %p";
+  picture("saver_12h");
+  open(PAGE_CLOCK);
+  picture("saver_light");
+  st.time_format = old_state.settings.time_format;
+  light_theme();
+  picture("saver_end");
+  s = old_state;
+  open(s.display_page);
 }
 
 // Home Assistant goes away and comes back while each page is open.
