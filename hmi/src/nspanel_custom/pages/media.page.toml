@@ -251,14 +251,6 @@ w = 75
 h = 32
 
 [[component]]
-name = "m_close"
-type = "hotspot"
-x = 396
-y = 0
-w = 54
-h = 33
-
-[[component]]
 name = "m_mprev"
 type = "hotspot"
 x = 14
@@ -289,6 +281,14 @@ x = 243
 y = 250
 w = 168
 h = 50
+
+[[component]]
+name = "m_close"
+type = "hotspot"
+x = 376
+y = 0
+w = 104
+h = 48
 
 [[component]]
 name = "tm_touch"

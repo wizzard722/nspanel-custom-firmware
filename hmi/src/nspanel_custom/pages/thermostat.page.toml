@@ -251,14 +251,6 @@ w = 75
 h = 32
 
 [[component]]
-name = "m_close"
-type = "hotspot"
-x = 396
-y = 0
-w = 54
-h = 33
-
-[[component]]
 name = "m_hdown"
 type = "hotspot"
 x = 236
@@ -280,6 +272,14 @@ type = "hotspot"
 x = 238
 y = 143
 w = 204
+h = 48
+
+[[component]]
+name = "m_close"
+type = "hotspot"
+x = 376
+y = 0
+w = 104
 h = 48
 
 [[component]]
