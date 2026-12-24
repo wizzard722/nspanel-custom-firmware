@@ -1108,6 +1108,7 @@ interval:
       - lambda: if (nspanel_custom::state().stopwatch.running) nspanel_custom::draw_stopwatch_time(id(disp1));
   - interval: 2s
     then:
+      - lambda: nspanel_custom::draw_settings(id(disp1), id(notification_sound).state);  # changed in Home Assistant
       - if:
           condition:
             lambda: return nspanel_custom::state().display_page == nspanel_custom::PAGE_DIAG;
@@ -1663,6 +1664,7 @@ script:
           else if (s.display_page == nspanel_custom::PAGE_THERMOSTAT) id(update_thermostat).execute();
           else if (s.display_page == nspanel_custom::PAGE_MEDIA) nspanel_custom::draw_media(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_DIAG) id(update_diag).execute();
+          else nspanel_custom::draw_settings(id(disp1), id(notification_sound).state);
 
   - id: ev_timer  # the kitchen timer: started, paused, changed, reset or finished; the stopwatch: started, stopped or reset
     mode: queued
@@ -1915,7 +1917,8 @@ script:
                             (s.display_page == nspanel_custom::PAGE_TIMER && !s.timer.done) ||
                             (s.display_page == nspanel_custom::PAGE_STOPWATCH && !s.stopwatch.running) ||
                             (s.display_page >= nspanel_custom::PAGE_WAKEUPS && s.display_page <= nspanel_custom::PAGE_WAKEUP_OPT) ||
-                            s.display_page == nspanel_custom::PAGE_MEDIA || s.display_page == nspanel_custom::PAGE_ALARM;
+                            s.display_page == nspanel_custom::PAGE_MEDIA || s.display_page == nspanel_custom::PAGE_ALARM ||
+                            s.display_page == nspanel_custom::PAGE_SETTINGS;
           if (s.settings.home_after_s > 0 && away) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
 
   # ---- notifications ----
@@ -2073,6 +2076,7 @@ display:
             else if (x == nspanel_custom::PAGE_THERMOSTAT) id(update_thermostat).execute();
             else if (x == nspanel_custom::PAGE_MEDIA) nspanel_custom::draw_media(id(disp1));
             else if (x == nspanel_custom::PAGE_DIAG) id(update_diag).execute();
+            else nspanel_custom::draw_settings(id(disp1), id(notification_sound).state);
             id(ev_page).execute(nspanel_custom::event_page());
     on_touch:
       then:
@@ -2116,7 +2120,15 @@ display:
             id(touch_component) = 0;
             ESP_LOGI("nspanel", "Touch: page %d, pressed %d, released %d", page_id, touched, component_id);
             if (touched == 0) return;  // the press was not seen, e.g. the touch that woke the display
-            const bool swipe = component_id == nc::SWIPE_LEFT || component_id == nc::SWIPE_RIGHT;
+            // The settings are no page of the ring: to the side closes them too
+            if (page_id == nc::PAGE_SETTINGS && component_id != nc::TOP_CLOSE && component_id != nc::TOP_HOME &&
+                (component_id == nc::SWIPE_LEFT || component_id == nc::SWIPE_RIGHT || component_id == nc::TOP_PREV ||
+                 component_id == nc::TOP_NEXT)) {
+              nc::go_page(id(disp1), s.pulled_from);
+              return;
+            }
+            const bool vertical = component_id == nc::SWIPE_DOWN || component_id == nc::SWIPE_UP;
+            const bool swipe = vertical || component_id == nc::SWIPE_LEFT || component_id == nc::SWIPE_RIGHT;
             if (swipe || (nc::has_top_bar(page_id) && component_id == touched &&
                           (component_id == nc::TOP_HOME || component_id == nc::TOP_PREV || component_id == nc::TOP_NEXT ||
                            component_id == nc::TOP_CLOSE))) {
@@ -2125,8 +2137,10 @@ display:
                 if (component_id != nc::TOP_CLOSE) return;
               }
               if (page_id == nc::PAGE_WAKEUP) return;  // only Cancel or Save leaves an alarm clock
+              if (vertical && page_id == nc::PAGE_WAKEUP_OPT) return;  // part of that alarm clock
               if (page_id == nc::PAGE_ALARM) s.alarm.code.clear();  // never kept on the panel
-              if (component_id == nc::TOP_CLOSE) nc::go_page(id(disp1), nc::PAGE_HOME);
+              if (vertical) nc::swipe_vertical(id(disp1), component_id == nc::SWIPE_DOWN);
+              else if (component_id == nc::TOP_CLOSE) nc::go_page(id(disp1), nc::PAGE_HOME);
               else if (page_id == nc::PAGE_DETAILS) nc::go_page(id(disp1), s.details.back_page);
               else if (page_id == nc::PAGE_GRAPH) nc::go_page(id(disp1), s.graph.back_page);
               else if (page_id == nc::PAGE_WAKEUP_OPT) nc::go_page(id(disp1), nc::PAGE_WAKEUP);
@@ -2302,6 +2316,28 @@ display:
               const uint8_t button = component_id == nc::MEDIA_PREV ? 1 : component_id == nc::MEDIA_PLAY ? 2
                                      : component_id == nc::MEDIA_NEXT ? 3 : 0;
               if (button > 0) id(ev_detail).execute(m.key, button, action, "");
+            } else if (page_id == nc::PAGE_SETTINGS) {
+              if (component_id < nc::SETTING_ZONE || component_id >= nc::SETTING_ZONE + 2 * nc::SETTING_CELLS) return;
+              const bool more = (component_id - nc::SETTING_ZONE) % 2;
+              // Through the entities, so Home Assistant shows it and it stays after a restart
+              const auto set = [](number::Number *number, int value) {
+                number->make_call().set_value(value).perform();
+              };
+              const auto &c = s.settings;
+              switch ((component_id - nc::SETTING_ZONE) / 2) {
+                case nc::SET_BRIGHTNESS: set(id(display_brightness), nc::next_percent(c.brightness, more, 5)); break;
+                case nc::SET_DIMMED: set(id(display_brightness_dimmed), nc::next_percent(c.dim_brightness, more, 0)); break;
+                case nc::SET_ASLEEP: set(id(display_brightness_sleep), nc::next_percent(c.sleep_brightness, more, 0)); break;
+                case nc::SET_SOUND: if (more) id(notification_sound).turn_on(); else id(notification_sound).turn_off(); break;
+                case nc::SET_DIM_S: set(id(timeout_dimming), nc::next_seconds(c.dim_s, more)); break;
+                case nc::SET_HOME_S: set(id(timeout_page), nc::next_seconds(c.home_after_s, more)); break;
+                case nc::SET_SLEEP_S: set(id(timeout_sleep), nc::next_seconds(c.sleep_s, more)); break;
+                case nc::SET_WAKE_PAGE:
+                  if (more) id(wake_up_page).make_call().select_next(true).perform();
+                  else id(wake_up_page).make_call().select_previous(true).perform();
+                  break;
+              }
+              nc::draw_settings(id(disp1), id(notification_sound).state);
             } else if (page_id == nc::PAGE_DIAG) {
               if (component_id == nc::DIAG_HOME) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
             } else if (page_id == nc::PAGE_NOTIFY) {

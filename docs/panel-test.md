@@ -53,6 +53,8 @@ saw) so it can be fixed.
 | 3.3h | Timer page: move a finger up and down over the hours, minutes and seconds, tap a dim number, then swipe sideways. | The number follows the finger, up is more; a tap picks the dim number; sideways changes the page. |
 | 3.3g | Stopwatch page (action `stopwatch_page`): right button, wait, right button, left button; do the same on the screen. | It starts, stops and goes to zero; no relay switches. On home both buttons switch their relay again. |
 | 3.3i | Alarm clocks page: switch a clock off and on, change its time with the wheels and the hardware buttons, its days, light, music and curtains, save. Make a new one. | RoomControl shows the same at once. Cancel changes nothing. No relay switches while a clock is open. |
+| 3.3t | On home and a button page: move a finger from the top down, then up. | The thermostat opens and closes, back on the page where you were. A tap still works as before. |
+| 3.3u | On home: move a finger from the bottom up. Change the brightness and a time, then move down. | The settings open; the brightness changes at once; both show in Home Assistant; back on home. |
 | 3.4 | Tap the weather icon. | Weather page with 5 days. |
 | 3.5 | Set "Clock screensaver after" to 20 s. | After 20 s without touch: the clock page; a touch goes home. |
 | 3.6 | Change the theme on the NSPanels page (e.g. Linen). | Colours change at once, no restart. |
@@ -78,9 +80,12 @@ saw) so it can be fixed.
 
 | # | Step | Expected |
 | --- | --- | --- |
-| 5.1 | Stop Home Assistant for 2 minutes. | Panel keeps working; status "Home Assistant offline"; relays work by button. |
-| 5.2 | Start Home Assistant again. | Status clears; the panel gets its configuration without a restart. |
-| 5.3 | Switch off Wi-Fi for 1 minute. | Panel keeps running; reconnects by itself. |
+| 5.1 | Start the kitchen timer, then stop Home Assistant for 5 minutes. Swipe through all pages. | Status "Home Assistant offline" with the time; tiles and values are grey; the timer, clock, settings and relay buttons work and are not grey. |
+| 5.1b | Tap a grey tile, a grey value and a button on details. | The title shows "HA offline" with the time for 3 s; nothing else happens, also not later. |
+| 5.1c | Tap a tile for a relay of the panel (needs an integration that sends `slot_relay`). | The relay switches and the tile follows. |
+| 5.1d | With Home Assistant still off, power the panel off and on. | Home after about 30 s, with your theme, room name, buttons (grey) and the right time. |
+| 5.2 | Start Home Assistant again. | Status clears; everything gets its colour and fresh values, without a restart and on the page that was open. |
+| 5.3 | Start a timer of 25 minutes and switch off Wi-Fi for 20 minutes. | The panel does not restart, the timer runs on; it reconnects by itself. |
 | 5.4 | Power off and on. | Boot screen, then home within about 30 s; relays as before (restore). |
 | 5.5 | Remove `wifi_ssid` from the YAML (example `nspanel-setup-on-panel.yaml`), install. | The panel shows "Wi-Fi setup" with the hotspot name; after choosing a network it connects and keeps it. |
 | 5.6 | Bluetooth proxy add-on on (optional). | BLE devices appear in HA; TFT upload still works. |

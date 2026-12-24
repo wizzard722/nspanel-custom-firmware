@@ -3,6 +3,19 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.1
+
+Not released yet. Ran on a simulated display, not on a real panel. Holds 0.12.2 to 0.12.5 and 0.13.0 below, and:
+
+- The panel keeps working while Home Assistant is away (ADR 0047). What needs Home Assistant is grey, and a tap on it shows
+  "HA offline" with the time in the title. Swiping, clock, timer, stopwatch, settings, the thermostat on the panel and the
+  relays work as always.
+- After a restart without Home Assistant the panel shows home with your theme, room name and buttons; before, it stayed
+  empty. The clock then takes its time from the internet.
+- No more restart after 15 minutes without Wi-Fi: only the radio restarts, so a timer runs on.
+- When Home Assistant is back, the panel asks for everything again and stays grey until it has it.
+- New action `slot_relay`: a tile for a relay of the panel also works without Home Assistant.
+
 ## 0.13.0
 
 Not released yet. Ran on a simulated display, not on a real panel.
@@ -22,6 +35,15 @@ Not released yet. Ran on a simulated display, not on a real panel.
 - New pages for the alarm clocks of the room, kept by Home Assistant (RoomControl): switch them on or off, change their
   time, days, light, music and curtains, or make a new one (ADR 0045). New actions `wakeups`, `wakeup` and
   `wakeup_options`, and event `wakeup`. They need an integration that knows them.
+
+## 0.12.5
+
+Not released yet, and not on a real panel yet.
+
+- Move a finger from the top down on home, the button pages or the media page to open the thermostat; move it up to go
+  back (ADR 0046). It shows the climate entity of the profile, or else the thermostat on the panel.
+- Move a finger from the bottom up to open a new page with the settings of the panel: brightness, times, the page after
+  sleep and the sound. Move it down to go back. A change shows on the entities in Home Assistant too.
 
 ## 0.12.4
 

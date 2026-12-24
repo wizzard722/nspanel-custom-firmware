@@ -14,3 +14,6 @@ The panel fires `boot`, then `config_request` 20 s later and every 60 s until th
 ## Consequences
 
 A panel always recovers after a restart of itself or of Home Assistant. The integration needs a driver that answers (plan phase 2).
+
+Changed by [ADR 0047](0047-keep-working-without-home-assistant.md): the panel keeps the last configuration in flash and asks
+again each time Home Assistant connects.

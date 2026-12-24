@@ -26,6 +26,7 @@ pages = [
     "wakeups",
     "wakeup",
     "wakeup_opt",
+    "settings",
 ]
 pictures = []
 fonts = [

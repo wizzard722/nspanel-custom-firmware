@@ -31,7 +31,8 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 | `thermostat` (14) | Climate: the target on an arc with -/+, the temperature now, up to **4 modes** and 3 rows of facts. For the thermostat on the panel (in the page ring while it has a relay), for a climate entity in the ring, and for one opened from a tile (`climate` action) |
 | `media` (16) | A media player: source, track, artist, progress, previous, play/pause, next and volume. In the ring, or opened from a tile (`media` action) |
 | `diag` (15) | Diagnostics: 14 facts (firmware, ESPHome, API, config version, IP, Wi-Fi, MAC, uptime, heap, PSRAM, start reason, HA connection, display restarts, temperature). Opened by holding the clock on home |
-| `boot` (3) | Start-up screen (mockup 11): progress of 6 start-up steps, 9 device facts and the last 14 log lines. Shown from power-on until `config_done`, or 90 s without Home Assistant |
+| `settings` (21) | The panel's own settings: brightness (awake, dimmed, asleep), dim, home and sleep times, the page after sleep and the notification sound. Opened by moving a finger up; it sets the entities of the same name |
+| `boot` (3) | Start-up screen (mockup 11): progress of 6 start-up steps, 9 device facts and the last 14 log lines. Shown from power-on until `config_done`; without Home Assistant 30 s with a kept configuration, else 90 s |
 
 A **slot** is a tile with an icon and a label. The firmware keeps every slot in memory (7 on page 0, 4 x 8 on the
 grid) and draws the ones on the page that is shown. A slot with an empty icon and label is hidden.
@@ -55,10 +56,10 @@ Every event is `esphome.nspanel_custom` with these fields, plus the fields of it
 | `type` | Extra fields | When |
 | --- | --- | --- |
 | `boot` | `tft_version` (empty when unknown) | The panel and its display have started. The integration sends the whole configuration. |
-| `config_request` | `tft_version` (empty when unknown) | The panel has no configuration: when Home Assistant connects, 20 s after `boot` without `config_done`, or after a `resync`. |
+| `config_request` | `tft_version` (empty when unknown) | The panel wants the whole configuration: every time Home Assistant connects (also when it had one, ADR 0047), 20 s after `boot` without `config_done`, or after a `resync`. |
 | `tap` | `page` (0-4, 11-14 for an entity page, or 40 for a value on home), `slot` (1-8; 1-4 for a value), `action` (`short` or `long`, long = held 0.8 s or more) | A slot, an entity or a home value is tapped. |
 | `hw_button` | `button` (`left` or `right`), `action` (`short` or `long`) | A hardware button is pressed. Sent also when the button switches its relay itself, but not while the timer, the stopwatch or one alarm clock is open: there the buttons set the time (ADR 0044). |
-| `page` | `page` (0 home, 1-4 grid page, 7 the buttons of page 0, 8 boot screen, 9 notification, 11-14 entity page 1-4, 20 weather, 21 clock, 30 details, 31 QR code, 32 utilities, 33 graph, 34 timer, 35 alarm, 36 countdown, 37 thermostat or climate, 38 diagnostics, 39 media, 41 stopwatch, 42 alarm clocks, 43 one alarm clock, 44 its options) | The page shown changes. |
+| `page` | `page` (0 home, 1-4 grid page, 7 the buttons of page 0, 8 boot screen, 9 notification, 11-14 entity page 1-4, 20 weather, 21 clock, 30 details, 31 QR code, 32 utilities, 33 graph, 34 timer, 35 alarm, 36 countdown, 37 thermostat or climate, 38 diagnostics, 39 media, 41 stopwatch, 42 alarm clocks, 43 one alarm clock, 44 its options, 45 settings) | The page shown changes. |
 | `detail` | `key`, `index` (1-6), `action` (`short` or `long`), `value` | A control button on the details page is tapped; `key` is the one given in `details_show`. Also on the climate page (`key` of `climate`; `index` 3-6 = mode 1-4) and the media page (`key` of `media`; 1 previous, 2 play/pause, 3 next). With `action` `set` and `index` 0, `value` is the target chosen on the climate page (sent once the user stops tapping) or the volume 0-100. |
 | `timer` | `state` (`started`, `paused`, `changed`, `reset` or `finished`), `seconds` (left) | The kitchen timer changes; `changed` is a time set on the panel. |
 | `stopwatch` | `state` (`started`, `stopped` or `reset`), `seconds` (measured) | The stopwatch starts, stops or goes back to zero. |
@@ -73,6 +74,7 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | Action | Fields | What it does |
 | --- | --- | --- |
 | `slot` | `page` int, `slot` int, `icon` string, `label` string, `state` int, `color_on` int, `color_off` int | Sets one slot. `state`: 1 on, 0 off, -1 unavailable (dimmed). The icon has `color_on` when on, else `color_off`. |
+| `slot_relay` | `page` int, `slot` int, `relay` int (1, 2 or 0) | The relay of this panel that the slot switches, 0 = none. Without Home Assistant such a tile keeps its colour and switches the relay itself; with it a tap is a `tap` event as always. Kept until changed, so send 0 too. |
 | `slot_state` | `page` int, `slot` int, `state` int | Changes only the state of a slot, for state changes of its entity. |
 | `slot_info` | `page` int, `slot` int, `info` string, `centered` bool | The second line of a slot (e.g. "On · 80%"), and whether its icon and name stand in the middle (scenes). |
 | `grid_page` | `page` int (1-4), `title` string | Sets a grid page's title. |
@@ -274,6 +276,14 @@ The integration updates panels one by one or all at once, in two parts:
 3. Without `config_done` within 20 s the panel fires `config_request`, and does that again every 60 s.
 
 A changed profile only needs the changed actions and a new `config_done`.
+
+## Without Home Assistant
+
+While Home Assistant is away, what needs it is grey and a tap on it sends nothing (ADR 0047). The panel keeps the last
+settings, theme, room name and slots in flash, but no values. After a return it fires `config_request` and stays grey until
+`config_done`: answer with everything, values included. Sending it all again leaves the open page and a message as they are;
+only a page that no longer exists goes home. Events of the time in between are not sent later, such as `notify_closed` and
+`timer`. An open details or graph page is not asked for: send it again when the panel's sensor *Detailed entity* names one.
 
 ## Versions
 

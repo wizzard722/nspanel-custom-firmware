@@ -25,6 +25,7 @@ static const uint8_t PAGE_STOPWATCH = 17;
 static const uint8_t PAGE_WAKEUPS = 18;
 static const uint8_t PAGE_WAKEUP = 19;
 static const uint8_t PAGE_WAKEUP_OPT = 20;
+static const uint8_t PAGE_SETTINGS = 21;
 
 // Shapes the firmware draws under the components (x, y).
 struct Point { uint16_t x, y; };
@@ -39,6 +40,8 @@ static const uint8_t CLIMATE_ROWS = 3;
 // Touches that are no component: swipes, and zones of the mode buttons and the volume bar.
 static const uint8_t SWIPE_LEFT = 250, SWIPE_RIGHT = 251;
 static const uint8_t WHEEL_HOUR = 212, WHEEL_MINUTE = 214, WHEEL_SECOND = 216;
+static const uint8_t SWIPE_DOWN = 252, SWIPE_UP = 253;
+static const uint8_t SETTING_ZONE = 180, SETTING_CELLS = 8;
 static const uint8_t MODE_ZONE = 200, MODE_ZONES = 12;
 static const uint8_t VOLUME_ZONE = 220, VOLUME_ZONES = 21;
 
@@ -618,8 +621,43 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {20, "o6l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
     {20, "o6v", THEME_NONE, THEME_NONE, 0, 6373, 61310, 6373, 61310, ""},
     {20, "b_oback", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue140"},
+    {21, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
+    {21, "t_nl0", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "t_nm0", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {21, "t_nv0", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {21, "t_np0", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {21, "t_nl1", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "t_nm1", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {21, "t_nv1", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {21, "t_np1", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {21, "t_nl2", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "t_nm2", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {21, "t_nv2", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {21, "t_np2", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {21, "t_nl3", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "t_nm3", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {21, "t_nv3", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {21, "t_np3", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {21, "t_nl4", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "t_nm4", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {21, "t_nv4", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {21, "t_np4", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {21, "t_nl5", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "t_nm5", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {21, "t_nv5", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {21, "t_np5", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {21, "t_nl6", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "t_nm6", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {21, "t_nv6", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {21, "t_np6", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
+    {21, "t_nl7", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {21, "t_nm7", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue373"},
+    {21, "t_nv7", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {21, "t_np7", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, "\ue414"},
 };
 
-static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph", "timer", "alarm", "countdown", "thermostat", "diag", "media", "stopwatch", "wakeups", "wakeup", "wakeup_opt"};
+static const char *const PAGE_NAMES[] = {"home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph", "timer", "alarm", "countdown", "thermostat", "diag", "media", "stopwatch", "wakeups", "wakeup", "wakeup_opt", "settings"};
 
 }  // namespace nspanel_custom

@@ -50,3 +50,5 @@ set the status to *Proposed* until it is accepted.
 | [0043](0043-settings-as-entities.md) | Settings of the panel as entities, dimming and sleep | Accepted |
 | [0044](0044-timer-buttons-and-stopwatch.md) | The hardware buttons set the timer, and a stopwatch | Accepted |
 | [0045](0045-alarm-clocks-on-the-panel.md) | Alarm clocks set on the panel | Accepted |
+| [0046](0046-swipe-down-and-up.md) | Swipe down for the thermostat, up for the settings | Accepted |
+| [0047](0047-keep-working-without-home-assistant.md) | Keep working without Home Assistant | Accepted |

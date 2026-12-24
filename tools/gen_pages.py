@@ -241,6 +241,9 @@ class Page:
             f"    if(moved<2&&dx>{SWIPE_PX}&&dx>dy)", "    {", "      moved=3", f"      printh 65 {page_id:02x}",
             "      prints swipe,1", "      printh 00 ff ff ff", "    }",
             f"    if(moved==0&&dy>{SWIPE_PX})", "    {", "      moved=1", "    }",
+            f"    if(moved==1&&dy>{SWIPE_DOWN_PX}&&dy>dx{'&&wheel==0' if self.name in WHEEL_PAGES else ''})", "    {", "      moved=3", f"      swipe={SWIPE_UP}",
+            "      if(tch1>sys1)", "      {", f"        swipe={SWIPE_DOWN}", "      }",
+            f"      printh 65 {page_id:02x}", "      prints swipe,1", "      printh 00 ff ff ff", "    }",
         ]
         if self.name in WHEEL_PAGES:
             self.events += [
@@ -270,18 +273,20 @@ class Page:
 
 # IDs in touch messages that are no component: a swipe, the zones of the mode buttons and the volume, and the touch
 # areas that every page with swiping has (the whole page, and in the top bar: home, previous and next).
-SWIPE_LEFT, SWIPE_RIGHT = 250, 251
+SWIPE_LEFT, SWIPE_RIGHT, SWIPE_DOWN, SWIPE_UP = 250, 251, 252, 253
 TOP_CLOSE, TOP_BG, TOP_HOME, TOP_PREV, TOP_NEXT = 245, 246, 247, 248, 249
 SWIPE_PX = 20
 WHEEL_PAGES = ("timer", "wakeup")
 WHEEL_PX = 12  # one hour, minute or second
 WHEEL_HOUR, WHEEL_MINUTE, WHEEL_SECOND = 212, 214, 216  # finger up; the next ID is finger down
+SWIPE_DOWN_PX = 60  # down and up open the thermostat and the settings: not by a tap that slides
 MODE_ZONE, MODE_ZONES = 200, 12
+SETTING_ZONE, SETTING_CELLS = 180, 8  # two IDs for each setting: less and more
 VOLUME_ZONE, VOLUME_ZONES = 220, 21
 PAGE_IDS = {name: n for n, name in enumerate((
     "home", "grid", "notify", "boot", "entities", "weather", "clock", "details", "qrcode", "utilities", "graph",
     "timer", "alarm", "countdown", "thermostat", "diag", "media", "stopwatch",
-    "wakeups", "wakeup", "wakeup_opt"))}
+    "wakeups", "wakeup", "wakeup_opt", "settings"))}
 
 BOOT_STEPS = 6
 BOOT_LOG_LINES = 14
@@ -704,8 +709,22 @@ def build() -> tuple[list[Page], list[str]]:
     touch.append(("MEDIA_NEXT", media.hotspot("m_mnext", 150, 245, 56, 60)))
     media.hotspot("m_mvol", 243, 250, 168, 50, (VOLUME_ZONE, VOLUME_ZONES, 168 // VOLUME_ZONES), swipe=False)
 
+    # ---- page 21: the panel's own settings; opened by moving a finger up ----
+    pset = Page("settings")
+    top_bar(pset)
+    cells = [(12 + n // 4 * 222, 38 + n % 4 * 70) for n in range(SETTING_CELLS)]
+    for n, (x, y) in enumerate(cells):
+        pset.add(**text(f"t_nl{n}", x, y, 210, 18, "Inter16", MUTED, 0, "", 40))
+        pset.add(**text(f"t_nm{n}", x, y + 20, 56, 42, "Icons32", FG, 1, ICON_MINUS, 4, bco=TILE))
+        pset.add(**text(f"t_nv{n}", x + 58, y + 20, 94, 42, "Inter20", FG, 1, "", 30))
+        pset.add(**text(f"t_np{n}", x + 154, y + 20, 56, 42, "Icons32", FG, 1, ICON_PLUS, 4, bco=TILE))
+    swipe_areas(pset)
+    for n, (x, y) in enumerate(cells):
+        pset.hotspot(f"m_nm{n}", x, y + 12, 76, 56, touch_id=SETTING_ZONE + 2 * n)
+        pset.hotspot(f"m_np{n}", x + 134, y + 12, 76, 56, touch_id=SETTING_ZONE + 2 * n + 1)
+
     pages = [home, grid, notify, boot, ents, weather, clock, det, qr, util, graph, tmr, alarm, cd, th, diag, media, stopw, wake,
-             wedit, wopt]
+             wedit, wopt, pset]
     for page in pages:
         if page.name != "home" and any(c["name"] == "m_home" for c in page.components):
             # Larger than the cross, up to the frame and over the top of what is below it: a corner is hard to hit
@@ -741,6 +760,7 @@ def build() -> tuple[list[Page], list[str]]:
         "static const uint8_t PAGE_WAKEUPS = 18;",
         "static const uint8_t PAGE_WAKEUP = 19;",
         "static const uint8_t PAGE_WAKEUP_OPT = 20;",
+        "static const uint8_t PAGE_SETTINGS = 21;",
         "",
         "// Shapes the firmware draws under the components (x, y).",
         "struct Point { uint16_t x, y; };",
@@ -755,6 +775,8 @@ def build() -> tuple[list[Page], list[str]]:
         "// Touches that are no component: swipes, and zones of the mode buttons and the volume bar.",
         f"static const uint8_t SWIPE_LEFT = {SWIPE_LEFT}, SWIPE_RIGHT = {SWIPE_RIGHT};",
         f"static const uint8_t WHEEL_HOUR = {WHEEL_HOUR}, WHEEL_MINUTE = {WHEEL_MINUTE}, WHEEL_SECOND = {WHEEL_SECOND};",
+        f"static const uint8_t SWIPE_DOWN = {SWIPE_DOWN}, SWIPE_UP = {SWIPE_UP};",
+        f"static const uint8_t SETTING_ZONE = {SETTING_ZONE}, SETTING_CELLS = {SETTING_CELLS};",
         f"static const uint8_t MODE_ZONE = {MODE_ZONE}, MODE_ZONES = {MODE_ZONES};",
         f"static const uint8_t VOLUME_ZONE = {VOLUME_ZONE}, VOLUME_ZONES = {VOLUME_ZONES};",
         "",
