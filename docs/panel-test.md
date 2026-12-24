@@ -64,6 +64,9 @@ saw) so it can be fixed.
 | 4.2 | Long press (0.8 s). | Event with `action: long`; the relay does not switch. |
 | 4.3 | Compare the Temperature sensor with a thermometer. | Within about 1 °C; note the difference for calibration. |
 | 4.4 | Send a notification (action `notify`, `timeout_s: 10`, `level: warning`, `beep: true`). | Page with amber title, a beep, closes after 10 s and returns to the page before. |
+| 4.5 | Do not touch the screen. | Dims after 30 s, off after 60 s; a touch wakes it on home at full brightness. |
+| 4.6 | Set "Display brightness sleep" to 10 and wait 60 s. | The clock at 10%; a touch opens home at full brightness. |
+| 4.7 | Change "Timeout dimming" and "Display brightness", restart the panel. | Both keep their values after Home Assistant has connected. |
 
 ## 5. Robustness
 

@@ -3,6 +3,19 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## Unreleased
+
+Not on a real panel yet.
+
+- New sensors: **Current page**, **Detailed entity** and **Notification unread**.
+- New settings on the device page (ADR 0043): **Display brightness**, **Display brightness dimmed**, **Display brightness
+  sleep**, **Timeout dimming**, **Timeout page**, **Timeout sleep**, **Notification sound** and **Wake-up page**, and a
+  **Factory reset** button (disabled by default).
+- The screen now dims to 25% after 30 s without a touch. Set **Timeout dimming** to 0 to stop that.
+- After sleep the panel opens home; before, it opened the last page again (**Wake-up page**: Last page).
+- What you set on these entities, and on **Temperature offset**, stays when the panel reconnects. The profile of NSPanel
+  Control only changes it when its own value changes.
+
 ## 0.12.0
 
 Not released yet. The new screens ran on a simulated display, not on a real panel.

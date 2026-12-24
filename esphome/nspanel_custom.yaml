@@ -524,15 +524,15 @@ api:
             if (!temp_unit.empty()) st.temp_unit = temp_unit;
             st.unit_space = unit_space;
             nspanel_custom::draw_home_tiles(id(disp1));
-            st.home_after_s = std::max<int>(0, home_after_s);
+            nspanel_custom::set_from_ha(id(timeout_page), nspanel_custom::HA_HOME_AFTER_S, std::max<int>(0, home_after_s));
             if (!time_format.empty()) st.time_format = time_format;
             if (!date_format.empty()) st.date_format = date_format;
             st.language = language == "en" ? "en" : "nl";
             st.relay1_local = relay1_local;
             st.relay2_local = relay2_local;
-            id(disp1).set_touch_sleep_timeout(std::max<int>(0, sleep_s));
-            st.brightness = std::max<int>(1, std::min<int>(brightness, 100));
-            nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
+            nspanel_custom::set_from_ha(id(timeout_sleep), nspanel_custom::HA_SLEEP_S, std::max<int>(0, sleep_s));
+            nspanel_custom::set_from_ha(id(display_brightness), nspanel_custom::HA_BRIGHTNESS,
+                                        std::max<int>(1, std::min<int>(brightness, 100)));
             nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
 
     - action: night  # night brightness between from_min and to_min (minutes after midnight; equal = off)
@@ -837,9 +837,8 @@ api:
       variables:
         offset: float
       then:
-        - number.set:
-            id: temp_offset
-            value: !lambda return std::max(-10.0f, std::min(offset, 10.0f));
+        - lambda: |-
+            nspanel_custom::set_from_ha(id(temp_offset), nspanel_custom::HA_TEMP_OFFSET, std::max(-10.0f, std::min(offset, 10.0f)));
 
     - action: show_page
       variables:
@@ -923,6 +922,14 @@ interval:
       - lambda: |-
           if (nspanel_custom::state().boot_log_dirty) nspanel_custom::draw_boot_log(id(disp1));
           if (nspanel_custom::awake_tick(id(disp1))) id(redraw).execute();
+          nspanel_custom::sleep_tick(id(disp1));
+          nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
+          // The sensors of what is on the screen
+          const auto publish = [](text_sensor::TextSensor *sensor, const std::string &value) {
+            if (!sensor->has_state() || sensor->state != value) sensor->publish_state(value);
+          };
+          publish(id(current_page), nspanel_custom::page_name(id(disp1)));
+          publish(id(detailed_entity), nspanel_custom::detailed_entity(id(disp1)));
   - interval: 10ms
     then:
       - lambda: |-
@@ -1676,7 +1683,7 @@ script:
           const auto &m = s.messages.front();
           if (m.seq == s.shown_seq) return;  // already running (a lower message was queued behind it)
           s.shown_seq = m.seq;
-          if (m.beep) {
+          if (m.beep && id(notification_sound).state) {
             if (m.level == "alarm") id(buzzer).play("alarm:d=8,o=6,b=200:c,p,c,p,c,p,c,p,c,p,c");
             else if (m.level == "doorbell") id(buzzer).play("doorbell:d=4,o=6,b=100:e,c");
             else if (m.level == "warning") id(buzzer).play("warn:d=8,o=6,b=180:e,c,e,c");
@@ -1744,6 +1751,7 @@ display:
       then:
         - lambda: |-
             id(display_ready) = true;
+            nspanel_custom::sent_brightness() = -1;  // a restarted display is at full brightness
             id(display_restarts) = 0;
             auto &s = nspanel_custom::state();
             if (!s.boot_done) {
@@ -1808,6 +1816,8 @@ display:
         - lambda: |-
             namespace nc = nspanel_custom;
             auto &s = nc::state();
+            s.touched_ms = millis();
+            nc::apply_brightness(id(disp1), id(ha_time).now());
             if (nc::touch_blocked()) return;  // cleaning mode or child lock
             if (touch_event) {  // pressed
               id(idle_home).execute();
@@ -1844,7 +1854,7 @@ display:
             const bool long_press = millis() - id(touch_started_ms) >= ${long_press_ms};
             const std::string action = long_press ? "long" : "short";
 
-            if (page_id == nc::PAGE_CLOCK) { nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME); return; }
+            if (page_id == nc::PAGE_CLOCK) { nc::go_page(id(disp1), nc::wake_page()); return; }
             if (page_id == nc::PAGE_HOME) {
               if (component_id == nc::HOME_WEATHER) { nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_WEATHER); return; }
               if (component_id == nc::HOME_CLOCK) {
@@ -1998,6 +2008,13 @@ switch:
       - script.execute: tft_auto_update
     on_turn_off:
       - script.stop: tft_auto_update
+  - platform: template
+    id: notification_sound
+    name: Notification sound
+    icon: mdi:volume-high
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
   - platform: gpio
     id: screen_power
     name: Display power
@@ -2028,6 +2045,14 @@ switch:
           if (!s.bar_from_ha[1]) { s.bar[1] = x ? 1 : 0; nspanel_custom::draw_bars(id(disp1)); }
 
 text_sensor:
+  - platform: template
+    id: current_page
+    name: Current page
+    icon: mdi:page-layout-body
+  - platform: template
+    id: detailed_entity
+    name: Detailed entity
+    icon: mdi:page-layout-body
   # The node name; the integration finds the panel's actions by it (also after a restart of Home Assistant)
   - platform: template
     name: Device name
@@ -2082,8 +2107,15 @@ button:
           url: ""
   - platform: restart
     name: Restart
+  - platform: factory_reset  # also forgets a Wi-Fi network that was set up on the panel
+    name: Factory reset
+    disabled_by_default: true
 
 binary_sensor:
+  - platform: template
+    name: Notification unread
+    icon: mdi:message-badge
+    lambda: return !nspanel_custom::state().messages.empty();
   - platform: gpio
     name: Left button
     pin:
@@ -2209,6 +2241,125 @@ number:
     optimistic: true
     restore_value: true
     initial_value: 0
+
+  - platform: template
+    id: display_brightness
+    name: Display brightness
+    icon: mdi:brightness-7
+    entity_category: config
+    unit_of_measurement: "%"
+    mode: slider
+    min_value: 1
+    max_value: 100
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 100
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.brightness = x;
+          nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
+  - platform: template
+    id: display_brightness_dimmed
+    name: Display brightness dimmed
+    icon: mdi:brightness-5
+    entity_category: config
+    unit_of_measurement: "%"
+    mode: slider
+    min_value: 0
+    max_value: 100
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 25
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.dim_brightness = x;
+          nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
+  - platform: template
+    id: display_brightness_sleep
+    name: Display brightness sleep
+    icon: mdi:brightness-3
+    entity_category: config
+    unit_of_measurement: "%"
+    mode: slider
+    min_value: 0
+    max_value: 100
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 0
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.sleep_brightness = x;
+          id(disp1).set_touch_sleep_timeout(nspanel_custom::display_sleep_s());
+          nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
+  - platform: template
+    id: timeout_dimming
+    name: Timeout dimming
+    icon: mdi:timer
+    entity_category: config
+    unit_of_measurement: "s"
+    mode: box
+    min_value: 0
+    max_value: 86400
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 30
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.dim_s = x;
+  - platform: template
+    id: timeout_page
+    name: Timeout page
+    icon: mdi:timer
+    entity_category: config
+    unit_of_measurement: "s"
+    mode: box
+    min_value: 0
+    max_value: 86400
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 0
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.home_after_s = x;
+  - platform: template
+    id: timeout_sleep
+    name: Timeout sleep
+    icon: mdi:timer
+    entity_category: config
+    unit_of_measurement: "s"
+    mode: box
+    min_value: 0
+    max_value: 86400
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 60
+    on_value:
+      - lambda: |-
+          nspanel_custom::state().settings.sleep_s = x;
+          id(disp1).set_touch_sleep_timeout(nspanel_custom::display_sleep_s());
+
+select:
+  - platform: template
+    id: wake_up_page
+    name: Wake-up page
+    icon: mdi:page-next-outline
+    entity_category: config
+    options: ["Last page", "Home", "Buttons", "Entities", "Weather", "Utilities", "Thermostat", "Media"]
+    initial_option: "Home"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: |-
+          namespace nc = nspanel_custom;
+          static const int PAGES[] = {nc::WAKE_LAST, nc::PAGE_HOME, nc::PAGE_GRID, nc::PAGE_ENTITIES, nc::PAGE_WEATHER,
+                                      nc::PAGE_UTILITIES, nc::PAGE_THERMOSTAT, nc::PAGE_MEDIA};
+          nc::state().settings.wake_page = PAGES[i];
 
 # Thermostat on the panel's own sensor (firmware ADR 0033). It switches a relay only after the `thermostat`
 # action has chosen one; until then it does nothing.

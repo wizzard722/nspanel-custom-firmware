@@ -12,6 +12,8 @@ static Nextion display;
 static Nextion *const d = &display;
 static esphome::ESPTime now{21, 48, 2, 12, {0, 48, 21, 7, 11, 126, 1, 340, 0}};  // Monday, December 7
 
+static void test_sleep();
+
 static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
   switch (state().display_page) {
     case PAGE_HOME: return draw_home(d, now);
@@ -310,4 +312,54 @@ int main() {
   assert(!awake_tick(d) && outbox().page_opening && outbox().page == PAGE_GRID);
   page_opened(PAGE_GRID);
   assert(!awake_tick(d) && !outbox().page_opening);
+  test_sleep();
+}
+
+// Dimmed and asleep without a touch, and awake again; and settings that Home Assistant sends again and again.
+static void test_sleep() {
+  auto &s = state();
+  auto &st = s.settings;
+  s.boot_done = true;
+  st.dim_s = 30;
+  st.sleep_s = 60;
+  st.dim_brightness = 25;
+  st.sleep_brightness = 5;
+  s.touched_ms = esphome::now_ms;
+  assert(brightness_now(now) == 100 && display_sleep_s() == 0);
+  esphome::now_ms += 30000;
+  assert(brightness_now(now) == 25 && !asleep());
+  st.brightness = 10;
+  assert(brightness_now(now) == 10);  // dimmed is never brighter
+  st.brightness = 100;
+  s.timer.running = true;
+  assert(brightness_now(now) == 100);
+  s.timer.running = false;
+  esphome::now_ms += 30000;
+  assert(brightness_now(now) == 5);
+  sleep_tick(d);
+  assert(outbox().page == PAGE_CLOCK && page_opened(PAGE_CLOCK) && s.last_page == PAGE_GRID);
+  sleep_tick(d);
+  assert(!outbox().page_opening);  // stays on the clock
+  wake(d);
+  assert(brightness_now(now) == 100);
+  sleep_tick(d);
+  assert(outbox().page == PAGE_GRID && page_opened(PAGE_GRID));  // the last page
+  st.wake_page = PAGE_HOME;
+  assert(wake_page() == PAGE_HOME);
+  st.wake_page = PAGE_ENTITIES;
+  s.ent_count = 0;
+  assert(wake_page() == PAGE_HOME);  // no such page
+  st.sleep_brightness = 0;
+  assert(display_sleep_s() == 60 && !asleep());
+
+  assert(page_name(d) == "grid" && detailed_entity(d).empty());
+  s.details.key = "light.desk";
+  s.display_page = PAGE_DETAILS;
+  assert(detailed_entity(d) == "light.desk");
+  d->sleeping = true;
+  assert(page_name(d) == "sleep" && detailed_entity(d).empty());
+  d->sleeping = false;
+
+  assert(ha_changed(HA_BRIGHTNESS, 80) && !ha_changed(HA_BRIGHTNESS, 80) && ha_changed(HA_SLEEP_S, 80));
+  assert(ha_changed(HA_BRIGHTNESS, 70));
 }

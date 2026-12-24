@@ -89,7 +89,7 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `utility` | `index` int (1-8), `icon` string, `color` int, `label` string, `value1` string, `value2` string, `flow` int | One group of the utilities page. `flow`: 1 flowing in, -1 flowing out, 0 none (no arrow). All texts empty hide it. |
 | `graph` | `title` string, `icon` string, `color` int, `now` string, `high` string, `low` string, `mean` string, `points` string | Opens the graph page (or refreshes it). `points`: up to 288 numbers 0-255, comma separated, oldest first; 0 is the bottom of the graph, 255 the top. The integration scales the values and fills gaps. |
 | `graph_now` | `now` string | The value now, while the graph page is open. |
-| `settings` | `time_format` string, `date_format` string, `language` string, `sleep_s` int, `brightness` int, `relay1_local` bool, `relay2_local` bool, `home_after_s` int, `decimal_separator` string, `temp_decimals` int, `temp_unit` string, `unit_space` bool | `strftime` formats; `language` `nl` or `en` for day and month names (`%A %a %B %b`); `sleep_s` 0 = screen never off; `brightness` 1-100; `relayN_local`: the hardware button switches its relay itself; `home_after_s`: back from the grid to home after this many seconds without a touch (0 = never). |
+| `settings` | `time_format` string, `date_format` string, `language` string, `sleep_s` int, `brightness` int, `relay1_local` bool, `relay2_local` bool, `home_after_s` int, `decimal_separator` string, `temp_decimals` int, `temp_unit` string, `unit_space` bool | `strftime` formats; `language` `nl` or `en` for day and month names (`%A %a %B %b`); `sleep_s` 0 = screen never off; `brightness` 1-100; `relayN_local`: the hardware button switches its relay itself; `home_after_s`: back from the grid to home after this many seconds without a touch (0 = never). `sleep_s`, `brightness` and `home_after_s` are entities too: a value goes to the entity only when it differs from the last one sent (firmware ADR 0043). |
 | `night` | `brightness` int, `from_min` int, `to_min` int | Night brightness (1-100) between `from_min` and `to_min`, minutes after midnight (may run over midnight; equal = no night). The panel switches between `brightness` from `settings` and this by itself every minute, also without Home Assistant. |
 | `cleaning` | `seconds` int (1-600) | Cleaning mode: touch is off for this long; the clock page shows the seconds left, then home. Also a button entity "Cleaning mode" (30 s). |
 | `child_lock` | `locked` bool | Touch off (`true`) or on again. The hardware buttons keep working. Also a switch entity "Child lock", kept over restarts. Holding the left hardware button 5 s unlocks it (and ends cleaning mode). |
@@ -103,7 +103,7 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `thermostat` | `relay` int (0, 1 or 2) | The relay the thermostat on the panel switches; 0 turns it off. Kept over restarts. The hardware button of that relay no longer toggles it. The thermostat is also a `climate` entity. |
 | `climate` | `key` string, `title` string, `target` float, `low` float, `high` float, `step` float, `current` string, `mode1`..`mode4` string, `active` int, `label1`, `value1`..`label3`, `value3` string, `show` bool | The climate page of an entity. `low`-`high` is the range of the arc (equal = no target), `current` a formatted temperature, `active` the mode that is on (1-4, 0 = none). `show` opens the page; without it the data is for the page in the ring, or for the opened page with this `key`. An empty `key` takes the page out of the ring. |
 | `media` | `key` string, `title` string, `source` string, `track` string, `artist` string, `playing` bool, `position` int, `duration` int, `volume` int, `show` bool | The media page. `position` and `duration` in seconds (0 = no progress bar); the panel counts on while it plays. `volume` 0-100, -1 = none. `key` and `show` as for `climate`. |
-| `calibration` | `offset` float (-10 to 10) | Added to the panel's temperature sensor; also a number entity "Temperature offset". |
+| `calibration` | `offset` float (-10 to 10) | Added to the panel's temperature sensor; also a number entity "Temperature offset", which takes the value only when it differs from the last one sent. |
 | `theme` | `name` string, `background` int, `tile` int, `nav` int, `text_color` int, `muted` int, `accent` int, `tile_pressed` int | The colours of every page (RGB565), and the theme's name (shown in `text_sensor` "Theme"). The panel repaints at once. The integration has ready-made themes by name (dark, and light ones for the white panel). |
 | `config_done` | `version` string | The integration has sent everything. The panel stops asking and remembers `version` (in `text_sensor` "Config version"). |
 | `notify` | `title` string, `message` string, `timeout_s` int, `level` string, `notify_id` string, `beep` bool, `priority` int, `action` string | Adds a message. Messages wait in a queue of 8: the highest `priority` is shown first, equal ones oldest first; a message with the same `notify_id` replaces the earlier one. The title shows "(1/3)" while more wait. `level`: `info`, `warning` (accent title), `doorbell` (accent title, chime) or `alarm` (red title); with `beep` each level has its own sound. `action` labels a second button (e.g. *Open door*); empty hides it. It closes by itself after `timeout_s` seconds from when it is shown (0 = stays until a button or `notify_clear`), then the next one shows, else the panel goes back to the page it came from. The screen wakes up. |
@@ -131,11 +131,21 @@ Assistant on their own.
 | Thermostat | climate | The thermostat on the panel, on the relay chosen with `thermostat` |
 | Temperature | sensor | The panel's NTC sensor, with the offset added |
 | Temperature offset | number | -10 to 10 (see `calibration`) |
+| Current page | text_sensor | Name of the page on the display, e.g. `home`, `grid`, `clock`; `sleep` while the display is off |
+| Detailed entity | text_sensor | The entity (`key`) of the open details, climate or media page; empty on other pages |
+| Notification unread | binary_sensor | On while a message waits for an answer on the panel |
+| Notification sound | switch | Off: messages make no sound, whatever `beep` says. The kitchen timer still rings |
+| Display brightness | number | 1-100 %, by day (`brightness` of `settings`) |
+| Display brightness dimmed, Timeout dimming | number | Brightness after that many seconds without a touch; 0 s = never |
+| Display brightness sleep, Timeout sleep | number | After that many seconds: 0 % = display off, else the clock page at that brightness; 0 s = never |
+| Timeout page | number | Back to home after that many seconds without a touch; 0 = never (`home_after_s`) |
+| Wake-up page | select | The page after sleep and after a touch on the clock; home when that page is not in use |
 | Heap free, Heap max block, PSRAM free | sensor | Memory of the ESP32 |
 | Left button, Right button | binary_sensor | The hardware buttons |
 | Device name, Theme, Config version, API version | text_sensor | The integration finds the panel's action prefix by Device name |
 | Firmware version, TFT version | text_sensor | The TFT version is read from the display; unknown with a TFT older than 0.10.0. When they differ, the panel uploads the TFT by itself (see Automatic TFT update) |
 | Cleaning mode, Upload TFT, Restart | button | Cleaning mode for 30 s, the display file from `tft_url`, a restart |
+| Factory reset | button | Disabled by default. Forgets all settings kept on the panel, also a Wi-Fi network set up on the panel |
 
 ## Examples
 
