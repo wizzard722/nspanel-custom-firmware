@@ -1,6 +1,7 @@
 // Draws the screens of the mockups with the firmware's own code. Every "# name" starts a picture of test_screens.py.
 #include "nspanel_custom.h"
 
+#include <array>
 #include <cassert>
 #include <deque>
 #include <string>
@@ -304,6 +305,8 @@ static void test_messages() {
 static void test_kept() {
   auto &s = state();
   s.grid[0][1].relay = 2;
+  s.settings.relay_fallback[1] = s.placed = true;
+  s.places[3] = 5;
   esphome::time::global_tz.std_offset_seconds = -3600;
   keep_config();
   keep_timezone();
@@ -316,6 +319,7 @@ static void test_kept() {
   assert(s.config_kept && s.refreshing && s.offline && esphome::time::global_tz.std_offset_seconds == -3600);
   assert(s.room == "Living room" && s.settings.language == "en" && s.grid_count == 2 && s.grid_title[1] == "Scenes");
   assert(s.grid[0][1].relay == 2 && s.grid[0][1].label == "Dining table" && s.grid[1][0].centered);
+  assert(!s.settings.relay_fallback[0] && s.settings.relay_fallback[1] && s.placed && s.places[3] == 5);
   assert(s.grid[0][0].info.empty() && s.temp_out.empty() && s.values[0].value.empty());  // no old values
   // Cut off, too long, of another version or not there: nothing of it is used
   const std::string good = flash["config"];
@@ -327,6 +331,7 @@ static void test_kept() {
   }
   s = before;
   s.grid[0][1].relay = 0;
+  s.settings.relay_fallback[1] = s.placed = false;
 }
 
 int main() {
@@ -467,10 +472,29 @@ int main() {
   assert(source_for(s.climate, "", false) == &c);
 
   int8_t tiles[HOME_TILES];
-  assert(home_tiles(tiles) == 3 && tiles[0] == 0);
+  const auto shown = [&tiles] {
+    home_tiles(tiles);
+    std::string out;
+    for (const int8_t item : tiles) out += item < 0 ? "-" : std::to_string(item);
+    return out;
+  };
+  assert(shown() == "012--");
   s.temp_out = s.temp_in;
   s.temp_in = " ";
-  assert(home_tiles(tiles) == 2 && tiles[0] == 1);
+  assert(shown() == "12---");
+  // Places chosen by Home Assistant: an empty value leaves its place empty
+  s.placed = true;
+  for (int n = 0; n < HOME_TILES; n++) s.places[n] = std::array{2, -1, 3, 0, 1}[n];
+  assert(shown() == "2---1");
+  s.temp_in = "20.5°";
+  assert(shown() == "2--01");
+  s.placed = false;
+  // In order: never more than there are tiles
+  for (int n = 2; n < HOME_VALUES; n++) s.values[n].value = "x";
+  assert(shown() == "01234");
+  s.temp_in = " ";
+  assert(shown() == "12345");
+  for (int n = 2; n < HOME_VALUES; n++) s.values[n].value = "";
   s.temp_in = s.temp_out;
   s.temp_out = "4°";
 
@@ -555,6 +579,13 @@ int main() {
   draw_page();
   picture("home_qr_gone_fresh");
   open(PAGE_HOME);
+  picture("home_placed");
+  s.placed = true;
+  for (int n = 0; n < HOME_TILES; n++) s.places[n] = std::array{4, -1, 1, 0, 2}[n];
+  draw_page();
+  picture("home_placed_fresh");
+  open(PAGE_HOME);
+  s.placed = false;
   picture("home_less");
   s.qr_button = false;
   s.values[3].value = "";
@@ -1033,6 +1064,11 @@ static void test_sleep() {
   st.wake_page = PAGE_ENTITIES;
   s.ent_count = 0;
   assert(wake_page() == PAGE_HOME);  // no such page
+  st.wake_page = PAGE_WEATHER;
+  assert(wake_page() == PAGE_HOME);  // no forecast
+  s.weather[0].day = "Thu 24";
+  assert(wake_page() == PAGE_WEATHER);
+  s.weather[0].day = "";
   st.wake_page = PAGE_THERMOSTAT;
   const auto climate = s.climate[SOURCE_RING];
   s.climate[SOURCE_RING] = {};
@@ -1255,7 +1291,16 @@ static void test_offline() {
   ha_connected();
   assert(!s.refreshing);
 
+  // A hardware button for something of Home Assistant switches its relay only while that is away
+  s.settings.relay1_local = s.settings.relay2_local = false;
+  s.settings.relay_fallback[1] = true;
+  s.offline = false;
+  assert(!button_switches(0) && !button_switches(1));
   s.offline = true;
+  assert(!button_switches(0) && button_switches(1));
+  s.settings.relay1_local = true;
+  assert(button_switches(0));
+
   s.display_page = PAGE_GRID;
   int first = 0, relay = 0;
   for (int id = 1; id < 100; id++) {

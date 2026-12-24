@@ -3,6 +3,19 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 1.0.1
+
+Not released yet. Ran on a simulated display, not on a real panel.
+
+- Without a forecast the weather page stays closed: a tap on the weather on home does nothing, and with **Wake-up page**
+  on "Weather" the panel wakes on home. Before, both opened an empty page.
+- New action `relay_fallback`: a hardware button that controls something in Home Assistant switches its own relay while
+  Home Assistant is away, also after a restart (ADR 0058).
+- New action `home_places`: a chosen place on home for the indoor temperature and each value, with empty places in
+  between (ADR 0059). Home has a fifth value.
+- The status icons at the top of home are as small as the Wi-Fi icon. The TFT is about 0.6 MB larger, because the small
+  icon font now holds every icon.
+
 ## 1.0.0
 
 The first main release. CI compiles it and draws its screens on a simulated display. Only parts of it ran on a real panel so far;

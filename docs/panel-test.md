@@ -63,6 +63,8 @@ saw) so it can be fixed.
 | 3.3v | On home: swipe sideways through all pages, twice, also a little slantwise. | The thermostat and the settings never show. |
 | 3.3u | On home: move a finger from the bottom up. Change the brightness and a time, then move down. | The settings open; the brightness changes at once; both show in Home Assistant; back on home. |
 | 3.4 | Tap the weather icon. | Weather page with 5 days. |
+| 3.4a | Turn the forecast off in the integration. Tap the weather, then choose wake-up page "Weather" and let the panel sleep and wake. | The tap does nothing; the panel wakes on home. |
+| 3.4b | Give home a gap and a fifth value (needs an integration that sends `home_places`), and use a thermometer as a status icon. | Every item in its place, the gap empty, a tap opens the right value. The icon is as large as the Wi-Fi icon and readable. |
 | 3.5 | Set "Clock screensaver after" to 20 s. | After 20 s without touch: the clock page; a touch goes home. |
 | 3.6 | Change the theme on the NSPanels page (e.g. Linen). | Colours change at once, no restart. |
 | 3.6b | Choose each theme with a background picture, then a plain one. | The picture is behind home and the button pages; all texts stay readable and none has a block of one colour around it. With the plain theme it is gone. |
@@ -98,6 +100,7 @@ saw) so it can be fixed.
 | 5.1b | Tap a grey tile, a grey value and a button on details. | The title shows "HA offline" with the time for 3 s; nothing else happens, also not later. |
 | 5.1c | Tap a tile for a relay of the panel (needs an integration that sends `slot_relay`). | The relay switches and the tile follows. |
 | 5.1d | With Home Assistant still off, power the panel off and on. | Home after about 30 s, with your theme, room name, buttons (grey) and the right time. |
+| 5.1e | With a button for a light in Home Assistant and its relay fallback on (needs an integration that sends `relay_fallback`): press it with Home Assistant on, off, and off after a restart of the panel. | On: the light switches, not the relay. Off: the relay switches and the bar on home follows it. |
 | 5.2 | Start Home Assistant again. | Status clears; everything gets its colour and fresh values, without a restart and on the page that was open. |
 | 5.3 | Start a timer of 25 minutes and switch off Wi-Fi for 20 minutes. | The panel does not restart, the timer runs on; it reconnects by itself. |
 | 5.4 | Power off and on. | Boot screen, then home within about 30 s; relays as before (restore). |

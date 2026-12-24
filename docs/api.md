@@ -11,11 +11,11 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 
 | Page | What it holds |
 | --- | --- |
-| `home` (0) | Room name, page dots, **7 chips** (status icons), a Bluetooth icon while the Bluetooth proxy works, and Wi-Fi in the top bar; clock, date, weather icon, outdoor temperature and a status line; tiles with the indoor temperature and **4 values** (name and text); a button for the QR code page on the sixth place; a line at the bottom for each hardware button that is on |
+| `home` (0) | Room name, page dots, **7 chips** (status icons), a Bluetooth icon while the Bluetooth proxy works, and Wi-Fi in the top bar; clock, date, weather icon, outdoor temperature and a status line; 5 tiles for the indoor temperature and **5 values** (name and text); a button for the QR code page on the sixth place; a line at the bottom for each hardware button that is on |
 | `grid` (1) | A title and **6 tiles** (icon, name, second line). Shown for grid page 1 to 4, and for the 7 slots of page 0 right after home. Slots 7 and 8 come on a second part of the page |
 | `notify` (2) | A notification with a title, text and OK |
 | `entities` (4) | Entity pages 1-4: a title and **8 entities** (icon, name, value) in 2 columns. The page ring runs through home, its buttons, the grid pages, the entity pages, weather, utilities, timer, stopwatch, alarm clocks, media, alarm and QR code, as far as they are in use |
-| `weather` (5) | **5 days**: day, icon, high, low and one extra line (e.g. rain). In the page ring once day 1 is set, and opened by tapping the weather on home |
+| `weather` (5) | **5 days**: day, icon, high, low and one extra line (e.g. rain). In the page ring once day 1 is set, and then opened by tapping the weather on home |
 | `clock` (6) | Screensaver (ADR 0055): a large clock that moves every minute, with the date and the weather or on a background picture; also shown asleep and while cleaning. Any touch opens the wake-up page |
 | `details` (7) | Details of one entity: title, icon, state, an info line and up to **6 control buttons** defined by the integration; back returns to the page it came from |
 | `qrcode` (8) | A title, a QR code (up to 200 characters, black on white) and a line of text; the last page of the page ring, unless `qrcode_button` is on: then only the button opens it (0.13.9) |
@@ -59,7 +59,7 @@ Every event is `esphome.nspanel_custom` with these fields, plus the fields of it
 | --- | --- | --- |
 | `boot` | `tft_version` (empty when unknown) | The panel and its display have started. The integration sends the whole configuration. |
 | `config_request` | `tft_version` (empty when unknown) | The panel wants the whole configuration: every time Home Assistant connects (also when it had one, ADR 0047), 20 s after `boot` without `config_done`, or after a `resync`. |
-| `tap` | `page` (0-4, 11-14 for an entity page, or 40 for a value on home), `slot` (1-8; 1-4 for a value), `action` (`short` or `long`, long = held 0.8 s or more) | A slot, an entity or a home value is tapped. |
+| `tap` | `page` (0-4, 11-14 for an entity page, or 40 for a value on home), `slot` (1-8; 1-5 for a value), `action` (`short` or `long`, long = held 0.8 s or more) | A slot, an entity or a home value is tapped. |
 | `dim` | `page` (0-4), `slot` (1-8), `value` (1-100) | A finger slides on a tile with `slot_dim`: the brightness it chose, at most every 250 ms, and the last one when it stops. Sliding never turns a light off; sliding up turns on one that is off. The tile shows this value until 2.5 s after the last step. |
 | `cover` | `page` (0-4), `slot` (1-8), `value` (0-100, 100 = open) | A finger slid on a tile with `slot_cover`: the position it chose, once, when the finger has rested 0.6 s. The tile shows this value until 2.5 s after the last step. |
 | `hw_button` | `button` (`left` or `right`), `action` (`short` or `long`) | A hardware button is pressed. Sent also when the button switches its relay itself, but not while the timer, the stopwatch or one alarm clock is open: there the buttons set the time (ADR 0044). |
@@ -86,14 +86,15 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `grid_page` | `page` int (1-4), `title` string | Sets a grid page's title. |
 | `grid_pages` | `count` int (0-4) | How many grid pages are used. 0 takes them out of the page ring. |
 | `home_text` | `field` string, `value` string | `field`: `temp_out`, `temp_in`, `status`, `room` (top bar) or `weather_icon` (a glyph). An empty `temp_in` shows the panel's own sensor. A space hides it. |
-| `home_value` | `index` int (1-4), `icon` string, `value` string, `color` int | One of the 4 values on home, a formatted value. Empty hides it. `icon` and `color` are not shown since 0.12.0. |
-| `home_value_label` | `index` int (1-4), `label` string, `color` int | The name above a value, and the colour of the value (-1 = the text colour). |
+| `home_value` | `index` int (1-5, 5 from firmware 1.0.1), `icon` string, `value` string, `color` int | One of the 5 values on home, a formatted value. Empty hides it. Without `home_places` the indoor temperature and the values in use fill the tiles in order, and what is left after 5 tiles is not shown. `icon` and `color` are not shown since 0.12.0. |
+| `home_value_label` | `index` int (1-5), `label` string, `color` int | The name above a value, and the colour of the value (-1 = the text colour). |
+| `home_places` | `v1`..`v5` int | What each tile on home shows (firmware 1.0.1, ADR 0059): -1 nothing, 0 the indoor temperature, 1-5 a value. `v1`-`v3` are the lower row from the left, `v4` and `v5` the upper row. A tile whose item is empty or hidden stays empty; nothing moves up. Send it before `config_done`; kept over restarts. |
 | `chip` | `index` int (1-7), `icon` string, `color` int | One of the 7 status icons in the top bar. An empty icon hides it. |
 | `hw_bar` | `side` string (`left`/`right`), `state` int | The bar of a hardware button: -1 hidden, 0 off, 1 on (accent colour). Until this is sent, a bar follows its relay. |
 | `entity_pages` | `count` int (0-4) | How many entity pages are used. |
 | `entity_page` | `page` int (1-4), `title` string | Title of an entity page. |
 | `entity_row` | `page` int, `row` int (1-8), `icon` string, `name` string, `value` string, `color` int | One entity: glyph in `color`, name and formatted value. All empty hides it. |
-| `weather_day` | `day` int (1-5), `name` string, `icon` string, `high` string, `low` string, `extra` string | One day of the weather page, texts formatted by the integration. |
+| `weather_day` | `day` int (1-5), `name` string, `icon` string, `high` string, `low` string, `extra` string | One day of the weather page, texts formatted by the integration. An empty `name` for day 1 means that there is no forecast: the page is out of the ring, and a tap on the weather or the wake-up page *Weather* does not open it (firmware 1.0.1). |
 | `screensaver` | `idle_s` int | Sets the entity "Timeout screensaver": the screensaver after this many seconds without a touch; 0 = off. Only another value than the last one sent counts. |
 | `details_show` | `key` string, `title` string, `icon` string, `color` int, `state` string, `info` string | Opens the details page (or refreshes it) and clears its buttons. `key` names what is shown, usually the entity id. |
 | `details_update` | `key` string, `icon` string, `color` int, `state` string, `info` string | New state while the page shows `key`. |
@@ -107,6 +108,7 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `graph_key` | `key` string | Optional, right after `graph`: the entity of the graph, for the sensor *Detailed entity*. |
 | `graph_now` | `now` string | The value now, while the graph page is open. |
 | `settings` | `time_format` string, `date_format` string, `language` string, `sleep_s` int, `brightness` int, `relay1_local` bool, `relay2_local` bool, `home_after_s` int, `decimal_separator` string, `temp_decimals` int, `temp_unit` string, `unit_space` bool | `strftime` formats; `language` `nl` or `en` for day and month names (`%A %a %B %b`); `sleep_s` 0 = screen never off; `brightness` 1-100; `relayN_local`: the hardware button switches its relay itself; `home_after_s`: back from the grid to home after this many seconds without a touch (0 = never). `sleep_s`, `brightness` and `home_after_s` are entities too: a value goes to the entity only when it differs from the last one sent (firmware ADR 0043). |
+| `relay_fallback` | `relay1` bool, `relay2` bool | For a button with `relayN_local` off (firmware 1.0.1, ADR 0058): while the panel is offline, a short press switches relay 1 (left) or 2 (right), and no `hw_button` event is sent for it. Offline also means after a return until `config_done`. A long press never switches, nor does the button of the thermostat's relay. Send it before `config_done`; kept over restarts. Default: both off. |
 | `night` | `brightness` int, `from_min` int, `to_min` int | Night brightness (1-100) between `from_min` and `to_min`, minutes after midnight (may run over midnight; equal = no night). The panel switches between `brightness` from `settings` and this by itself every minute, also without Home Assistant. |
 | `night_now` | `enabled` bool | Keeps the screen at "Display brightness dimmed", also when touched, e.g. while the alarm is armed; a message is not dimmed; off = dimmed only without a touch. Not kept over a restart. Use this instead of another `brightness` in `settings`, which changes the entity "Display brightness". |
 | `cleaning` | `seconds` int (1-600) | Cleaning mode: touch is off for this long; the clock page shows the seconds left, then home. Also a button entity "Cleaning mode" (30 s). |
@@ -287,8 +289,8 @@ The integration updates panels one by one or all at once, in two parts:
 
 1. The panel starts and fires `boot`. When Home Assistant connects later than that, it gets a `config_request` instead.
 2. The integration sends `settings`, `theme`, `grid_pages`, `grid_page` per page, `slot` per slot, the home page
-   (`home_text`, `home_value`, `chip`, `hw_bar`), `entity_pages` with `entity_page` and `entity_row`, `weather_day`,
-   `screensaver`, `qrcode`, `utilities` with `utility`, `night`, `timer_page`, `wakeups` with `wakeup`, `thermostat`, `calibration` and
+   (`home_text`, `home_value`, `home_places`, `chip`, `hw_bar`), `entity_pages` with `entity_page` and `entity_row`, `weather_day`,
+   `screensaver`, `qrcode`, `utilities` with `utility`, `relay_fallback`, `night`, `timer_page`, `wakeups` with `wakeup`, `thermostat`, `calibration` and
    `alarm`, each only when it is in use, then `config_done`.
 3. Without `config_done` within 20 s the panel fires `config_request`, and does that again every 60 s.
 
@@ -297,7 +299,7 @@ A changed profile only needs the changed actions and a new `config_done`.
 ## Without Home Assistant
 
 While Home Assistant is away, what needs it is grey and a tap on it sends nothing (ADR 0047). The panel keeps the last
-settings, theme, room name and slots in flash, but no values. After a return it fires `config_request` and stays grey until
+settings, theme, room name, slots, `home_places` and `relay_fallback` in flash, but no values. After a return it fires `config_request` and stays grey until
 `config_done`: answer with everything, values included. Sending it all again leaves the open page and a message as they are;
 only a page that no longer exists goes home. Events of the time in between are not sent later, such as `notify_closed` and
 `timer`. An open details, graph or cover page is not asked for: send it again when the panel's sensor *Detailed entity* names one.

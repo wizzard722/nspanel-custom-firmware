@@ -347,6 +347,7 @@ struct Settings {
   std::string language{"nl"};
   bool relay1_local{true};
   bool relay2_local{true};
+  bool relay_fallback[2]{false, false};  // a button that needs Home Assistant switches its relay while that is away (ADR 0058)
   int home_after_s{0};
   std::string decimal_separator{"."};
   int temp_decimals{1};
@@ -556,6 +557,8 @@ struct State {
   uint32_t shown_seq{0};  // seq of the message whose timeout and sound have started
   std::string temp_out, temp_in, status, weather_icon, room;
   HomeValue values[HOME_VALUES];
+  bool placed{false};  // Home Assistant chose what each tile shows (ADR 0059); else they are filled in order
+  int8_t places[HOME_TILES]{};
   Chip chips[CHIPS];
   Dimming dimming;
   bool bluetooth{false};  // the Bluetooth proxy works: its icon stands before the chips
@@ -662,6 +665,7 @@ inline bool keep(Kept &k, State &s) {
   if (kept_version != version) return false;
   auto &st = s.settings;
   k(st.time_format), k(st.date_format), k(st.language), k(st.relay1_local), k(st.relay2_local);
+  k(st.relay_fallback), k(s.placed), k(s.places);
   k(st.decimal_separator), k(st.temp_decimals), k(st.temp_unit), k(st.unit_space);
   k(st.night_brightness), k(st.night_from), k(st.night_to);
   k(s.theme.color), k(s.theme.name), k(s.room);
@@ -1571,6 +1575,9 @@ inline std::string temp_in_text() {
   return format_number(s.own_temp, st.temp_decimals) + (st.unit_space ? " " : "") + st.temp_unit;
 }
 
+// Without a first day the weather page would be empty.
+inline bool has_weather() { return !state().weather[0].day.empty(); }
+
 // The page ring: home, its buttons, the grid pages, entity pages, weather, utilities, timer, stopwatch, alarm clocks, thermostat, climate, media, alarm,
 // then the QR code page, each while it is in use. Swiping and the dots in the top bar go through it.
 struct RingEntry {
@@ -1597,7 +1604,7 @@ inline uint8_t ring_entries(RingEntry *out) {
     if (slots_used(p, TILES + 1, 2 * TILES)) out[n++] = {PAGE_GRID, p, 1};
   }
   for (uint8_t i = 1; i <= s.ent_count; i++) out[n++] = {PAGE_ENTITIES, i, 0};
-  if (!s.weather[0].day.empty()) out[n++] = {PAGE_WEATHER, 0, 0};
+  if (has_weather()) out[n++] = {PAGE_WEATHER, 0, 0};
   if (s.utilities_on) out[n++] = {PAGE_UTILITIES, 0, 0};
   if (s.timer.on) out[n++] = {PAGE_TIMER, 0, 0};
   if (s.stopwatch.on) out[n++] = {PAGE_STOPWATCH, 0, 0};
@@ -1653,7 +1660,6 @@ inline uint8_t wake_page() {
   const auto &s = state();
   const int page = s.settings.wake_page;
   if (page == WAKE_LAST) return s.last_page;
-  if (page == PAGE_WEATHER) return PAGE_WEATHER;
   if (page == PAGE_THERMOSTAT && select_thermostat()) {
     pull(page, PAGE_HOME);
     return page;
@@ -1740,27 +1746,37 @@ inline void draw_top(Nextion *d, const std::string &page_title) {
   draw_dots(d);
 }
 
-// The tiles on home (mockup 1): the indoor temperature, then the values in use.
-inline uint8_t home_tiles(int8_t *out) {  // 0 = indoor temperature, 1-4 = a value
-  uint8_t n = 0;
+// What the tiles on home show (mockup 1): -1 = nothing, 0 = the indoor temperature, 1-5 = a value. In the chosen places,
+// else the ones in use one after the other.
+inline void home_tiles(int8_t *out) {
+  const auto &s = state();
   const std::string temp_in = temp_in_text();
-  if (!temp_in.empty() && temp_in != " ") out[n++] = 0;  // a space: hidden in Home Assistant
-  for (int8_t v = 1; v <= HOME_VALUES; v++)
-    if (!state().values[v - 1].value.empty()) out[n++] = v;
-  return n;
+  const auto used = [&](int8_t item) {
+    if (item == 0) return !temp_in.empty() && temp_in != " ";  // a space: hidden in Home Assistant
+    return item > 0 && item <= HOME_VALUES && !s.values[item - 1].value.empty();
+  };
+  std::fill_n(out, HOME_TILES, -1);
+  int n = 0;
+  if (s.placed) {
+    for (; n < HOME_TILES; n++)
+      if (used(s.places[n])) out[n] = s.places[n];
+    return;
+  }
+  for (int8_t item = 0; item <= HOME_VALUES && n < HOME_TILES; item++)
+    if (used(item)) out[n++] = item;
 }
 
 inline void draw_home_tiles(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_HOME) return;
   int8_t what[HOME_TILES];
-  const uint8_t used = home_tiles(what);
+  home_tiles(what);
   const uint16_t bg = theme_color(THEME_TILE);
   char name[8];
   for (int n = 1; n <= HOME_TILES; n++) {
     const Point &at = HOME_TILE_AT[n - 1];
     snprintf(name, sizeof(name), "v%d", n);
-    if (n > used) {
+    if (what[n - 1] < 0) {
       hide_box(d, name, at.x, at.y, HOME_TILE_W, HOME_TILE_H);
       continue;
     }
@@ -1902,14 +1918,19 @@ inline void bluetooth_tick(Nextion *d) {
 #endif
 }
 
+// Whether a short press on the left (0) or right (1) hardware button switches its relay now.
+inline bool button_switches(int i) {
+  const auto &st = state().settings;
+  return (i == 0 ? st.relay1_local : st.relay2_local) || (state().offline && st.relay_fallback[i]);
+}
+
 // The hardware buttons that are on: a line at the bottom, above the button.
 inline void draw_bars(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_HOME) return;
-  const bool local[] = {s.settings.relay1_local, s.settings.relay2_local};
   bool on[2];
   // Without Home Assistant: the relay when the button switches it, unless the bar is hidden; else nothing is known
-  for (int i = 0; i < 2; i++) on[i] = s.offline ? s.bar[i] >= 0 && local[i] && s.relay[i] : s.bar[i] > 0;
+  for (int i = 0; i < 2; i++) on[i] = s.offline ? s.bar[i] >= 0 && button_switches(i) && s.relay[i] : s.bar[i] > 0;
   for (int i = 0; i < 2; i++) {
     const char *name = i == 0 ? "t_hwl" : "t_hwr";
     const uint16_t color = theme_color(on[i] ? THEME_ACCENT : THEME_BG);
@@ -3180,7 +3201,8 @@ inline bool needs_ha(uint8_t page, uint8_t component) {
     case PAGE_HOME: {
       const uint8_t tile = home_tile_for(component);
       int8_t what[HOME_TILES];
-      return tile > 0 && tile <= home_tiles(what) && what[tile - 1] > 0;
+      home_tiles(what);
+      return tile > 0 && what[tile - 1] > 0;
     }
     case PAGE_GRID: {
       const uint8_t tile = tile_for(component);

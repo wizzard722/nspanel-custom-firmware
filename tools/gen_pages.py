@@ -48,8 +48,8 @@ BACKGROUND_COLORS = {  # text and muted of the integration's theme with the same
 SCREEN_W, SCREEN_H, USABLE_W = 480, 320, 450
 
 HOME_SLOTS = 7
-HOME_VALUES = 4
-HOME_TILES = 5  # indoor temperature and the 4 values; 3 in a row
+HOME_VALUES = 5
+HOME_TILES = 5  # the indoor temperature and values; 3 in a row
 TILES = 6  # tiles on a grid page, 3 x 2; more slots go on a second part of the page
 CLIMATE_ROWS = 3
 ENTITY_ROWS = 8
@@ -513,13 +513,13 @@ def wall_table(pages: list[Page]) -> list[str]:
 def build() -> tuple[list[Page], list[str]]:
     defs: list[str] = []
 
-    # ---- page 0: home (mockup 1): clock, weather, and the indoor temperature and 4 values on tiles ----
+    # ---- page 0: home (mockup 1): clock, weather, and the indoor temperature and values on tiles ----
     home = Page("home")
     home.wallpaper()
     top_bar(home)
     for n in range(1, CHIP_PLACES + 1):  # from the right; the firmware fills them without gaps
-        home.add(**drawn(text(f"c{n}", 384 - (n - 1) * 32, 0, 32, 32, "Icons32", MUTED, 1, "", 4)))
-    home.add(**drawn(text("i_bt", 384, 0, 32, 32, "Icons16", MUTED, 1, "", 4)))  # in the place of c1, small as i_wifi
+        home.add(**drawn(text(f"c{n}", 384 - (n - 1) * 32, 0, 32, 32, "Icons16", MUTED, 1, "", 4)))  # small as i_wifi
+    home.add(**drawn(text("i_bt", 384, 0, 32, 32, "Icons16", MUTED, 1, "", 4)))  # in the place of c1
     home.add(**text("t_time", 18, 28, 290, 110, "Inter110", txt="00:00", maxl=8))
     home.add(**text("t_date", 14, 132, 230, 24, "Inter19", MUTED, maxl=40))
     home.add(**text("i_weather", 388, 48, 48, 48, "Icons48", ACCENT, 1, "", 8))

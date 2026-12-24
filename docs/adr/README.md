@@ -62,3 +62,5 @@ set the status to *Proposed* until it is accepted.
 | [0055](0055-screensaver.md) | A screensaver that moves, with weather or pictures | Accepted |
 | [0056](0056-alarm-button-on-home.md) | A button for the alarm on home, beside the QR code | Accepted |
 | [0057](0057-measure-self-heating.md) | The panel measures its own self-heating | Accepted |
+| [0058](0058-relay-fallback.md) | A hardware button switches its relay while Home Assistant is away | Accepted |
+| [0059](0059-places-on-home.md) | A chosen place for each item on home | Accepted |

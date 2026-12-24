@@ -42,7 +42,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "1.0.0"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "1.0.1"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -295,7 +295,7 @@ api:
             else ESP_LOGW("nspanel", "home_text: unknown field %s", field.c_str());
             if (s.display_page == nspanel_custom::PAGE_CLOCK) nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
 
-    - action: home_value  # one of the 4 values on home: a formatted value (the icon is not shown since 0.12.0)
+    - action: home_value  # one of the 5 values on home: a formatted value (the icon is not shown since 0.12.0)
       variables:
         index: int
         icon: string
@@ -318,6 +318,22 @@ api:
             auto &v = nspanel_custom::state().values[index - 1];
             v.label = label;
             v.color = std::max<int>(-1, std::min<int>(color, 65535));
+            nspanel_custom::draw_home_tiles(id(disp1));
+
+    - action: home_places  # what each tile on home shows (ADR 0059): -1 nothing, 0 the indoor temperature, 1-5 a value
+      variables:
+        v1: int
+        v2: int
+        v3: int
+        v4: int
+        v5: int
+      then:
+        - lambda: |-
+            auto &s = nspanel_custom::state();
+            const int places[] = {v1, v2, v3, v4, v5};
+            for (int n = 0; n < nspanel_custom::HOME_TILES; n++)
+              s.places[n] = places[n] < 0 || places[n] > nspanel_custom::HOME_VALUES ? -1 : places[n];
+            s.placed = true;
             nspanel_custom::draw_home_tiles(id(disp1));
 
     - action: chip  # one of the 7 status icons in the top bar; an empty icon hides it
@@ -404,6 +420,8 @@ api:
             w.extra = extra;
             nspanel_custom::draw_weather_day(id(disp1), day);
             nspanel_custom::draw_dots(id(disp1));
+            if (!nspanel_custom::has_weather() && nspanel_custom::state().display_page == nspanel_custom::PAGE_WEATHER)
+              nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
 
     - action: screensaver  # after idle_s seconds without a touch (0 = off); sets "Timeout screensaver"
       variables:
@@ -628,6 +646,17 @@ api:
             nspanel_custom::set_from_ha(id(display_brightness), nspanel_custom::HA_BRIGHTNESS,
                                         std::max<int>(1, std::min<int>(brightness, 100)));
             nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
+
+    - action: relay_fallback  # while Home Assistant is away, a hardware button that needs it switches its relay (ADR 0058)
+      variables:
+        relay1: bool
+        relay2: bool
+      then:
+        - lambda: |-
+            auto &fallback = nspanel_custom::state().settings.relay_fallback;
+            fallback[0] = relay1;
+            fallback[1] = relay2;
+            nspanel_custom::draw_bars(id(disp1));
 
     - action: night  # night brightness between from_min and to_min (minutes after midnight; equal = off)
       variables:
@@ -2010,10 +2039,11 @@ script:
             }
             return;
           }
-          if (!long_press && (right ? s.settings.relay2_local : s.settings.relay1_local) &&
-              id(thermostat_relay) != (right ? 2 : 1)) {
+          if (!long_press && nspanel_custom::button_switches(right) && id(thermostat_relay) != (right ? 2 : 1)) {
             if (right) id(relay2).toggle();
             else id(relay1).toggle();
+            // In place of Home Assistant: no event too, which may arrive just after a return and switch the light as well
+            if (!(right ? s.settings.relay2_local : s.settings.relay1_local)) return;
           }
           id(ev_hw_button).execute(right ? "right" : "left", long_press ? "long" : "short");
 
@@ -2414,7 +2444,10 @@ display:
 
             if (page_id == nc::PAGE_CLOCK) { nc::go_page(id(disp1), nc::wake_page()); return; }
             if (page_id == nc::PAGE_HOME) {
-              if (component_id == nc::HOME_WEATHER) { nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_WEATHER); return; }
+              if (component_id == nc::HOME_WEATHER) {
+                if (nc::has_weather()) nc::go_page(id(disp1), nc::PAGE_WEATHER);
+                return;
+              }
               if (const uint8_t opens = nc::home_button_page(component_id)) { nc::go_page(id(disp1), opens); return; }
               if (component_id == nc::HOME_CLOCK) {
                 if (long_press) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_DIAG);
@@ -2422,7 +2455,8 @@ display:
               }
               const uint8_t tile = nc::home_tile_for(component_id);
               int8_t what[nc::HOME_TILES];
-              if (tile > 0 && tile <= nc::home_tiles(what) && what[tile - 1] > 0)
+              nc::home_tiles(what);
+              if (tile > 0 && what[tile - 1] > 0)
                 id(ev_tap).execute(nc::TAP_PAGE_VALUES, what[tile - 1], action);
             } else if (page_id == nc::PAGE_GRID) {
               const uint8_t tile = nc::tile_for(component_id);

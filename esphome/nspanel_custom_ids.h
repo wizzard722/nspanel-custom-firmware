@@ -99,7 +99,7 @@ static const uint8_t BOOT_LOG_LINES = 14;
 static const uint8_t BOOT_CARDS = 9;
 static const uint8_t HOME_SLOTS = 7;
 static const uint8_t GRID_SLOTS = 8;
-static const uint8_t HOME_VALUES = 4;
+static const uint8_t HOME_VALUES = 5;
 static const uint8_t CHIPS = 7, CHIP_PLACES = 8;
 
 // Component IDs that report touches.
@@ -721,14 +721,14 @@ struct WallText {
 static const WallText WALL_TEXTS[] = {
     {0, "t_top", 12, 6, 148, 20, 0, 0},
     {0, "i_wifi", 420, 6, 24, 20, 8, 1},
-    {0, "c1", 384, 0, 32, 32, 9, 1},
-    {0, "c2", 352, 0, 32, 32, 9, 1},
-    {0, "c3", 320, 0, 32, 32, 9, 1},
-    {0, "c4", 288, 0, 32, 32, 9, 1},
-    {0, "c5", 256, 0, 32, 32, 9, 1},
-    {0, "c6", 224, 0, 32, 32, 9, 1},
-    {0, "c7", 192, 0, 32, 32, 9, 1},
-    {0, "c8", 160, 0, 32, 32, 9, 1},
+    {0, "c1", 384, 0, 32, 32, 8, 1},
+    {0, "c2", 352, 0, 32, 32, 8, 1},
+    {0, "c3", 320, 0, 32, 32, 8, 1},
+    {0, "c4", 288, 0, 32, 32, 8, 1},
+    {0, "c5", 256, 0, 32, 32, 8, 1},
+    {0, "c6", 224, 0, 32, 32, 8, 1},
+    {0, "c7", 192, 0, 32, 32, 8, 1},
+    {0, "c8", 160, 0, 32, 32, 8, 1},
     {0, "i_bt", 384, 0, 32, 32, 8, 1},
     {0, "t_time", 18, 28, 290, 110, 7, 0},
     {0, "t_date", 14, 132, 230, 24, 1, 0},

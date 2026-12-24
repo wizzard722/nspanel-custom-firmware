@@ -30,7 +30,7 @@ see [docs/api.md](docs/api.md). What is done and what follows: [docs/plan.md](do
 ## Screen
 
 - **boot**: start-up steps, device facts and an ESPHome-style log.
-- **home**: room, status chips, clock, date, weather, a status line, the indoor temperature and 4 values. Swipe for the
+- **home**: room, status chips, clock, date, weather, a status line, the indoor temperature and values on 5 tiles. Swipe for the
   other pages.
 - **buttons** (7, and 4 pages of 8), **media**, **entities** (4 x 8 values), **utilities**, **timer**, **alarm** and
   **QR code**: one ring of pages, previous/next.
