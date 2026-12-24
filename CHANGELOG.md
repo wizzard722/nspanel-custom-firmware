@@ -3,7 +3,10 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
-## 0.12.0
+## 0.12.1
+
+0.12.0 was the test build before this one; it was never released. Every build to install has its own number now
+(ADR 0037), so the panel sees that the TFT is new and updates it by itself.
 
 Not released yet. The new screens ran on a simulated display, not on a real panel.
 
