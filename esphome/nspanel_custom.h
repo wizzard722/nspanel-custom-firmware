@@ -34,7 +34,6 @@ using esphome::nextion::Nextion;
 static const char *const API_VERSION = "1";
 static const char *const FIRMWARE_VERSION = ESPHOME_PROJECT_VERSION;  // esphome > project > version
 static const uint8_t MAX_GRID_PAGES = 4;
-static const uint16_t COLOR_UNAVAILABLE = 0x4208;  // dark grey
 static const uint16_t COLOR_ALARM = 0xF800;        // red
 static const uint8_t PAGE_EVENT_BUTTONS = 7;  // the 7 buttons of page 0
 static const uint8_t PAGE_EVENT_NOTIFY = 9;
@@ -331,6 +330,7 @@ struct State {
   uint8_t media_shown{SOURCE_RING};
   uint8_t opened_from{PAGE_HOME};  // page to go back to from an opened climate or media page
   int8_t pending_page{-1};         // opens when the display is awake
+  bool slept{false};               // the display was asleep at the last awake_tick
   bool missed_draw{false};         // the display opened a page while ESPHome still took it for asleep
   std::string diag[DIAG_ROWS][2];  // key and value of each row
   uint16_t cleaning_left{0};  // seconds of cleaning mode left: touch is off
@@ -650,8 +650,9 @@ inline void draw_tile(Nextion *d, int n, const Slot &slot) {
   const uint16_t border = theme_color(on ? THEME_ACCENT : THEME_NAV);
   if (changed_value(std::string(name) + ".centered", slot.centered)) sent().value.erase(std::string(name) + ".box");
   const bool redrawn = draw_box(d, name, at.x, at.y, TILE_W, TILE_H, 9, bg, border);
-  const uint16_t icon = slot.state < 0 ? COLOR_UNAVAILABLE : on ? slot.color_on : slot.color_off;
-  const uint16_t label = slot.state < 0 ? COLOR_UNAVAILABLE : theme_color(THEME_TEXT);
+  const uint16_t dimmed = mix(theme_color(THEME_MUTED), bg, 40);  // unavailable
+  const uint16_t icon = slot.state < 0 ? dimmed : on ? slot.color_on : slot.color_off;
+  const uint16_t label = slot.state < 0 ? dimmed : theme_color(THEME_TEXT);
   const uint16_t info = on ? mix(theme_color(THEME_ACCENT), theme_color(THEME_TEXT), 50) : theme_color(THEME_MUTED);
   snprintf(name, sizeof(name), "g%d%c", n, slot.centered ? 'j' : 'i');
   text_on(d, name, slot.icon, icon, bg, redrawn);
@@ -921,7 +922,11 @@ inline void draw_chips(Nextion *d) {
   }
   for (; n <= CHIPS; n++) {
     snprintf(name, sizeof(name), "c%d", n);
-    text(d, name, "");
+    auto &old = sent().text[name];
+    if (old.empty()) continue;
+    // Painted over, not emptied: the display paints a changed text later, and then over the dots
+    draw(d, "fill %d,0,32,32,%u", 384 - (n - 1) * 32, theme_color(THEME_BG));
+    old.clear();
   }
   if (changed_value("chips", chips_used())) sent().value.erase("dots.box");  // they may have stood over the dots
   draw_dots(d);
@@ -1526,7 +1531,13 @@ inline void source_changed(Nextion *d, uint8_t page) {
 // Every 250 ms: what had to wait until ESPHome knew that the display is awake. True: draw the page now.
 inline bool awake_tick(Nextion *d) {
   auto &s = state();
-  if (d->is_sleeping()) return false;
+  if (d->is_sleeping()) {
+    s.slept = true;
+    return false;
+  }
+  // A display that wakes paints its texts again, but not what was drawn on the page: open it again
+  if (s.slept && s.pending_page < 0) s.pending_page = s.display_page;
+  s.slept = false;
   if (s.pending_page >= 0) {
     const uint8_t page = s.pending_page;
     s.pending_page = -1;

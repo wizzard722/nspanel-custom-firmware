@@ -60,6 +60,12 @@ class ScreensTest(unittest.TestCase):
                 self.assertNotRegex(command, r"^(home|grid|thermostat|media)\.bco=", name)
                 app.send(command)
             pngs[name] = app.screen()["png"]
+            # The real display paints a changed component later than the commands behind it: nothing may be lost then
+            for component in dict.fromkeys(re.findall(r"^(\w+)\.\w+=", "\n".join(commands), re.M)):
+                if f"vis {component},0" not in commands:
+                    app.send(f"ref {component}")
+            with self.subTest(name, late=True):
+                self.assertTrue(app.screen()["png"] == pngs[name], "a changed component covers a shape")
             if out := os.environ.get("SCREENS_OUT"):
                 (Path(out) / f"{name}.png").write_bytes(pngs[name])
         # A change drawn over a page looks the same as the page drawn anew
@@ -102,6 +108,10 @@ class TouchTest(unittest.TestCase):
                     app.release()
                     swipe = 251 if x < 225 else 250
                     self.assertIn(bytes((0x65, app_page(page), swipe, 0)), app.line.read(1000), f"{page} {x},{y}")
+
+    def test_cross(self):
+        for page in ("grid", "thermostat", "media"):
+            self.assertEqual(self.touch(page, (430, 12), (430, 12))[-1], (app_page(page), 245, 0))
 
     def test_zones(self):
         self.assertEqual(self.touch("media", (247, 275), (247, 275))[-1], (16, 220, 0))

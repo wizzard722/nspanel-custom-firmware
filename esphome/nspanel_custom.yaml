@@ -1822,8 +1822,10 @@ display:
             if (touched == 0) return;  // the press was not seen, e.g. the touch that woke the display
             const bool swipe = component_id == nc::SWIPE_LEFT || component_id == nc::SWIPE_RIGHT;
             if (swipe || (nc::has_top_bar(page_id) && component_id == touched &&
-                          (component_id == nc::TOP_HOME || component_id == nc::TOP_PREV || component_id == nc::TOP_NEXT))) {
-              if (nc::opened_shown()) nc::go_page(id(disp1), s.opened_from);
+                          (component_id == nc::TOP_HOME || component_id == nc::TOP_PREV || component_id == nc::TOP_NEXT ||
+                           component_id == nc::TOP_CLOSE))) {
+              if (component_id == nc::TOP_CLOSE) nc::go_page(id(disp1), nc::PAGE_HOME);
+              else if (nc::opened_shown()) nc::go_page(id(disp1), s.opened_from);
               else if (component_id == nc::TOP_HOME) { if (page_id != nc::PAGE_HOME) nc::go_page(id(disp1), nc::PAGE_HOME); }
               else if (nc::ring_go(id(disp1), component_id == nc::SWIPE_LEFT || component_id == nc::TOP_NEXT ? 1 : -1))
                 id(ev_page).execute(nc::event_page());

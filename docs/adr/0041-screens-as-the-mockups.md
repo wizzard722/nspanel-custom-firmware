@@ -18,11 +18,12 @@ event. It does have drawing commands (`fill`, `cirs`, `xstr`) and gives the plac
 
 - **Shapes are drawn by the firmware** with drawing commands, under text components: tiles, dots, the arc, bars and
   round buttons. A shape is sent only when its look changed, like every text (ADR 0022).
-- **Touch areas are hotspots.** Their code in the TFT tells a tap from a swipe (60 px) and sends the touch message
+- **Touch areas are hotspots.** Their code in the TFT tells a tap from a swipe (30 px) and sends the touch message
   ESPHome already knows, with component 250 (left) or 251 (right) for a swipe. Mode buttons and the volume bar are one
   hotspot each that reports the zone touched; on the volume bar a slide sets the volume. The display gives a touch only
   to the last component at that place, so the areas for swiping come after all texts. `tools/gen_pages.py` generates this code.
 - **Navigation:** swipe, or tap left or right of the page dots; tap the title to go home. Home is part of the page ring.
+  The other pages have a cross at the top right, which always goes to home (Paul, after the first test on a panel).
   Pages that are not redrawn (entities, utilities, timer, alarm, QR code) keep their buttons.
 - **Home** shows the indoor temperature and the values on at most 5 tiles, 3 in a row, each with a name
   (`home_value_label`) instead of an icon. Its 7 buttons are on a page of their own, right after home.

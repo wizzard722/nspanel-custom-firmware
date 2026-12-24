@@ -302,4 +302,12 @@ int main() {
   assert(!awake_tick(d) && s.pending_page < 0 && !s.missed_draw);  // opens the page, which draws itself
   s.missed_draw = true;
   assert(awake_tick(d));
+  picture("woken");  // the display painted its texts over the tiles: the page is opened again
+  open(PAGE_GRID);
+  d->sleeping = true;
+  assert(!awake_tick(d));
+  d->sleeping = false;
+  assert(!awake_tick(d) && outbox().page_opening && outbox().page == PAGE_GRID);
+  page_opened(PAGE_GRID);
+  assert(!awake_tick(d) && !outbox().page_opening);
 }
