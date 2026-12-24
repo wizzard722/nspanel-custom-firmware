@@ -3,9 +3,9 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
-## Unreleased
+## 0.12.2
 
-Not on a real panel yet.
+Not released yet, and not on a real panel yet.
 
 - New sensors: **Current page**, **Detailed entity** and **Notification unread**.
 - New settings on the device page (ADR 0043): **Display brightness**, **Display brightness dimmed**, **Display brightness
@@ -17,7 +17,10 @@ Not on a real panel yet.
 - What you set on these entities, and on **Temperature offset**, stays when the panel reconnects. The profile of NSPanel
   Control only changes it when its own value changes.
 
-## 0.12.0
+## 0.12.1
+
+0.12.0 was the test build before this one; it was never released. Every build to install has its own number now
+(ADR 0037), so the panel sees that the TFT is new and updates it by itself.
 
 Not released yet. The new screens ran on a simulated display, not on a real panel.
 
