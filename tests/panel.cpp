@@ -307,6 +307,13 @@ int main() {
   limits.running = true;
   limits.add(-100000);
   assert(limits.left_s == 0 && !limits.running);
+  limits.turn(60, -1);
+  assert(limits.left_s == 59 * 60);  // a wheel of its own: the hours stay
+  limits.turn(60, 10);
+  assert(limits.left_s == 9 * 60);
+  limits.turn(3600, -1);
+  limits.turn(1, 5);
+  assert(limits.left_s == 23 * 3600 + 9 * 60 + 5);
   s.stopwatch.toggle();
   esphome::now_ms += 61000;
   assert(s.stopwatch.elapsed_ms() == 61000);

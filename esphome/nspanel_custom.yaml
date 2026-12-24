@@ -1554,6 +1554,12 @@ script:
           id(buzzer).stop();
           nspanel_custom::draw_timer(id(disp1));
 
+  - id: timer_changed  # one event when the time has been set, not one for each number passed
+    mode: restart
+    then:
+      - delay: 1s
+      - lambda: id(ev_timer).execute("timer", "changed", nspanel_custom::state().timer.left_s);
+
   - id: stopwatch_key  # start or stop, or back to zero
     parameters:
       reset: bool
@@ -1584,9 +1590,9 @@ script:
             } else if (s.timer.done) {
               id(silence_timer).execute();
             } else {
-              s.timer.add(!right ? 3600 : long_press ? 600 : 60);
+              s.timer.turn(right ? 60 : 3600, right && long_press ? 10 : 1);
               nspanel_custom::draw_timer(id(disp1));
-              id(ev_timer).execute("timer", "changed", s.timer.left_s);
+              id(timer_changed).execute();
             }
             return;
           }
@@ -1884,6 +1890,20 @@ display:
               id(touch_component) = component_id;
               return;
             }
+            if (page_id == nc::PAGE_TIMER && component_id >= nc::WHEEL_HOUR && component_id <= nc::WHEEL_SECOND + 1) {
+              if (id(touch_component) == 0) return;
+              if (s.timer.done) {  // it rings: only stop that
+                id(touch_component) = 0;
+                id(silence_timer).execute();
+                return;
+              }
+              if (s.timer.running) return;
+              const int unit = component_id >= nc::WHEEL_SECOND ? 1 : component_id >= nc::WHEEL_MINUTE ? 60 : 3600;
+              s.timer.turn(unit, (component_id - nc::WHEEL_HOUR) % 2 ? -1 : 1);
+              nc::draw_timer(id(disp1));
+              id(timer_changed).execute();
+              return;
+            }
             // Released. The top bar and swipes work the same on every page that has them (firmware ADR 0041).
             const uint8_t touched = id(touch_component);
             id(touch_component) = 0;
@@ -1951,17 +1971,12 @@ display:
             } else if (page_id == nc::PAGE_TIMER) {
               auto &t = s.timer;
               if (t.done) { id(silence_timer).execute(); return; }  // it rings: any key only stops that
-              const int minutes = long_press ? 10 : 1;
-              const int add = component_id == nc::TIMER_HOUR_UP ? 3600 : component_id == nc::TIMER_HOUR_DOWN ? -3600
-                              : component_id == nc::TIMER_MINUTE_UP ? 60 * minutes
-                              : component_id == nc::TIMER_MINUTE_DOWN ? -60 * minutes : 0;
-              if (add != 0) {
-                t.add(add);
-                id(ev_timer).execute("timer", "changed", t.left_s);
-              } else if (component_id == nc::TIMER_START && t.left_s > 0) {
+              if (component_id == nc::TIMER_START && t.left_s > 0) {
+                id(timer_changed).stop();
                 t.running = !t.running;
                 id(ev_timer).execute("timer", t.running ? "started" : "paused", t.left_s);
               } else if (component_id == nc::TIMER_RESET) {
+                id(timer_changed).stop();
                 t.running = false;
                 t.left_s = 0;
                 id(ev_timer).execute("timer", "reset", 0);

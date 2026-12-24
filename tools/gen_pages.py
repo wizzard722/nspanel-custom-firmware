@@ -61,8 +61,6 @@ ICON_PAUSE = "\ue3e3"          # mdi:pause
 ICON_RESTART = "\ue708"        # mdi:restart
 ICON_BACKSPACE = "\ue06d"      # mdi:backspace
 ICON_CHECK = "\ue12b"          # mdi:check
-ICON_UP = "\ue142"             # mdi:chevron-up
-ICON_DOWN = "\ue13f"           # mdi:chevron-down
 ICON_CLOSE = "\ue155"          # mdi:close
 ICON_PLUS = "\ue414"           # mdi:plus
 ICON_MINUS = "\ue373"          # mdi:minus
@@ -192,13 +190,14 @@ class Page:
 
 
     def hotspot(self, name: str, x: int, y: int, w: int, h: int, zones: tuple[int, int, int] | None = None,
-                touch_id: int = 0, swipe: bool = True) -> int:
+                touch_id: int = 0, swipe: bool = True, wheel: int = 0) -> int:
         """An invisible touch area over what is drawn; a swipe that starts on it changes the page (ADR 0041).
 
         The display's code tells a swipe from a tap and sends the same touch message ESPHome knows (0x65), with
         SWIPE_LEFT or SWIPE_RIGHT as the component. `zones` is (first ID, number, width): the area then reports the
         ID of the zone that is touched, for the mode buttons and the volume bar. `touch_id` is reported instead of the
-        component's own ID. Without `swipe` the finger may slide over it: the volume bar.
+        component's own ID. Without `swipe` the finger may slide over it: the volume bar. With `wheel` it
+        turns when the finger moves up or down: each WHEEL_PX reports that ID (up) or the next one (down).
 
         On release this display only knows where the touch began (tch2), so a timer follows the finger (swipe_timer).
         """
@@ -218,7 +217,7 @@ class Page:
             send = [f"  printh 65 {page_id:02x} {cid:02x} 00 ff ff ff"]
         self.events += [
             f"on {name}.down:", "  sys0=tch0", "  sys1=tch1", "  tx=tch0", f"  moved={0 if swipe else 2}",
-            "  tm_touch.en=1", *down,
+            *([f"  wheel={wheel}"] if self.name == "timer" else []), "  tm_touch.en=1", *down,
             f"on {name}.up:", "  tm_touch.en=0",
             *(["  if(moved==0)", "  {", *["  " + line for line in send], "  }else if(moved==1)", "  {",
                f"    printh 65 {page_id:02x} 00 00 ff ff ff", "  }"] if swipe else send),
@@ -228,7 +227,8 @@ class Page:
     def swipe_timer(self) -> None:
         """Follows the finger while a hotspot is touched: a swipe is reported as soon as it is long enough.
 
-        `moved` is 0 for a tap, 1 when the finger moved up or down, 2 on an area where it may slide, 3 after a swipe. `tx` is where the finger is.
+        `moved` is 0 for a tap, 1 when the finger moved up or down, 2 on an area where it may slide, 3 after a swipe.
+        `tx` is where the finger is.
         """
         page_id = PAGE_IDS[self.name]
         self.add(name="tm_touch", type="timer", tim=50, en=0)
@@ -238,8 +238,20 @@ class Page:
             "      dx=0-dx", f"      swipe={SWIPE_LEFT}", "    }",
             f"    if(moved<2&&dx>{SWIPE_PX}&&dx>dy)", "    {", "      moved=3", f"      printh 65 {page_id:02x}",
             "      prints swipe,1", "      printh 00 ff ff ff", "    }",
-            f"    if(moved==0&&dy>{SWIPE_PX})", "    {", "      moved=1", "    }", "  }",
+            f"    if(moved==0&&dy>{SWIPE_PX})", "    {", "      moved=1", "    }",
         ]
+        if self.name == "timer":  # its wheels
+            self.events += [
+                "    if(moved==1&&wheel>0)", "    {",
+                "      dx=sys1-tch1", f"      while(dx>={WHEEL_PX})", "      {", f"        dx=dx-{WHEEL_PX}",
+                f"        sys1=sys1-{WHEEL_PX}", f"        printh 65 {page_id:02x}", "        prints wheel,1",
+                "        printh 00 ff ff ff", "      }",
+                "      dx=tch1-sys1", "      swipe=wheel+1", f"      while(dx>={WHEEL_PX})", "      {",
+                f"        dx=dx-{WHEEL_PX}", f"        sys1=sys1+{WHEEL_PX}", f"        printh 65 {page_id:02x}",
+                "        prints swipe,1", "        printh 00 ff ff ff", "      }",
+                "    }",
+            ]
+        self.events.append("  }")
 
     def nx(self) -> str:
         return "\n".join([
@@ -259,6 +271,8 @@ class Page:
 SWIPE_LEFT, SWIPE_RIGHT = 250, 251
 TOP_CLOSE, TOP_BG, TOP_HOME, TOP_PREV, TOP_NEXT = 245, 246, 247, 248, 249
 SWIPE_PX = 20
+WHEEL_PX = 12  # one hour, minute or second
+WHEEL_HOUR, WHEEL_MINUTE, WHEEL_SECOND = 212, 214, 216  # finger up; the next ID is finger down
 MODE_ZONE, MODE_ZONES = 200, 12
 VOLUME_ZONE, VOLUME_ZONES = 220, 21
 PAGE_IDS = {name: n for n, name in enumerate((
@@ -538,16 +552,19 @@ def build() -> tuple[list[Page], list[str]]:
     # ---- page 11: kitchen timer: runs on the panel, the buzzer sounds at zero ----
     tmr = Page("timer")
     top_bar(tmr)
-    # Hours, minutes and seconds in columns; the arrows above and below the first two set the time
-    for name, x, w, txt in (("t_th", 12, 125, "00"), ("t_tc1", 137, 20, ":"), ("t_tm", 157, 125, "00"),
-                            ("t_tc2", 282, 20, ":"), ("t_ts", 302, 135, "00")):
-        tmr.add(**text(name, x, 92, w, 70, "Inter60", FG, 1, txt, 4))
-    tmr.add(**text("t_tstate", 302, 164, 135, 50, "Inter22", MUTED, 1, "", 40))
+    # Hours, minutes and seconds as wheels: the numbers beside the chosen one stand above and below it
+    wheels = (("t_th", 12, 125, WHEEL_HOUR), ("t_tm", 157, 125, WHEEL_MINUTE), ("t_ts", 302, 135, WHEEL_SECOND))
+    for name, x, w, _ in wheels:
+        tmr.add(**text(f"{name}0", x, 36, w, 50, "Inter44", MUTED, 1, "", 4))
+        tmr.add(**text(name, x, 90, w, 70, "Inter60", FG, 1, "00", 4))
+        tmr.add(**text(f"{name}2", x, 164, w, 50, "Inter44", MUTED, 1, "", 4))
+    tmr.add(**text("t_tc1", 137, 90, 20, 70, "Inter60", FG, 1, ":", 4))
+    tmr.add(**text("t_tc2", 282, 90, 20, 70, "Inter60", FG, 1, ":", 4))
     swipe_areas(tmr)
-    for name, x, y, icon in (("HOUR_UP", 12, 38, ICON_UP), ("HOUR_DOWN", 12, 164, ICON_DOWN),
-                             ("MINUTE_UP", 157, 38, ICON_UP), ("MINUTE_DOWN", 157, 164, ICON_DOWN)):
-        comp = f"b_t{name[0].lower()}{name.split('_')[1].lower()}"
-        touch.append((f"TIMER_{name}", tmr.add(**button(comp, x, y, 125, 50, "Icons32", icon))))
+    for name, x, w, wheel in wheels:  # a tap on the number above or below picks it
+        tmr.hotspot(f"m{name[1:]}0", x, 34, w, 54, touch_id=wheel + 1, wheel=wheel)
+        tmr.hotspot(f"m{name[1:]}", x, 88, w, 76, wheel=wheel)
+        tmr.hotspot(f"m{name[1:]}2", x, 164, w, 54, touch_id=wheel, wheel=wheel)
     touch.append(("TIMER_START", tmr.add(**button("b_tstart", 12, 226, 209, 82, "Icons32", ICON_PLAY))))
     touch.append(("TIMER_RESET", tmr.add(**button("b_treset", 228, 226, 209, 82, "Icons32", ICON_RESTART))))
 
@@ -674,6 +691,7 @@ def build() -> tuple[list[Page], list[str]]:
         "",
         "// Touches that are no component: swipes, and zones of the mode buttons and the volume bar.",
         f"static const uint8_t SWIPE_LEFT = {SWIPE_LEFT}, SWIPE_RIGHT = {SWIPE_RIGHT};",
+        f"static const uint8_t WHEEL_HOUR = {WHEEL_HOUR}, WHEEL_MINUTE = {WHEEL_MINUTE}, WHEEL_SECOND = {WHEEL_SECOND};",
         f"static const uint8_t MODE_ZONE = {MODE_ZONE}, MODE_ZONES = {MODE_ZONES};",
         f"static const uint8_t VOLUME_ZONE = {VOLUME_ZONE}, VOLUME_ZONES = {VOLUME_ZONES};",
         "",

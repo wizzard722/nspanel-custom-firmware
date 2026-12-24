@@ -21,7 +21,7 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 | `qrcode` (8) | A title, a QR code (up to 200 characters, black on white) and a line of text; the last page of the page ring |
 | `utilities` (9) | Energy dashboard: a title and **8 groups** (grid, 6 groups, home), each with an icon, a label, two values and a flow arrow (in or out); in the page ring before the QR code page |
 | `graph` (10) | The last 24 hours of a home value: a line of **288 points** (one per 5 minutes), the value now, highest, lowest and mean; back returns to the page it came from |
-| `timer` (11) | Kitchen timer: hours, minutes and seconds left, state, arrows to set hours and minutes (long press on a minute arrow: 10), start/pause and reset. While it is open the left hardware button adds an hour and the right one a minute. Runs on the panel, the buzzer rings at zero; in the page ring when enabled |
+| `timer` (11) | Kitchen timer: hours, minutes and seconds left as wheels that turn with the finger, start/pause and reset. While it is open the left hardware button adds an hour and the right one a minute. Runs on the panel, the buzzer rings at zero; in the page ring when enabled |
 | `stopwatch` (17) | Stopwatch: time and state, start/stop and reset, also with the right and left hardware button; runs on the panel; in the page ring when enabled |
 | `alarm` (12) | Alarm: title, state (in its colour), a keypad for the code (hidden when no code is needed) and up to **4 mode buttons**; in the page ring while defined |
 | `countdown` (13) | A full-screen countdown (e.g. the exit delay): title, seconds, a line of text, *Use panel* (hides it; the countdown runs on in the status line on home) and *Disarm* (opens the alarm page) |
