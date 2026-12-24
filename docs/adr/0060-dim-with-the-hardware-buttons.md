@@ -1,6 +1,6 @@
 # 0060. Dim a light with the hardware buttons after a long press
 
-- Status: Proposed (design only, nothing is built)
+- Status: Accepted
 - Date: 2026-12-24
 - Extends [ADR 0028](0028-generic-details-page.md) and [ADR 0054](0054-slider-on-the-details-page.md)
 
@@ -9,7 +9,7 @@
 Paul wants a long press on a hardware button to open a page of the light, on which the left button dims down and the
 right one dims up. When the buttons are not used for a while, the panel goes back to home.
 
-What a long press does today: nothing until the button is released. Only then does the panel send `hw_button` with
+What a long press did until now: nothing until the button is released. Only then does the panel send `hw_button` with
 `long`, and only when the button was held for at most 30 s. It never switches a relay, also not with `relayN_local` or
 `relay_fallback`. So nothing can open while the finger is still on the button.
 
@@ -55,6 +55,6 @@ What a long press does today: nothing until the button is released. Only then do
 - A connection that breaks without a goodbye is noticed after up to about 2.5 minutes (ADR 0058). Until then the slider
   moves and the light does not follow.
 - With the child lock on, dimming this way does not work: holding the left button for 5 s unlocks (ADR 0031).
-- Today opening a details page from Home Assistant does not start the time after which the panel goes home; only a touch
-  does. `details_dim` has to start it.
+- Opening a details page from Home Assistant does not start the time after which the panel goes home; only a touch does.
+  `details_dim` starts it.
 - To measure on a real panel: whether 5 s for the whole range feels right.

@@ -454,8 +454,10 @@ api:
             dt.info = info;
             for (auto &b : dt.buttons) b = nspanel_custom::DetailButton{};
             dt.slider = -1;
+            dt.dim = false;
+            s.buttons.chosen = false;
             if (s.display_page != nspanel_custom::PAGE_DETAILS) {
-              dt.back_page = s.display_page;
+              dt.back_page = s.display_page == nspanel_custom::PAGE_CLOCK ? nspanel_custom::PAGE_HOME : s.display_page;
               nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_DETAILS);
             } else {
               nspanel_custom::draw_details(id(disp1));
@@ -502,8 +504,17 @@ api:
             auto &dt = nspanel_custom::state().details;
             if (dt.key != std::string(key)) return;
             dt.slider_label = label;
-            dt.slider = std::max<int>(-1, std::min<int>(value, 100));
-            nspanel_custom::draw_detail_slider(id(disp1));
+            nspanel_custom::set_slider(id(disp1), value);
+
+    - action: details_dim  # the hardware buttons change that slider: left lowers, right raises (firmware ADR 0060)
+      variables:
+        key: string
+        idle_s: int  # back to home after this many seconds without a touch or a button; 0 = as "Timeout page"
+      then:
+        - lambda: |-
+            if (nspanel_custom::state().details.key != std::string(key)) return;
+            nspanel_custom::start_dim(id(disp1), idle_s);
+            id(idle_home).execute();
 
     - action: qrcode  # the QR code page; an empty value takes it out of the page ring
       variables:
@@ -1231,6 +1242,10 @@ interval:
             const auto &dimming = nspanel_custom::state().dimming;
             id(ev_dim).execute(dimming.slot->cover >= 0 ? "cover" : "dim", dimming.page, dimming.n, dimming.value);
           }
+          if (nspanel_custom::buttons_tick(id(disp1))) {
+            const auto &dt = nspanel_custom::state().details;
+            id(ev_detail).execute(dt.key, 0, "set", to_string(dt.slider));
+          }
           nspanel_custom::cover_tick();
           nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
           // The sensors of what is on the screen
@@ -1243,6 +1258,8 @@ interval:
     then:
       - lambda: |-
           if (!id(display_ready)) return;
+          for (const bool right : {false, true})
+            if (nspanel_custom::button_held(id(disp1), right, ${long_press_ms})) id(ev_hw_button).execute(right ? "right" : "left", "hold");
           nspanel_custom::dim_draw(id(disp1));
           nspanel_custom::cover_draw(id(disp1));
           nspanel_custom::pump(id(disp1));
@@ -2008,6 +2025,7 @@ script:
 
   # A hardware button. On the timer page it sets the time and on the stopwatch page it is a key of the stopwatch
   # (firmware ADR 0044); elsewhere, or with the screen asleep, it switches its relay and tells Home Assistant.
+  # This runs on release; a press that changed the slider of the details page is done by then (ADR 0060).
   - id: hw_button
     mode: queued
     parameters:
@@ -2016,6 +2034,7 @@ script:
     then:
       - lambda: |-
           auto &s = nspanel_custom::state();
+          if (s.buttons.dims[right]) return;
           const bool timer = s.display_page == nspanel_custom::PAGE_TIMER;
           if (!id(disp1).is_sleeping() && s.display_page == nspanel_custom::PAGE_WAKEUP) {  // as on the timer page
             id(idle_home).execute();
@@ -2159,6 +2178,8 @@ script:
                             s.display_page == nspanel_custom::PAGE_MEDIA || s.display_page == nspanel_custom::PAGE_ALARM ||
                             s.display_page == nspanel_custom::PAGE_SETTINGS || s.display_page == nspanel_custom::PAGE_COVER ||
                             s.display_page == nspanel_custom::PAGE_ALARM_CODE;
+          // buttons_tick watches the time of the details page then
+          if (s.display_page == nspanel_custom::PAGE_DETAILS && s.details.dim && s.details.idle_s > 0) return;
           if (s.settings.home_after_s > 0 && away) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
 
   # ---- notifications ----
@@ -2420,6 +2441,8 @@ display:
               if (dt.slider < 0) return;
               if (s.offline) { nc::show_hint(); id(redraw).execute(); return; }
               dt.slider = (component_id - nc::VOLUME_ZONE) * 5;
+              s.buttons.sent = dt.slider;  // told below; what Home Assistant sent before is out of date
+              s.buttons.from_ha = nc::Buttons::NOTHING;
               nc::draw_detail_slider(id(disp1));
               id(ev_detail).execute(dt.key, 0, "set", to_string(dt.slider));
               return;
@@ -2788,6 +2811,10 @@ binary_sensor:
     pin:
       number: 14
       inverted: true
+    on_press:
+      - lambda: if (nspanel_custom::button_down(id(disp1), false)) id(idle_home).execute();
+    on_release:
+      - lambda: nspanel_custom::button_up(false);
     on_click:
       - min_length: 20ms
         max_length: ${long_press_ms}ms
@@ -2826,6 +2853,10 @@ binary_sensor:
     pin:
       number: 27
       inverted: true
+    on_press:
+      - lambda: if (nspanel_custom::button_down(id(disp1), true)) id(idle_home).execute();
+    on_release:
+      - lambda: nspanel_custom::button_up(true);
     on_click:
       - min_length: 20ms
         max_length: ${long_press_ms}ms

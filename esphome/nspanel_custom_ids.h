@@ -422,6 +422,8 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {7, "t_dsl", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {7, "t_dsv", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
     {7, "b_dback", THEME_NAV, THEME_TEXT, 1, 8518, 61310, 10530, 61310, "\ue140"},
+    {7, "t_dminus", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {7, "t_dplus", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
     {8, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {8, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {8, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},

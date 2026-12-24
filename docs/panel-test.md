@@ -81,7 +81,9 @@ saw) so it can be fixed.
 | # | Step | Expected |
 | --- | --- | --- |
 | 4.1 | Short press left/right button. | Relay switches; the bar at the bottom of home follows. Event `hw_button` in HA. |
-| 4.2 | Long press (0.8 s). | Event with `action: long`; the relay does not switch. |
+| 4.2 | Long press (0.8 s). | Event with `action: hold` while you still press and `long` on release; the relay does not switch. |
+| 4.2a | With a button for a light that can dim (needs an integration that sends `details_dim`): hold the button, release, then press and hold left and right. | The light opens while you hold; minus and plus stand above the buttons. A press goes to the next ten, holding goes on, from 1 to 100%, never off. The light follows without jumps of the bar. Note whether 5 s for the whole range feels right. |
+| 4.2b | Leave the buttons alone; then do it again from the screensaver and from a screen that is off. | Home after 10 s. From the screensaver and the dark screen the light opens too. |
 | 4.3 | With the panel mounted and connected to Home Assistant for 10 minutes or more: power off for at least 75 minutes, then on. Leave the heating as it is and do not restart it for an hour. | Log: "Power was off for at least ... measuring the self-heating", an hour later "Self-heating measured"; the number Self-heating has that value. |
 | 4.3a | Look at the Temperature history of that hour, and restart the panel afterwards. | The restart gives no jump and no new measurement. Until Self-heating has a value the history shows the panel's own warm-up curve; note how long it takes to level off. |
 | 4.4 | Send a notification (action `notify`, `timeout_s: 10`, `level: warning`, `beep: true`). | Page with amber title, a beep, closes after 10 s and returns to the page before. |

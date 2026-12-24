@@ -633,7 +633,10 @@ def build() -> tuple[list[Page], list[str]]:
     det.add(**text("t_dsl", 15, 240, 100, 26, "Inter16", MUTED, 0, "", 20))
     det.add(**text("t_dsv", 380, 240, 58, 26, "Inter16", FG, 2, "", 5))
     det.hotspot("m_dslide", 118, 233, 252, 39, (VOLUME_ZONE, VOLUME_ZONES, 252 // VOLUME_ZONES), swipe=False)
-    d_back = det.add(**button("b_dback", 15, 274, 420, 44, "Icons32", ICON_PREV, bco=NAV))
+    d_back = det.add(**button("b_dback", 121, 274, 208, 44, "Icons32", ICON_PREV, bco=NAV))
+    # Above the hardware buttons: minus and plus while those change the slider (firmware ADR 0060)
+    det.add(**text("t_dminus", 15, 274, 100, 44, "Icons32", FG, 1, "", 4))
+    det.add(**text("t_dplus", 335, 274, 100, 44, "Icons32", FG, 1, "", 4))
 
     # ---- page 8: QR code (e.g. guest Wi-Fi): title, the code and a line of text; in the page ring ----
     qr = Page("qrcode")

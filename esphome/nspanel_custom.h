@@ -321,7 +321,25 @@ struct Details {
   DetailButton buttons[DETAIL_BUTTONS];
   std::string slider_label;
   int8_t slider{-1};  // 0-100, such as the speed of a fan; -1 = no slider
+  bool dim{false};    // the hardware buttons change the slider (firmware ADR 0060)
+  int idle_s{0};      // then: back to home after this many seconds without use; 0 = as set in the settings
   uint8_t back_page{PAGE_HOME};
+};
+
+// The hardware buttons, and the slider they change (firmware ADR 0060).
+struct Buttons {
+  static constexpr uint32_t REPEAT_AFTER_MS = 500;  // held this long the slider goes on
+  static constexpr uint32_t KEEP_MS = 2500;  // the value chosen is shown this long after the last step
+  static constexpr int PRESS_STEP = 10, HOLD_STEP = 5;
+  static constexpr int8_t NOTHING = -2;
+  bool down[2]{false, false};   // left, right
+  bool waits[2]{false, false};  // for the time after which this press is a long one
+  bool dims[2]{false, false};   // the last press changed the slider: its release does nothing
+  uint32_t down_ms[2]{0, 0};
+  bool chosen{false};           // the slider shows what the buttons chose
+  int8_t sent{0};               // the last value Home Assistant heard
+  int8_t from_ha{NOTHING};      // what it sent meanwhile
+  uint32_t step_ms{0};
 };
 
 struct Chip {
@@ -561,6 +579,7 @@ struct State {
   int8_t places[HOME_TILES]{};
   Chip chips[CHIPS];
   Dimming dimming;
+  Buttons buttons;
   bool bluetooth{false};  // the Bluetooth proxy works: its icon stands before the chips
   // Bars of the hardware buttons: -1 hidden, 0 off, 1 on. They follow the relays until the integration sets them.
   int8_t bar[2]{0, 0};
@@ -2152,6 +2171,8 @@ inline void draw_detail_slider(Nextion *d) {
   text(d, "t_dsv", used ? std::to_string(value) + "%" : "");
   if (used) draw_bar(d, "slider", 124, 249, 240, value * 12 / 5, control_color(theme_color(THEME_ACCENT), theme_color(THEME_BG)));
   else hide_box(d, "slider", 121, 249, 247, 7);
+  text(d, "t_dminus", used && s.details.dim ? ICON_MINUS : "");
+  text(d, "t_dplus", used && s.details.dim ? ICON_PLUS : "");
 }
 
 inline void draw_details(Nextion *d) {
@@ -2165,6 +2186,110 @@ inline void draw_details(Nextion *d) {
   text(d, "t_dstate", s.details.state);
   text(d, "t_dinfo", s.details.info);
   for (int n = 1; n <= DETAIL_BUTTONS; n++) draw_detail_button(d, n);
+  draw_detail_slider(d);
+}
+
+// ---- dimming with the hardware buttons (firmware ADR 0060) ----
+inline bool buttons_dim(Nextion *d) {
+  const auto &s = state();
+  return s.display_page == PAGE_DETAILS && !outbox().page_opening && s.details.dim && s.details.slider >= 0 && !s.offline &&
+         !d->is_sleeping() && !touch_blocked();
+}
+
+// To the next multiple of `step`, from 1 to 100: lowering never turns a light off, raising turns on one that is off.
+inline void slider_step(Nextion *d, bool up, int step) {
+  auto &s = state();
+  const int old = s.details.slider;
+  if (old == 0 && !up) return;
+  const int value = up ? std::min(100, (old / step + 1) * step) : std::max(1, (old - 1) / step * step);
+  if (value == old) return;  // at the end; a stuck button does not count as use
+  auto &b = s.buttons;
+  if (!b.chosen) b.sent = old, b.from_ha = Buttons::NOTHING;
+  b.chosen = true;
+  s.details.slider = value;
+  b.step_ms = s.touched_ms = esphome::millis();
+  draw_detail_slider(d);
+}
+
+// True: this press changes the slider.
+inline bool button_down(Nextion *d, bool right) {
+  auto &s = state();
+  auto &b = s.buttons;
+  b.down[right] = true;
+  b.down_ms[right] = esphome::millis();
+  b.dims[right] = buttons_dim(d);
+  b.waits[right] = !b.dims[right];
+  if (!b.dims[right]) return false;
+  s.touched_ms = esphome::millis();
+  slider_step(d, right, Buttons::PRESS_STEP);
+  return true;
+}
+
+inline void button_up(bool right) { state().buttons.down[right] = state().buttons.waits[right] = false; }
+
+// Once per press, while the button is still held: Home Assistant may open the light. Not over something that asks for
+// attention, nor where the buttons set the time (ADR 0044).
+inline bool button_held(Nextion *d, bool right, uint32_t long_press_ms) {
+  auto &s = state();
+  auto &b = s.buttons;
+  if (!b.waits[right] || esphome::millis() - b.down_ms[right] <= long_press_ms) return false;
+  b.waits[right] = false;
+  if (s.offline || touch_blocked() || s.notify_shown || s.timer.done || s.display_page == PAGE_COUNTDOWN) return false;
+  return d->is_sleeping() || (s.display_page != PAGE_TIMER && s.display_page != PAGE_STOPWATCH &&
+                              s.display_page != PAGE_WAKEUP && s.display_page != PAGE_WAKEUP_OPT);
+}
+
+// A value of Home Assistant. An older one does not make the slider jump back while the buttons are used.
+inline void set_slider(Nextion *d, int value) {
+  auto &s = state();
+  value = std::max(-1, std::min(value, 100));
+  if (s.buttons.chosen && value >= 0) {
+    s.buttons.from_ha = value;
+  } else {
+    s.buttons.chosen = false;
+    s.details.slider = value;
+  }
+  draw_detail_slider(d);
+}
+
+// Every 250 ms. True: Home Assistant has to hear the new value.
+inline bool buttons_tick(Nextion *d) {
+  auto &s = state();
+  auto &b = s.buttons;
+  const uint32_t now = esphome::millis();
+  if (buttons_dim(d)) {
+    for (const bool right : {false, true})
+      if (b.down[right] && b.dims[right] && now - b.down_ms[right] >= Buttons::REPEAT_AFTER_MS) slider_step(d, right, Buttons::HOLD_STEP);
+  }
+  const bool idle = s.details.idle_s > 0 && esphome::millis() - s.touched_ms >= (uint32_t) s.details.idle_s * 1000;
+  if (s.display_page == PAGE_DETAILS && !outbox().page_opening && s.details.dim && (s.offline || idle)) {
+    s.details.dim = false;
+    go_page(d, PAGE_HOME);
+  }
+  if (!b.chosen) return false;
+  if (s.offline) {
+    b.chosen = false;
+    return false;
+  }
+  if (b.sent != s.details.slider) {
+    b.sent = s.details.slider;
+    return true;
+  }
+  if (now - b.step_ms < Buttons::KEEP_MS) return false;
+  b.chosen = false;
+  if (b.from_ha != Buttons::NOTHING) s.details.slider = b.from_ha;
+  draw_detail_slider(d);
+  return false;
+}
+
+// `details_dim`: the hardware buttons change the slider of the open details page.
+inline void start_dim(Nextion *d, int idle_s) {
+  auto &s = state();
+  s.details.dim = true;
+  s.details.idle_s = std::max(0, std::min(idle_s, 3600));
+  wake(d);
+  // The screensaver came between details_show and this
+  if ((outbox().page_opening ? outbox().page : s.display_page) == PAGE_CLOCK) go_page(d, PAGE_DETAILS);
   draw_detail_slider(d);
 }
 

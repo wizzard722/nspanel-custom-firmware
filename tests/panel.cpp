@@ -17,6 +17,7 @@ static void test_sleep();
 static void test_alarm();
 static void test_offline();
 static void test_detail_slider();
+static void test_button_dim();
 static void test_covers();
 static void test_saver();
 
@@ -726,6 +727,7 @@ int main() {
   limits.turn(1, 5);
   assert(limits.left_s == 23 * 3600 + 9 * 60 + 5);
   test_detail_slider();
+  test_button_dim();
   test_offline();
   test_alarm();
   s.stopwatch.toggle();
@@ -1128,6 +1130,121 @@ static void test_detail_slider() {
   open(PAGE_DETAILS);
   picture("details_done");
   s.details = old;
+  open(old_page);
+}
+
+// The hardware buttons on the details page of a light (firmware ADR 0060).
+static void test_button_dim() {
+  auto &s = state();
+  auto &b = s.buttons;
+  const State old_state = s;
+  s.boot_done = true;
+  s.offline = s.notify_shown = s.child_lock = false;
+  s.cleaning_left = 0;
+  s.timer.done = false;
+  s.settings.saver_s = 60;
+  const auto wait = [](int ms) {  // the longest gap between two values is the tick; returns how many were sent
+    int sent = 0;
+    for (int t = 0; t < ms; t += 250) {
+      esphome::now_ms += 250;
+      sent += buttons_tick(d);
+    }
+    return sent;
+  };
+
+  // A long press is told once, while the button is held
+  open(PAGE_HOME);
+  s.touched_ms = esphome::now_ms;
+  assert(!button_down(d, true) && !button_held(d, true, 800));
+  esphome::now_ms += 801;
+  assert(button_held(d, true, 800) && !button_held(d, true, 800) && !button_held(d, false, 800));
+  // Home Assistant opens the light: this press does nothing there
+  s.details = {};
+  s.details.key = "light.table";
+  s.details.title = "Eettafel";
+  s.details.icon = "\ue335";
+  s.details.color = theme_color(THEME_ACCENT);
+  s.details.state = "Aan";
+  const char *names[] = {"Aan/uit", "Dimmer", "Feller"}, *icons[] = {"\ue424", "\ue0de", "\ue0df"};
+  for (int n = 0; n < 3; n++) s.details.buttons[n] = {icons[n], names[n], n == 0};
+  s.details.slider_label = "Helderheid";
+  open(PAGE_DETAILS);
+  set_slider(d, 47);
+  start_dim(d, 10);
+  assert(wait(1000) == 0 && s.details.slider == 47 && !b.dims[1]);
+  button_up(true);
+
+  // A press goes to the next multiple of 10, once
+  assert(button_down(d, true) && s.details.slider == 50);
+  esphome::now_ms += 100;
+  button_up(true);
+  assert(b.dims[1] && wait(1000) == 1 && s.details.slider == 50);  // its release does nothing
+  assert(!button_held(d, true, 800));
+  set_slider(d, 48);  // an older value
+  assert(s.details.slider == 50);
+  set_slider(d, 51);
+  assert(wait(2500) == 0 && s.details.slider == 51 && !b.chosen);
+
+  // Held it goes on, to 1 and never off; then the button no longer counts as use
+  assert(button_down(d, false) && s.details.slider == 50);
+  assert(wait(500) == 2 && s.details.slider == 45);
+  assert(wait(2250) == 9 && s.details.slider == 1);
+  assert(wait(9500) == 0 && s.display_page == PAGE_DETAILS && !outbox().page_opening);
+  wait(1000);
+  assert(outbox().page_opening && outbox().page == PAGE_HOME && !s.details.dim);
+  page_opened(PAGE_HOME);
+  button_up(false);
+  assert(b.dims[0]);
+
+  // Raising turns on a light that is off, lowering leaves it off
+  open(PAGE_DETAILS);
+  set_slider(d, 0);
+  start_dim(d, 10);
+  button_down(d, false);
+  button_up(false);
+  assert(s.details.slider == 0 && wait(250) == 0);
+  button_down(d, true);
+  button_up(true);
+  assert(s.details.slider == 10 && wait(250) == 1);
+  set_slider(d, -1);  // it can no longer dim
+  assert(s.details.slider == -1 && !button_down(d, true));
+  button_up(true);
+
+  // Locked, or with Home Assistant away, the buttons are ordinary again
+  set_slider(d, 65);
+  s.child_lock = true;
+  assert(!button_down(d, true));
+  esphome::now_ms += 900;
+  assert(!button_held(d, true, 800));
+  button_up(true);
+  s.child_lock = false;
+  assert(button_down(d, true));
+  s.offline = true;
+  assert(wait(250) == 0 && outbox().page == PAGE_HOME && outbox().page_opening);
+  page_opened(PAGE_HOME);
+  button_up(true);
+  assert(!button_down(d, true));
+  esphome::now_ms += 900;
+  assert(!button_held(d, true, 800));
+  button_up(true);
+  s.offline = false;
+
+  // The screensaver came first: the light opens all the same
+  open(PAGE_CLOCK);
+  start_dim(d, 10);
+  assert(outbox().page == PAGE_DETAILS && outbox().page_opening);
+  page_opened(PAGE_DETAILS);
+  s.details.slider = 65;
+  s.details.dim = false;
+  picture("details_dim");
+  draw_page();
+  s.details.dim = true;
+  draw_detail_slider(d);
+  picture("details_dim_fresh");
+  open(PAGE_DETAILS);
+  picture("details_dim_done");
+  const uint8_t old_page = old_state.display_page;
+  s = old_state;
   open(old_page);
 }
 

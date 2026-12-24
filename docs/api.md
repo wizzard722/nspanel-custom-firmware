@@ -62,7 +62,7 @@ Every event is `esphome.nspanel_custom` with these fields, plus the fields of it
 | `tap` | `page` (0-4, 11-14 for an entity page, or 40 for a value on home), `slot` (1-8; 1-5 for a value), `action` (`short` or `long`, long = held 0.8 s or more) | A slot, an entity or a home value is tapped. |
 | `dim` | `page` (0-4), `slot` (1-8), `value` (1-100) | A finger slides on a tile with `slot_dim`: the brightness it chose, at most every 250 ms, and the last one when it stops. Sliding never turns a light off; sliding up turns on one that is off. The tile shows this value until 2.5 s after the last step. |
 | `cover` | `page` (0-4), `slot` (1-8), `value` (0-100, 100 = open) | A finger slid on a tile with `slot_cover`: the position it chose, once, when the finger has rested 0.6 s. The tile shows this value until 2.5 s after the last step. |
-| `hw_button` | `button` (`left` or `right`), `action` (`short` or `long`; `hold` is [proposed](#proposed-dim-with-the-hardware-buttons)) | A hardware button is pressed. Sent also when the button switches its relay itself, but not while the timer, the stopwatch or one alarm clock is open: there the buttons set the time (ADR 0044). |
+| `hw_button` | `button` (`left` or `right`), `action` (`short`, `long` or `hold`) | A hardware button is pressed. `short` and `long` come on release; `hold` (firmware 1.0.1) comes once after 0.8 s, while the button is still held, and `long` still follows. No `hold` on the timer, stopwatch and alarm clock pages, over a message or countdown, or with the child lock or cleaning mode on. On a page with `details_dim` the buttons dim and send no `hw_button`. Sent also when the button switches its relay itself, but not while the timer, the stopwatch or one alarm clock is open: there the buttons set the time (ADR 0044). |
 | `page` | `page` (0 home, 1-4 grid page, 7 the buttons of page 0, 8 boot screen, 9 notification, 11-14 entity page 1-4, 20 weather, 21 clock, 30 details, 31 QR code, 32 utilities, 33 graph, 34 timer, 35 alarm, 36 countdown, 37 thermostat or climate, 38 diagnostics, 39 media, 41 stopwatch, 42 alarm clocks, 43 one alarm clock, 44 its options, 45 settings, 46 curtain or screen) | The page shown changes. |
 | `detail` | `key`, `index` (1-6), `action` (`short` or `long`), `value` | A control button on the details page is tapped; `key` is the one given in `details_show`. Also on the climate page (`key` of `climate`; `index` 3-6 = mode 1-4) and the media page (`key` of `media`; 1 previous, 2 play/pause, 3 next). With `action` `set` and `index` 0, `value` is the target chosen on the climate page (sent once the user stops tapping), the volume 0-100, or the value 0-100 of `details_slider` on the details page. On the cover page (`key` of `cover`) `index` is 1 open, 2 stop, 3 close, also for an awning; with `set` and 0, `value` is the position (0-100, steps of 5) on which the finger left the window. |
 | `timer` | `state` (`started`, `paused`, `changed`, `reset` or `finished`), `seconds` (left) | The kitchen timer changes; `changed` is a time set on the panel. |
@@ -100,6 +100,7 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `details_update` | `key` string, `icon` string, `color` int, `state` string, `info` string | New state while the page shows `key`. |
 | `details_button` | `key` string, `index` int (1-6), `icon` string, `label` string, `active` bool | One control button; `active` shows it in the accent colour. Empty icon and label hide it. |
 | `details_slider` | `key` string, `label` string, `value` int | A bar of 0-100 under the buttons, such as the speed of a fan (firmware 0.13.17, ADR 0054); -1 = none. `details_show` takes it away, so send it after that, and again when the value changes. A touch sends a `detail` event with `index` 0, `action` `set` and `value` 0-100 in steps of 5. |
+| `details_dim` | `key` string, `idle_s` int (0-3600) | The hardware buttons change the slider of the details page: left lowers, right raises; see [Dim with the hardware buttons](#dim-with-the-hardware-buttons) (firmware 1.0.1, ADR 0060). Send it after `details_slider`, once each time the page opens; `details_show` ends it. It does nothing while the slider is -1. After `idle_s` without a touch or a button the panel goes home; 0 = as set in "Back to home after". |
 | `qrcode` | `title` string, `value` string, `message` string | The QR code page. An empty `value` takes the page out of the ring. |
 | `qrcode_button` | `enabled` bool, `icon` string, `color` int, `label` string | A button on home that opens the QR code page (firmware 0.13.5, ADR 0049); the `page` event (31) follows, no `tap`. It shows only while `qrcode` has a `value`, and takes the page out of the page ring (0.13.9). An empty `icon` is the icon of a QR code; `color` is for the icon, -1 = the theme's text colour. `label` has 90 pixels (10 to 11 letters), a longer one is cut with "…"; with `alarm_button` too there is only the icon (0.13.22). |
 | `utilities` | `enabled` bool, `title` string | The utilities page: `enabled` puts it in the page ring. |
@@ -285,30 +286,19 @@ The integration updates panels one by one or all at once, in two parts:
   `upload_tft` action. Upload the TFT after the firmware, one panel at a time: an
   upload takes a few minutes and the display is blank meanwhile.
 
-## Proposed: dim with the hardware buttons
+## Dim with the hardware buttons
 
-**Not built yet** (ADR 0060). It adds one value to an event and one action.
-
-| Event | Extra fields | When |
-| --- | --- | --- |
-| `hw_button` | `action` `hold` | Once, 0.8 s after a hardware button went down, while it is still held. `long` still follows on release. Not sent on the timer, stopwatch and alarm clock pages, over a message or countdown, or with the child lock or cleaning mode on. |
-| `detail` | `index` 0, `action` `set`, `value` 1-100 | A hardware button changes the slider: the event the slider already sends, now at most every 250 ms while the button is held, and always the last value. |
-
-| Action | Variables | What |
-| --- | --- | --- |
-| `details_dim` | `key` string, `idle_s` int (0-3600) | The hardware buttons change the slider of the details page: left lowers, right raises. Send it after `details_slider`, once each time the page opens; `details_show` ends it. It does nothing while the slider is -1. After `idle_s` without a touch or a button the panel goes home; 0 = as set in "Back to home after". |
-
-The answer to `hold`, for a light that can dim: `details_show`, `details_button` for each button, `details_slider` with the brightness
-(0 = off), `details_dim`. After that:
+From firmware 1.0.1 (ADR 0060). A light that can dim answers a `hold` with `details_show`, `details_button` for each button,
+`details_slider` with the brightness (0 = off) and `details_dim`. After that:
 
 - Send a changed brightness with `details_slider`, and the rest with `details_update`. Not with `details_show`: that ends the dimming.
 - Leave the percentage out of `state` and `info`. The slider runs ahead of Home Assistant, so the two would differ.
 - While the page is open the buttons send no `hw_button` and switch no relay. The release of the press that opened it does
   send `long`: ignore a `long` whose `hold` was used.
-- A short press sets the next multiple of 10, holding goes on by 5 every 250 ms, from 1 to 100. The buttons never turn a light off.
+- A press goes to the next multiple of 10 at once, holding goes on by 5 every 250 ms, from 1 to 100. The buttons never turn a light off.
+- Each value comes as a `detail` event with `index` 0 and `action` `set`, at most every 250 ms, and always the last one. The slider
+  keeps it until 2.5 s after the last step, and then shows the last `details_slider`.
 - When Home Assistant goes away the panel goes home, and does not open the page again by itself.
-
-New in `layout/layout.json`, page `details`: the texts `t_dminus` and `t_dplus`, shown only after `details_dim`; `b_dback` becomes narrower.
 
 ## Order at start
 

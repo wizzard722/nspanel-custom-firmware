@@ -9,6 +9,8 @@ on details.load:
   t_dinfo.bco=bgc
   t_dsl.bco=bgc
   t_dsv.bco=bgc
+  t_dminus.bco=bgc
+  t_dplus.bco=bgc
 on details.loadend:
   sendme
 on m_bg.down:

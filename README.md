@@ -86,7 +86,8 @@ follows them as far as the Nextion display allows; colours, fonts and icons on t
   arm modes and an arming countdown that can be dismissed.
 - **Energy and waste**: utilities page with flows, and a 24-hour graph behind every home value.
 - **Diagnostics** on the panel: hold the clock on the home page.
-- **Hardware buttons**: short and long press go to Home Assistant; each button can also switch its relay directly.
+- **Hardware buttons**: short and long press go to Home Assistant; each button can also switch its relay directly. Hold one to
+  open its light, then dim it with both.
 - **Robust start**: boot screen with every step, Wi-Fi from `secrets.yaml` or set up on the panel, offline banner,
   only changes are sent to the display, and as few restarts as possible.
 - **Light on the ESP32**: the panel draws and remembers; all logic lives in Home Assistant.
