@@ -38,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.13.19"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.13.20"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -487,7 +487,7 @@ api:
             s.qr_value = std::string(value).substr(0, nspanel_custom::QR_MAX);
             s.qr_text = message;
             nspanel_custom::draw_qrcode(id(disp1));
-            nspanel_custom::draw_qr_button(id(disp1));
+            nspanel_custom::draw_home_buttons(id(disp1));
             nspanel_custom::draw_dots(id(disp1));
 
     - action: qrcode_button  # a button on home that opens the QR code page (ADR 0049)
@@ -503,7 +503,7 @@ api:
             s.qr_icon = icon;
             s.qr_color = color;
             s.qr_label = label;
-            nspanel_custom::draw_qr_button(id(disp1));
+            nspanel_custom::draw_home_buttons(id(disp1));
             nspanel_custom::draw_dots(id(disp1));  // with the button, the page is not in the ring
 
     - action: utilities  # the utilities page; enabled puts it in the page ring
@@ -891,6 +891,7 @@ api:
             a.modes[2] = {std::string(mode3), std::string(key3)};
             a.modes[3] = {std::string(mode4), std::string(key4)};
             nspanel_custom::draw_alarm(id(disp1));
+            nspanel_custom::draw_home_buttons(id(disp1));
             nspanel_custom::draw_dots(id(disp1));
 
     - action: alarm_info  # more for the alarm page (ADR 0053): after every `alarm`, and with `error` when a code is refused
@@ -909,6 +910,23 @@ api:
             a.ok = ok;
             a.error = error;
             nspanel_custom::draw_alarm(id(disp1));
+            nspanel_custom::draw_home_buttons(id(disp1));
+
+    - action: alarm_button  # a button on home that opens the alarm page, beside the one for the QR code (ADR 0056)
+      variables:
+        enabled: bool
+        icon: string
+        color: int
+        label: string
+      then:
+        - lambda: |-
+            auto &s = nspanel_custom::state();
+            s.alarm_button = enabled;
+            s.alarm_icon = icon;
+            s.alarm_color = color;
+            s.alarm_label = label;
+            nspanel_custom::draw_home_buttons(id(disp1));
+            nspanel_custom::draw_dots(id(disp1));  // with the button, the page is not in the ring
 
     - action: alarm_open  # opens the alarm page (e.g. from a slot, or when the alarm is triggered)
       then:
@@ -2297,7 +2315,8 @@ display:
               if (page_id == nc::PAGE_WAKEUP) return;  // only Cancel or Save leaves an alarm clock
               if (vertical && page_id == nc::PAGE_WAKEUP_OPT) return;  // part of that alarm clock
               if (vertical) nc::swipe_vertical(id(disp1), component_id == nc::SWIPE_DOWN);
-              else if (component_id == nc::TOP_CLOSE || (page_id == nc::PAGE_QRCODE && s.qr_button)) nc::go_page(id(disp1), nc::PAGE_HOME);
+              else if (component_id == nc::TOP_CLOSE || (page_id == nc::PAGE_QRCODE && s.qr_button) ||
+                       (page_id == nc::PAGE_ALARM && s.alarm_button)) nc::go_page(id(disp1), nc::PAGE_HOME);
               else if (page_id == nc::PAGE_DETAILS) nc::go_page(id(disp1), s.details.back_page);
               else if (page_id == nc::PAGE_GRAPH) nc::go_page(id(disp1), s.graph.back_page);
               else if (page_id == nc::PAGE_WAKEUP_OPT) nc::go_page(id(disp1), nc::PAGE_WAKEUP);
@@ -2348,10 +2367,7 @@ display:
             if (page_id == nc::PAGE_CLOCK) { nc::go_page(id(disp1), nc::wake_page()); return; }
             if (page_id == nc::PAGE_HOME) {
               if (component_id == nc::HOME_WEATHER) { nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_WEATHER); return; }
-              if (component_id == nc::HOME_QR) {
-                if (nc::qr_button_shown()) nc::go_page(id(disp1), nc::PAGE_QRCODE);
-                return;
-              }
+              if (const uint8_t opens = nc::home_button_page(component_id)) { nc::go_page(id(disp1), opens); return; }
               if (component_id == nc::HOME_CLOCK) {
                 if (long_press) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_DIAG);
                 return;

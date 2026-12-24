@@ -535,7 +535,10 @@ def build() -> tuple[list[Page], list[str]]:
     h_weather = home.hotspot("m_weather", 306, 34, 138, 134)
     value_ids = [home.hotspot(f"m_v{n}", *HOME_TILE_AT[n - 1], HOME_TILE_W, HOME_TILE_H)
                  for n in range(1, HOME_TILES + 1)]
-    h_qr = home.hotspot("m_qr", *QR_AT, HOME_TILE_W, HOME_TILE_H)
+    # Two halves: the alarm and the QR code, or one button on both (ADR 0056)
+    half = HOME_TILE_W // 2
+    h_left, h_right = (home.hotspot(name, QR_AT[0] + n * half, QR_AT[1], half, HOME_TILE_H)
+                       for n, name in enumerate(("m_al", "m_qr")))
 
     # ---- page 1: grid (mockups 2 and 4): 6 tiles, filled per part of a button page by the firmware ----
     grid = Page("grid")
@@ -956,7 +959,7 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const uint8_t NOTIFY_OK = {n_ok};",
         f"static const uint8_t NOTIFY_ACTION = {n_action};",
         f"static const uint8_t HOME_WEATHER = {h_weather};",
-        f"static const uint8_t HOME_QR = {h_qr};",
+        f"static const uint8_t HOME_BUTTON_LEFT = {h_left}, HOME_BUTTON_RIGHT = {h_right};",
         f"static const uint8_t CLOCK_TOUCH = {k_touch};",
         f"static const uint8_t DETAILS_BACK = {d_back};",
         f"static const uint8_t GRAPH_WAVE = {wave};",

@@ -60,3 +60,4 @@ set the status to *Proposed* until it is accepted.
 | [0053](0053-alarm-page-as-the-mockup.md) | The alarm page as the mockup | Accepted |
 | [0054](0054-slider-on-the-details-page.md) | A slider on the details page, for the speed of a fan | Accepted |
 | [0055](0055-screensaver.md) | A screensaver that moves, with weather or pictures | Accepted |
+| [0056](0056-alarm-button-on-home.md) | A button for the alarm on home, beside the QR code | Accepted |

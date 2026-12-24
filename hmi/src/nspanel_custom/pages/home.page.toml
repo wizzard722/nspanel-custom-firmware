@@ -556,11 +556,19 @@ w = 134
 h = 59
 
 [[component]]
-name = "m_qr"
+name = "m_al"
 type = "hotspot"
 x = 298
 y = 179
-w = 134
+w = 67
+h = 59
+
+[[component]]
+name = "m_qr"
+type = "hotspot"
+x = 365
+y = 179
+w = 67
 h = 59
 
 [[component]]

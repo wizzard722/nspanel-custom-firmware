@@ -101,7 +101,7 @@ static const uint8_t TOP_HOME = 247, TOP_PREV = 248, TOP_NEXT = 249, TOP_CLOSE =
 static const uint8_t NOTIFY_OK = 4;
 static const uint8_t NOTIFY_ACTION = 3;
 static const uint8_t HOME_WEATHER = 37;
-static const uint8_t HOME_QR = 43;
+static const uint8_t HOME_BUTTON_LEFT = 43, HOME_BUTTON_RIGHT = 44;
 static const uint8_t CLOCK_TOUCH = 1;
 static const uint8_t DETAILS_BACK = 21;
 static const uint8_t GRAPH_WAVE = 3;

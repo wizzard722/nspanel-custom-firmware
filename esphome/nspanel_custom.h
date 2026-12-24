@@ -584,6 +584,9 @@ struct State {
   bool qr_button{false};                    // a button for it on home, also only while qr_value is set
   std::string qr_icon, qr_label;            // no icon: the icon of a QR code
   int32_t qr_color{-1};                     // of the icon; -1 = the theme's text colour
+  bool alarm_button{false};                 // a button for the alarm page on home, only while there is an alarm
+  std::string alarm_icon, alarm_label;      // no icon: the one of the alarm page
+  int32_t alarm_color{-1};                  // of the icon; -1 = the colour of the alarm's state
   // Utilities page; in the page ring while utilities_on
   bool utilities_on{false};
   std::string utilities_title;
@@ -1559,7 +1562,7 @@ inline uint8_t ring_entries(RingEntry *out) {
   if (s.wakeups.on)
     for (uint8_t part = 0; part < s.wakeups.parts(); part++) out[n++] = {PAGE_WAKEUPS, part, 0};
   if (!s.media[SOURCE_RING].key.empty()) out[n++] = {PAGE_MEDIA, SOURCE_RING, 0};
-  if (s.alarm.defined()) out[n++] = {PAGE_ALARM, 0, 0};
+  if (s.alarm.defined() && !s.alarm_button) out[n++] = {PAGE_ALARM, 0, 0};
   if (!s.qr_value.empty() && !s.qr_button) out[n++] = {PAGE_QRCODE, 0, 0};
   return n;
 }
@@ -1755,19 +1758,52 @@ inline std::string fit_inter20(const std::string &value, int width) {
 
 inline bool qr_button_shown() { return state().qr_button && !state().qr_value.empty(); }
 
-// The button that opens the QR code page; it works without Home Assistant, so it is never grey.
-inline void draw_qr_button(Nextion *d) {
+inline bool alarm_button_shown() { return state().alarm_button && state().alarm.defined(); }
+
+// The page a touched half of the sixth place opens, or PAGE_HOME for none.
+inline uint8_t home_button_page(uint8_t component) {
+  if (component != HOME_BUTTON_LEFT && component != HOME_BUTTON_RIGHT) return PAGE_HOME;
+  const bool qr = qr_button_shown(), alarm = alarm_button_shown();
+  if (qr && alarm) return component == HOME_BUTTON_LEFT ? PAGE_ALARM : PAGE_QRCODE;
+  return alarm ? PAGE_ALARM : qr ? PAGE_QRCODE : PAGE_HOME;
+}
+
+// The buttons that open the alarm and the QR code page (firmware ADR 0049 and 0056): one with its name, or both as an
+// icon in half the place. They work without Home Assistant, so only the alarm's state gets grey.
+inline void draw_home_buttons(Nextion *d) {
+  static const int HALF = 63;
   auto &s = state();
   if (s.display_page != PAGE_HOME) return;
-  if (!qr_button_shown()) {
+  const bool qr = qr_button_shown(), alarm = alarm_button_shown();
+  const uint16_t bg = theme_color(THEME_TILE), border = theme_color(THEME_NAV);
+  const std::string qr_icon = s.qr_icon.empty() ? ICON_QRCODE : s.qr_icon;
+  const std::string alarm_icon = !s.alarm_icon.empty() ? s.alarm_icon : !s.alarm.icon.empty() ? s.alarm.icon : ICON_SHIELD;
+  const uint16_t qr_color = s.qr_color >= 0 ? s.qr_color : theme_color(THEME_TEXT);
+  const uint16_t alarm_color = value_color(s.alarm_color >= 0 ? s.alarm_color : s.alarm.color);
+  auto &m = sent().value;
+  if (qr && alarm) {
+    if (m.erase("qr.box") > 0) wipe(d, QR_AT.x, QR_AT.y, HOME_TILE_W, HOME_TILE_H);
+    const auto half = [&](const char *key, int x, const std::string &icon, uint16_t color) {
+      const bool redrawn = draw_box(d, key, x, QR_AT.y, HALF, HOME_TILE_H, 8, bg, border);
+      const std::string look = icon + std::to_string(color);
+      auto &old = sent().text[std::string(key) + ".look"];
+      if (!redrawn && old == look) return;
+      old = look;
+      // Font 9: Icons32
+      draw(d, "xstr %d,%d,34,34,9,%u,%u,1,1,1,\"%s\"", x + 14, QR_AT.y + 13, color, bg, icon.c_str());
+    };
+    half("half1", QR_AT.x, alarm_icon, alarm_color);
+    half("half2", QR_AT.x + HOME_TILE_W - HALF, qr_icon, qr_color);
+    return;
+  }
+  if (m.erase("half1.box") + m.erase("half2.box") > 0) wipe(d, QR_AT.x, QR_AT.y, HOME_TILE_W, HOME_TILE_H);
+  if (!qr && !alarm) {
     hide_box(d, "qr", QR_AT.x, QR_AT.y, HOME_TILE_W, HOME_TILE_H);
     return;
   }
-  const uint16_t bg = theme_color(THEME_TILE);
-  const bool redrawn = draw_box(d, "qr", QR_AT.x, QR_AT.y, HOME_TILE_W, HOME_TILE_H, 8, bg, theme_color(THEME_NAV));
-  text_on(d, "qr_icon", s.qr_icon.empty() ? ICON_QRCODE : s.qr_icon, s.qr_color >= 0 ? s.qr_color : theme_color(THEME_TEXT),
-          bg, redrawn);
-  text_on(d, "qr_label", fit_inter20(s.qr_label, QR_LABEL_W), theme_color(THEME_TEXT), bg, redrawn);
+  const bool redrawn = draw_box(d, "qr", QR_AT.x, QR_AT.y, HOME_TILE_W, HOME_TILE_H, 8, bg, border);
+  text_on(d, "qr_icon", alarm ? alarm_icon : qr_icon, alarm ? alarm_color : qr_color, bg, redrawn);
+  text_on(d, "qr_label", fit_inter20(alarm ? s.alarm_label : s.qr_label, QR_LABEL_W), theme_color(THEME_TEXT), bg, redrawn);
 }
 
 // The status icons, from the right without gaps.
@@ -1884,7 +1920,7 @@ inline void draw_home(Nextion *d, esphome::ESPTime now) {
   text(d, "t_status", status_text());
   text(d, "i_weather", s.weather_icon);
   draw_home_tiles(d);
-  draw_qr_button(d);
+  draw_home_buttons(d);
   draw_top(d, s.room);
   draw_chips(d);
   draw_bars(d);

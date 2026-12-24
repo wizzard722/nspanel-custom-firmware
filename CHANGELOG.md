@@ -3,6 +3,13 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.20
+
+Not released yet. Not tested on a real panel. Holds 0.13.19 below, and:
+
+- A button on home that opens the alarm page, in the colour of the alarm's state (action `alarm_button`, ADR 0056). With the
+  QR code button too, both are an icon side by side, without a name. The alarm page then is not in the page ring.
+
 ## 0.13.19
 
 Not released yet. Not tested on a real panel. Holds 0.13.15 to 0.13.18 below: curtains and screens, the alarm page, the fan

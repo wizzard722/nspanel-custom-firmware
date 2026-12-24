@@ -248,18 +248,34 @@ on m_v5.up:
   {
     printh 65 00 00 00 ff ff ff
   }
-on m_qr.down:
+on m_al.down:
   sys0=tch0
   sys1=tch1
   tx=tch0
   moved=0
   tm_touch.en=1
   printh 65 00 2b 01 ff ff ff
-on m_qr.up:
+on m_al.up:
   tm_touch.en=0
   if(moved==0)
   {
     printh 65 00 2b 00 ff ff ff
+  }else if(moved!=3)
+  {
+    printh 65 00 00 00 ff ff ff
+  }
+on m_qr.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=0
+  tm_touch.en=1
+  printh 65 00 2c 01 ff ff ff
+on m_qr.up:
+  tm_touch.en=0
+  if(moved==0)
+  {
+    printh 65 00 2c 00 ff ff ff
   }else if(moved!=3)
   {
     printh 65 00 00 00 ff ff ff

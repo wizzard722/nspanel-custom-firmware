@@ -94,9 +94,10 @@ class TouchTest(unittest.TestCase):
         self.assertEqual(release[2], 0)
         self.assertEqual(self.touch("grid", (300, 80), (200, 90))[-1], (1, 250, 0))
         self.assertEqual(self.touch("home", (200, 200), (300, 190))[-1], (0, 251, 0))
-        qr = int(re.search(r"HOME_QR = (\d+)", (ROOT / "esphome/nspanel_custom_ids.h").read_text())[1])
-        for at in ((300, 182), (430, 236)):
-            self.assertEqual(self.touch("home", at, at)[-1], (0, qr, 0))
+        ids = (ROOT / "esphome/nspanel_custom_ids.h").read_text()
+        left, right = map(int, re.search(r"HOME_BUTTON_LEFT = (\d+), HOME_BUTTON_RIGHT = (\d+)", ids).groups())
+        for at, button in (((300, 182), left), ((360, 236), left), ((370, 182), right), ((430, 236), right)):
+            self.assertEqual(self.touch("home", at, at)[-1], (0, button, 0))
 
     def test_other_movements(self):
         for start, end in (((240, 10), (240, 60)), ((60, 80), (90, 130))):  # a little down from the dots, and slantwise
