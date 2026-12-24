@@ -141,7 +141,7 @@ api:
           s.offline = false;
           nspanel_custom::draw_status(id(disp1));
       - script.execute: ask_config_on_connect
-      # The start-up log is over before a log viewer can connect, so report the versions to each one that does
+      # The start-up log is over before a log viewer can connect, so report versions and configuration to each one
       - delay: 1s
       - wait_until:
           condition:
@@ -155,6 +155,10 @@ api:
           else
             ESP_LOGW("nspanel", "Versions: firmware %s, TFT %s (not the same), ESPHome %s", nspanel_custom::FIRMWARE_VERSION,
                      tft.c_str(), ESPHOME_VERSION);
+          if (nspanel_custom::state().config_done)
+            ESP_LOGI("nspanel", "NSPanel Control: configuration %s loaded", id(config_version).state.c_str());
+          else
+            ESP_LOGI("nspanel", "NSPanel Control: no configuration received yet");
   actions:
     - action: slot
       variables:
@@ -587,7 +591,7 @@ api:
             id(config_version).publish_state(version);
         - script.stop: ask_config
         - lambda: |-
-            nspanel_custom::boot_log(id(disp1), "api: Configuration received");
+            nspanel_custom::boot_log(id(disp1), "api: NSPanel Control config " + std::string(version) + " loaded");
             nspanel_custom::boot_step(id(disp1), nspanel_custom::BOOT_STEP_CONFIG);
         - script.execute: boot_finish
         - script.execute: redraw

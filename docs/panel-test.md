@@ -35,6 +35,7 @@ saw) so it can be fixed.
 | 2.2 | NSPanel Easy integration offers the panel. | Discovery card; setup with a profile. | Model must be `nspanel-custom-firmware`. |
 | 2.3 | Integration diagnostics, sensor **Compatibility**. | `compatible`, API version 1. | Repairs issue `custom_api_unsupported`. |
 | 2.4 | Home screen. | Room name, clock, date, weather icon, temperatures, values, chips, 7 buttons. | Which part is empty. |
+| 2.5 | Read the ESPHome log during a start, then save the profile in NSPanel Control. | `api: NSPanel Control config 1 loaded`, then the same line with a higher number. No `Home Assistant event ... dropped`. | Log from the start; the integration's diagnostics. |
 
 ## 3. Pages and touch
 

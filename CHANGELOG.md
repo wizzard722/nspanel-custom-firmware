@@ -27,6 +27,8 @@ Not released yet. The new screens ran on a simulated display, not on a real pane
 - Fixed: events sent before Home Assistant listens were lost, with the warning `Home Assistant event dropped` in the log.
   The panel now asks for its configuration as soon as Home Assistant listens, also when the display is not ready. An
   event that nobody can receive, such as a button press while Home Assistant is away, is not sent.
+- The log says when the configuration from NSPanel Control has arrived, with its number
+  (`NSPanel Control config 3 loaded`), and repeats whether there is one each time Home Assistant or a log viewer connects.
 
 ## 0.11.0
 
