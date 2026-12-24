@@ -7,9 +7,9 @@ Use firmware v1.0.0 or later with NSPanel Control (the integration) v0.34.0b4 or
 1. In the NSPanels page, make a backup (it holds the profiles and each panel's settings). The profiles keep
    working: the integration drives both firmwares from the same settings.
 2. In the panel's YAML in the Device Builder, replace the NSPanel Easy `packages` by the ones of
-   [examples/nspanel-woonkamer.yaml](../examples/nspanel-woonkamer.yaml). Keep `name`, the API key and Wi-Fi, so
-   Home Assistant keeps the same device. To stay on one release, set `firmware_ref` and the tag after every `@` to it,
-   e.g. `v1.0.1`; `main` follows the newest build.
+   [examples/nspanel-woonkamer.yaml](../examples/nspanel-woonkamer.yaml), and keep what the table below lists.
+   Edit the existing file: a second file for the same panel gets its own name and shows as offline. To stay on one
+   release, set `firmware_ref` and the tag after every `@` to it, e.g. `v1.0.1`; `main` follows the newest build.
 3. Set `sram1_as_iram: "false"` in the `substitutions`: with the old bootloader of a panel that was never flashed over
    USB with this firmware, it would not start any more. Install over Wi-Fi, then press **Upload TFT**. The integration notices the new model and switches driver; no
    new entry is needed.
@@ -17,6 +17,47 @@ Use firmware v1.0.0 or later with NSPanel Control (the integration) v0.34.0b4 or
 
 What does not carry over: NSPanel Easy add-ons (its climate add-ons become the thermostat on the panel, set by
 relay), and its own screen layouts.
+
+### What must stay the same
+
+The update goes to the panel over the network while it still runs NSPanel Easy, so the new YAML must find it and be
+accepted by it.
+
+| NSPanel Easy | This firmware | If it differs |
+| --- | --- | --- |
+| `device_name: "nspanelhall"` | `name: nspanelhall`, exactly the same (`nspanel-hall` is another device) | The Device Builder shows the panel as offline and only queues the update; actions in Home Assistant get another name |
+| `wifi:` with `domain: ".example.com"` | The same `domain` in your own `wifi:` | The Device Builder looks for `<name>.local` and may not find it, e.g. across VLANs |
+| `api:` > `encryption:` > `key`, or `api_encryption_key` | `api_encryption_key: !secret nspanelhall_api_key`, with the same key in `secrets.yaml`, and `addon_encryption.yaml` | The panel may refuse the update; Home Assistant asks for the new key |
+| `ota_password: !secret wifi_password` | `ota:` as below, with the same password. Leave it out if you had none | The panel may refuse the update |
+
+```yaml
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  domain: .example.com          # only if you had one
+  # use_address: 192.168.1.50   # the panel's IP address, if it still shows as offline
+
+ota:
+  - id: !extend ota_esphome
+    password: !secret wifi_password   # the old ota_password
+```
+
+Once the panel runs this firmware with encryption, the key also secures updates and the `ota:` part can go.
+
+Leave out `reboot_timeout` and `safe_mode`: this firmware sets its own. `web_server` is not part of it; you can add
+the block yourself, but it uses memory. Add the Bluetooth proxy after the first update has worked: it makes the update
+larger.
+
+### The panel shows as offline
+
+"Update queued" means the Device Builder cannot reach the panel at the address from the YAML.
+
+1. Check `name` and `domain` against the old YAML.
+2. Look up the panel's IP address in Home Assistant or the router, set it as `use_address` under `wifi:`, save and
+   install again. It is only the address the Device Builder uses; the panel keeps getting its address from the router.
+   Remove the line afterwards, or reserve the address in the router.
+3. Still offline: check that the panel is on, and that the Device Builder may reach it on TCP port 3232 (updates) and
+   6053 (log and status), e.g. in the firewall between VLANs.
 
 ## Back to NSPanel Easy
 
