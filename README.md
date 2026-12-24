@@ -32,8 +32,9 @@ see [docs/api.md](docs/api.md). What is done and what follows: [docs/plan.md](do
 - **boot**: start-up steps, device facts and an ESPHome-style log.
 - **home**: room, status chips, clock, date, weather, a status line, the indoor temperature and 4 values. Swipe for the
   other pages.
-- **buttons** (7, and 4 pages of 8), **climate**, **media**, **entities** (4 x 8 values), **utilities**, **timer**, **thermostat**, **alarm** and
+- **buttons** (7, and 4 pages of 8), **media**, **entities** (4 x 8 values), **utilities**, **timer**, **alarm** and
   **QR code**: one ring of pages, previous/next.
+- **thermostat** or climate entity: swipe down. **Settings** of the panel: swipe up.
 - **weather** (5 days), **graph** (24 hours of a home value), **details** (controls of one entity),
   **countdown** (alarm exit delay), **clock** (screensaver), **diagnostics** (hold the clock on home).
 - **notify**: messages queued by priority, with an optional action button (e.g. a doorbell).

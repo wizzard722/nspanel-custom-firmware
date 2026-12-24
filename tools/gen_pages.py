@@ -240,28 +240,30 @@ class Page:
         """Follows the finger while a hotspot is touched: a swipe is reported as soon as it is long enough.
 
         `moved` is 0 for a tap, 1 when the finger moved up or down, 2 on an area where it may slide, 3 after a swipe.
-        `tx` is where the finger is.
+        `tx`, `ty` is where the finger is. Both are 0 without a touch, and it can end between reading the two: a tap
+        would then be a swipe to the top. So y is read first, and a half touch is skipped.
         """
         page_id = PAGE_IDS[self.name]
         self.add(name="tm_touch", type="timer", tim=50, en=0)
         self.events += [
-            "on tm_touch.timer:", "  if(tch0>0)", "  {", "    tx=tch0", "    dy=tch1-sys1", "    if(dy<0)", "    {",
+            "on tm_touch.timer:", "  ty=tch1", "  dx=tch0", "  if(dx>0&&ty>0)", "  {", "    tx=dx", "    dy=ty-sys1", "    if(dy<0)", "    {",
             "      dy=0-dy", "    }", "    dx=tx-sys0", f"    swipe={SWIPE_RIGHT}", "    if(dx<0)", "    {",
             "      dx=0-dx", f"      swipe={SWIPE_LEFT}", "    }",
             f"    if(moved<2&&dx>{SWIPE_PX}&&dx>dy)", "    {", "      moved=3", f"      printh 65 {page_id:02x}",
             "      prints swipe,1", "      printh 00 ff ff ff", "    }",
             f"    if(moved==0&&dy>{SWIPE_PX})", "    {", "      moved=1", "    }",
+            "    dx=dx*2",  # clearly up or down, so that a slanting swipe to the side opens nothing
             f"    if(moved==1&&dy>{SWIPE_DOWN_PX}&&dy>dx{'&&wheel==0' if self.name in WHEEL_PAGES else ''})", "    {", "      moved=3", f"      swipe={SWIPE_UP}",
-            "      if(tch1>sys1)", "      {", f"        swipe={SWIPE_DOWN}", "      }",
+            "      if(ty>sys1)", "      {", f"        swipe={SWIPE_DOWN}", "      }",
             f"      printh 65 {page_id:02x}", "      prints swipe,1", "      printh 00 ff ff ff", "    }",
         ]
         if self.name in WHEEL_PAGES:
             self.events += [
                 "    if(moved==1&&wheel>0)", "    {",
-                "      dx=sys1-tch1", f"      while(dx>={WHEEL_PX})", "      {", f"        dx=dx-{WHEEL_PX}",
+                "      dx=sys1-ty", f"      while(dx>={WHEEL_PX})", "      {", f"        dx=dx-{WHEEL_PX}",
                 f"        sys1=sys1-{WHEEL_PX}", f"        printh 65 {page_id:02x}", "        prints wheel,1",
                 "        printh 00 ff ff ff", "      }",
-                "      dx=tch1-sys1", "      swipe=wheel+1", f"      while(dx>={WHEEL_PX})", "      {",
+                "      dx=ty-sys1", "      swipe=wheel+1", f"      while(dx>={WHEEL_PX})", "      {",
                 f"        dx=dx-{WHEEL_PX}", f"        sys1=sys1+{WHEEL_PX}", f"        printh 65 {page_id:02x}",
                 "        prints swipe,1", "        printh 00 ff ff ff", "      }",
                 "    }",

@@ -3,6 +3,16 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 0.13.6
+
+Not released yet. Not tested on a real panel. Holds 0.13.5 below, and:
+
+- The thermostat is no longer one of the pages you swipe through sideways, and has no page dot: only swiping down opens
+  it, as only swiping up opens the settings. Swiping sideways on it goes back. With a climate entity of Home Assistant,
+  swiping down shows that one, and the thermostat on the panel is set from Home Assistant.
+- Up and down must be clearly vertical, so a slanting swipe to the side no longer opens the settings or the thermostat.
+  Lifting the finger can no longer be read as a movement to the top.
+
 ## 0.13.5
 
 Not released yet. Not tested on a real panel. Holds 0.13.4 below, and:

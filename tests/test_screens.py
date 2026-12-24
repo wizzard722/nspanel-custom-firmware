@@ -105,9 +105,13 @@ class TouchTest(unittest.TestCase):
         self.assertEqual([m[1] for m in self.touch("home", (470, 200), (40, 200)) if not m[2]], [250])
 
     def test_down_and_up(self):
-        for start, end, swipe in (((240, 5), (240, 200), 252), ((60, 80), (110, 180), 252), ((90, 300), (90, 100), 253)):
+        for start, end, swipe in (((240, 5), (240, 200), 252), ((60, 80), (100, 180), 252), ((90, 300), (90, 100), 253)):
             for page in ("home", "grid", "thermostat", "media", "settings"):
                 self.assertEqual([m[1] for m in self.touch(page, start, end) if not m[2]], [swipe], page)
+
+    def test_slanting(self):
+        for start, end in (((120, 250), (180, 165)), ((300, 60), (240, 140))):  # neither to the side nor up or down
+            self.assertEqual(self.touch("home", start, end)[-1][1:], (0, 0))
 
     def test_settings(self):
         self.assertEqual(self.touch("settings", (40, 80), (40, 80))[-1], (21, 180, 0))

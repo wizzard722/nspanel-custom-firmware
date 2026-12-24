@@ -378,9 +378,12 @@ int main() {
   m.duration = 236;
   m.volume = 35;
 
-  // The ring: home, lights, scenes, climate, media
+  // The ring: home, lights, scenes, media; not the thermostat and the settings
   RingEntry ring[RING_MAX];
-  assert(ring_entries(ring) == 5);
+  assert(ring_entries(ring) == 4);
+  s.thermostat.relay = 1;
+  assert(ring_entries(ring) == 4);
+  s.thermostat.relay = 0;
 
   picture("home");
   open(PAGE_HOME);
@@ -409,7 +412,8 @@ int main() {
   picture("scenes");
   assert(ring_go(d, 1) && s.grid_shown == 2);  // drawn over the lights
   picture("climate");
-  assert(!ring_go(d, 1) && s.climate_shown == SOURCE_RING);
+  swipe_vertical(d, true);
+  assert(outbox().page == PAGE_THERMOSTAT && s.climate_shown == SOURCE_RING && s.pulled_from == PAGE_GRID);
   open(PAGE_THERMOSTAT);
   assert(climate_mode_for(MODE_ZONE) == 1 && climate_mode_for(MODE_ZONE + 11) == 3);
   picture("climate_lower");  // only the difference is drawn; must equal a fresh page
@@ -424,7 +428,8 @@ int main() {
   picture("climate_higher_fresh");
   open(PAGE_THERMOSTAT);
   picture("media");
-  assert(!ring_go(d, 1));
+  s.display_page = PAGE_GRID;
+  assert(!ring_go(d, 1) && outbox().page == PAGE_MEDIA);
   open(PAGE_MEDIA);
   picture("media_later");
   m.position = 200;
@@ -466,7 +471,7 @@ int main() {
   s.values[3] = {"", "3 on", "Lights"};
   s.bar[0] = 1;
   test_kept();
-  assert(ring_entries(ring) == 8 && ring[1].index == 0 && ring[2].part == 1);
+  assert(ring_entries(ring) == 7 && ring[1].index == 0 && ring[2].part == 1);
   picture("home_full");
   open(PAGE_HOME);
   // The button for the QR code page: only with a code, also beside every tile
@@ -718,6 +723,15 @@ static void test_sleep() {
   st.wake_page = PAGE_ENTITIES;
   s.ent_count = 0;
   assert(wake_page() == PAGE_HOME);  // no such page
+  st.wake_page = PAGE_THERMOSTAT;
+  const auto climate = s.climate[SOURCE_RING];
+  s.climate[SOURCE_RING] = {};
+  assert(wake_page() == PAGE_HOME);
+  s.thermostat.relay = 1;
+  assert(wake_page() == PAGE_THERMOSTAT && s.climate_shown == SOURCE_PANEL && s.pulled_from == PAGE_HOME);
+  s.thermostat.relay = 0;
+  s.climate[SOURCE_RING] = climate;
+  assert(wake_page() == PAGE_THERMOSTAT && s.climate_shown == SOURCE_RING);
   st.sleep_brightness = 0;
   assert(display_sleep_s() == 60 && !asleep());
 

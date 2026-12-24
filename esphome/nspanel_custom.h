@@ -1284,7 +1284,7 @@ struct RingEntry {
   uint8_t index;  // grid page (0 = the buttons of page 0), entity page, or Source
   uint8_t part;   // of a grid page: slots 1-6 or the rest
 };
-static const uint8_t RING_MAX = 1 + 2 * (MAX_GRID_PAGES + 1) + MAX_GRID_PAGES + 9 + MAX_WAKEUPS / WAKEUP_ROWS;
+static const uint8_t RING_MAX = 1 + 2 * (MAX_GRID_PAGES + 1) + MAX_GRID_PAGES + 7 + MAX_WAKEUPS / WAKEUP_ROWS;
 
 inline bool slots_used(int page, int first, int last) {
   for (int n = first; n <= last; n++) {
@@ -1309,8 +1309,6 @@ inline uint8_t ring_entries(RingEntry *out) {
   if (s.stopwatch.on) out[n++] = {PAGE_STOPWATCH, 0, 0};
   if (s.wakeups.on)
     for (uint8_t part = 0; part < s.wakeups.parts(); part++) out[n++] = {PAGE_WAKEUPS, part, 0};
-  if (s.thermostat.relay > 0) out[n++] = {PAGE_THERMOSTAT, SOURCE_PANEL, 0};
-  if (!s.climate[SOURCE_RING].key.empty()) out[n++] = {PAGE_THERMOSTAT, SOURCE_RING, 0};
   if (!s.media[SOURCE_RING].key.empty()) out[n++] = {PAGE_MEDIA, SOURCE_RING, 0};
   if (s.alarm.defined()) out[n++] = {PAGE_ALARM, 0, 0};
   if (!s.qr_value.empty()) out[n++] = {PAGE_QRCODE, 0, 0};
@@ -1324,7 +1322,6 @@ inline bool ring_shown(const RingEntry &e) {
     case PAGE_GRID: return e.index == s.grid_shown && e.part == s.grid_part;
     case PAGE_ENTITIES: return e.index == s.ent_shown;
     case PAGE_WAKEUPS: return e.index == s.wakeups.part;
-    case PAGE_THERMOSTAT: return e.index == s.climate_shown;
     case PAGE_MEDIA: return e.index == s.media_shown;
     default: return true;
   }
@@ -1336,9 +1333,25 @@ inline void ring_select(const RingEntry &e) {
   s.pulled = false;
   if (e.page == PAGE_GRID) { s.grid_shown = e.index; s.grid_part = e.part; }
   if (e.page == PAGE_ENTITIES) s.ent_shown = e.index;
-  if (e.page == PAGE_THERMOSTAT) s.climate_shown = e.index;
   if (e.page == PAGE_WAKEUPS) s.wakeups.part = e.index;
   if (e.page == PAGE_MEDIA) s.media_shown = e.index;
+}
+
+// Lets the climate page show the thermostat: Home Assistant's, else the panel's own. False: there is none.
+inline bool select_thermostat() {
+  auto &s = state();
+  const bool ha = !s.climate[SOURCE_RING].key.empty();
+  if (!ha && s.thermostat.relay == 0) return false;
+  s.climate_shown = ha ? SOURCE_RING : SOURCE_PANEL;
+  return true;
+}
+
+// The thermostat and the settings are not in the ring: they lie over another page, and closing them goes back to it.
+inline void pull(uint8_t page, uint8_t from) {
+  auto &s = state();
+  s.pulled = true;
+  s.pulled_page = page;
+  s.pulled_from = from;
 }
 
 // The page to open after sleep: the chosen one, home when that is not in use.
@@ -1347,6 +1360,10 @@ inline uint8_t wake_page() {
   const int page = s.settings.wake_page;
   if (page == WAKE_LAST) return s.last_page;
   if (page == PAGE_WEATHER) return PAGE_WEATHER;
+  if (page == PAGE_THERMOSTAT && select_thermostat()) {
+    pull(page, PAGE_HOME);
+    return page;
+  }
   RingEntry ring[RING_MAX];
   const int total = ring_entries(ring);
   for (int i = 0; i < total; i++) {
@@ -1883,7 +1900,6 @@ inline bool ring_go(Nextion *d, int dir) {
   if (e.page == s.display_page) {
     if (e.page == PAGE_GRID) draw_grid(d);
     else if (e.page == PAGE_ENTITIES) draw_entities(d);
-    else if (e.page == PAGE_THERMOSTAT) draw_climate(d);
     else if (e.page == PAGE_WAKEUPS) draw_wakeups(d);
     return true;
   }
@@ -2356,15 +2372,11 @@ inline void swipe_vertical(Nextion *d, bool down) {
     return;
   }
   if (down ? thermostat : settings) return;
-  const bool ring = !s.climate[SOURCE_RING].key.empty();
-  if (down && !ring && s.thermostat.relay == 0) {
+  if (down && !select_thermostat()) {
     ESP_LOGI("nspanel", "Swipe down: Home Assistant sent no thermostat");
     return;
   }
-  if (down) s.climate_shown = ring ? SOURCE_RING : SOURCE_PANEL;
-  s.pulled = true;
-  s.pulled_from = s.display_page;
-  s.pulled_page = down ? PAGE_THERMOSTAT : PAGE_SETTINGS;
+  pull(down ? PAGE_THERMOSTAT : PAGE_SETTINGS, s.display_page);
   go_page(d, s.pulled_page);
 }
 

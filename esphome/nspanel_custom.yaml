@@ -38,7 +38,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "0.13.5"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "0.13.6"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -897,7 +897,7 @@ api:
 
     - action: climate  # the climate page of a climate entity; taps come back as `detail` events with this key
       variables:
-        key: string       # empty takes the page out of the page ring
+        key: string       # empty: no thermostat to open by swiping down
         title: string
         target: float
         low: float        # range of the target; low = high: no target
@@ -915,7 +915,7 @@ api:
         value2: string
         label3: string
         value3: string
-        show: bool        # opens the page (from a tile), beside the one in the page ring
+        show: bool        # opens the page (from a tile); without it, swiping down does
       then:
         - lambda: |-
             namespace nc = nspanel_custom;
@@ -2145,8 +2145,8 @@ display:
             id(touch_component) = 0;
             ESP_LOGI("nspanel", "Touch: page %d, pressed %d, released %d", page_id, touched, component_id);
             if (touched == 0) return;  // the press was not seen, e.g. the touch that woke the display
-            // The settings are no page of the ring: to the side closes them too
-            if (page_id == nc::PAGE_SETTINGS && component_id != nc::TOP_CLOSE && component_id != nc::TOP_HOME &&
+            // The settings and the thermostat are no pages of the ring: to the side closes them too
+            if ((page_id == nc::PAGE_SETTINGS || nc::pulled_shown()) && component_id != nc::TOP_CLOSE && component_id != nc::TOP_HOME &&
                 (component_id == nc::SWIPE_LEFT || component_id == nc::SWIPE_RIGHT || component_id == nc::TOP_PREV ||
                  component_id == nc::TOP_NEXT)) {
               nc::go_page(id(disp1), s.pulled_from);

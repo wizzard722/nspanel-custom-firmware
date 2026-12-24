@@ -174,10 +174,12 @@ on m_close.up:
     printh 65 0e 00 00 ff ff ff
   }
 on tm_touch.timer:
-  if(tch0>0)
+  ty=tch1
+  dx=tch0
+  if(dx>0&&ty>0)
   {
-    tx=tch0
-    dy=tch1-sys1
+    tx=dx
+    dy=ty-sys1
     if(dy<0)
     {
       dy=0-dy
@@ -200,11 +202,12 @@ on tm_touch.timer:
     {
       moved=1
     }
+    dx=dx*2
     if(moved==1&&dy>60&&dy>dx)
     {
       moved=3
       swipe=253
-      if(tch1>sys1)
+      if(ty>sys1)
       {
         swipe=252
       }
