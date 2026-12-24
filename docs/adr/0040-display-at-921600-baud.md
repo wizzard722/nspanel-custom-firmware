@@ -13,7 +13,10 @@ and its 1024-byte serial buffer drops everything when it overflows.
 
 - The TFT sets 921600 baud when it starts (`program.nx`), and the ESPHome UART starts at the same rate. When only the
   display restarts, both are still at the same rate.
-- Before a drawing command the panel waits while more than 12 commands are unanswered, at most 5 ms.
+- Before a drawing command the panel waits while more than 12 commands are unanswered. It stops
+  waiting after 250 ms without any answer, and then no longer counts the missing answers. (First at most 5 ms per
+  command; too short for the shapes of ADR 0041, seen on the test panel as `Serial buffer overflow`.)
+- After an overflow the page is drawn again.
 - While the display does not answer, the panel changes between 921600 and 115200 every 5 s. This finds the Sonoff
   display software and a TFT older than 0.11.0.
 

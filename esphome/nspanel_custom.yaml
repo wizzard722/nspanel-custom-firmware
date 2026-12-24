@@ -927,7 +927,19 @@ interval:
     startup_delay: 5s
     then:
       - lambda: |-
-          if (id(disp1).is_connected() || id(disp1).is_updating()) return;
+          if (id(disp1).is_updating()) return;
+          if (id(disp1).is_connected()) {
+            // Connected, but ESPHome only calls the display ready after an "OK", and sends the commands that turn
+            // those answers on just once. A sleeping or restarted display misses them: send them again after 15 s.
+            static uint8_t waiting = 0;
+            if (id(display_ready)) waiting = 0;
+            else if (++waiting > 3) {
+              waiting = 0;
+              ESP_LOGI("nspanel_custom", "The display is connected but not ready, waking it");
+              id(tf_uart).write_str("sleep=0\xFF\xFF\xFF" "bkcmd=3\xFF\xFF\xFF");
+            }
+            return;
+          }
           id(tf_uart).set_baud_rate(id(tf_uart).get_baud_rate() == 921600 ? 115200 : 921600);
           id(tf_uart).load_settings(false);
           ESP_LOGI("nspanel_custom", "No answer from the display, trying %u baud", (unsigned) id(tf_uart).get_baud_rate());
@@ -1209,6 +1221,25 @@ script:
       - delay: 2s
       - lambda: App.safe_reboot();
 
+  # Right after the start ESPHome drops the answer: the "OK"s to its own set-up commands, which it does not queue,
+  # remove the question from its queue. So ask a moment later, and again while there is no answer.
+  - id: read_tft_version
+    mode: single
+    then:
+      - repeat:
+          count: 5
+          then:
+            - if:
+                condition:
+                  lambda: return !id(tft_version).has_state();
+                then:
+                  - delay: 500ms
+                  - component.update: tft_version
+                  - wait_until:
+                      condition:
+                        lambda: return id(tft_version).has_state();
+                      timeout: 500ms
+
   # Automatic TFT update (firmware ADR 0039): once the panel has started, upload the TFT when it is not of the
   # firmware's version. Every upload ends in a restart, which starts this again; the tries in flash end the circle.
   - id: tft_auto_update
@@ -1222,18 +1253,15 @@ script:
             lambda: return id(display_ready);
           timeout: 4min
       - delay: ${tft_auto_update_delay}
-      # No version yet: ask once more, so a lost answer is not taken for a TFT from before 0.10.0
+      # No version yet: ask again, so a lost answer is not taken for a TFT from before 0.10.0
       - if:
           condition:
             lambda: return id(display_ready) && !id(tft_version).has_state();
           then:
             - lambda: nspanel_custom::wake(id(disp1));
             - delay: 1s
-            - component.update: tft_version
-            - wait_until:
-                condition:
-                  lambda: return id(tft_version).has_state();
-                timeout: 10s
+            - script.execute: read_tft_version
+            - script.wait: read_tft_version
       - if:
           condition:
             lambda: return id(tft_version).state == nspanel_custom::FIRMWARE_VERSION;
@@ -1242,11 +1270,11 @@ script:
           else:
             - while:
                 condition:
-                  # A display that does not answer is only uploaded to when an earlier try may have caused that
+                  # A display that never answered is only uploaded to when an earlier try may have caused that
                   lambda: |-
                     const uint32_t tries = nspanel_custom::tft_tries();
                     return id(tft_auto_update_switch).state && tries < ${tft_auto_update_tries} &&
-                           (id(display_ready) || tries > 0);
+                           (id(display_ready) || id(disp1).is_connected() || tries > 0);
                 then:
                   - wait_until:
                       condition:
@@ -1272,7 +1300,7 @@ script:
                   ESP_LOGW("nspanel", "TFT '%s', firmware %s: no automatic TFT update (%u of ${tft_auto_update_tries} tries used, "
                            "display %s); use the Upload TFT button", id(tft_version).state.c_str(),
                            nspanel_custom::FIRMWARE_VERSION, (unsigned) nspanel_custom::tft_tries(),
-                           id(display_ready) ? "answers" : "does not answer");
+                           id(display_ready) || id(disp1).is_connected() ? "answers" : "does not answer");
 
   # ---- boot screen ----
   - id: update_boot_info  # the device facts on the boot screen (every 2 s while it is shown)
@@ -1373,11 +1401,17 @@ script:
                 nspanel_custom::boot_log(nullptr, "nextion: No answer after 3 power cycles", 'E');
 
   # ---- drawing ----
+  - id: redraw_after_overflow
+    mode: restart
+    then:
+      - delay: 1s
+      - lambda: nspanel_custom::state().missed_draw = true;  # awake_tick draws
   - id: redraw
     then:
       - lambda: |-
           auto &s = nspanel_custom::state();
           if (s.display_page == nspanel_custom::PAGE_HOME) nspanel_custom::draw_home(id(disp1), id(ha_time).now());
+          else if (s.display_page == nspanel_custom::PAGE_BOOT) nspanel_custom::draw_boot(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_GRID) nspanel_custom::draw_grid(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_ENTITIES) nspanel_custom::draw_entities(id(disp1));
           else if (s.display_page == nspanel_custom::PAGE_WEATHER) nspanel_custom::draw_weather(id(disp1));
@@ -1619,7 +1653,7 @@ uart:
     tx_pin: 16
     rx_pin: 17
     baud_rate: 921600  # as in the TFT (program.nx)
-    rx_buffer_size: 1024
+    rx_buffer_size: 2048  # 4 bytes for every command of a page (up to 300), read after the page is drawn
 
 display:
   - platform: nextion
@@ -1633,6 +1667,9 @@ display:
     touch_sleep_timeout: 60
     auto_wake_on_touch: true
     update_interval: never
+    on_buffer_overflow:  # the display lost commands: draw the page again once it is quiet
+      then:
+        - script.execute: redraw_after_overflow
     on_setup:
       then:
         - lambda: |-
@@ -1652,13 +1689,10 @@ display:
               // The display restarted on its own (or after a TFT upload): straight back to home
               nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
             }
-        - component.update: tft_version
         - script.execute: ask_config
         - script.execute: boot_timeout
-        - wait_until:  # the boot event carries the TFT version; the display answers within a moment
-            condition:
-              lambda: return id(tft_version).has_state();
-            timeout: 2s
+        - script.execute: read_tft_version  # the boot event carries the TFT version
+        - script.wait: read_tft_version
         - lambda: |-
             if (!id(tft_version).has_state()) nspanel_custom::boot_log(id(disp1), "nextion: TFT version unknown", 'W');
         - script.execute:

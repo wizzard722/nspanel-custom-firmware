@@ -20,7 +20,8 @@ when it fails, so doing it automatically can become an endless circle.
 - At most `tft_auto_update_tries` (2) uploads per firmware version. The count is written to flash before the upload
   starts, so a restart or a power cut does not reset it. It starts again when the versions match or with other
   firmware. After the last try the log says so, and **Upload TFT** still works.
-- A display that no longer answers only gets another upload when an automatic one was started before for this
+- A display that connects but never becomes ready also gets the upload (seen on the test panel, 2026-12-24).
+- A display that does not answer at all only gets another upload when an automatic one was started before for this
   firmware; otherwise the cause is not the TFT.
 - The switch **Automatic TFT update** (on by default, kept over restarts) turns it off per panel.
 

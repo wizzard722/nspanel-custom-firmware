@@ -15,6 +15,7 @@
 #include <esp_chip_info.h>
 #include <esp_http_client.h>
 #include <esp_system.h>
+#include "esphome/core/application.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
 #include "esphome/core/defines.h"
@@ -394,9 +395,28 @@ inline bool changed_value(const std::string &key, uint32_t v) {
 
 // Before a command: wait while more than 12 are on their way. At 921600 baud commands arrive faster than the display
 // carries them out, and its serial buffer (1024 bytes) loses everything when it overflows. Every finished command
-// sends 4 bytes back, which stay in the UART buffer until the next loop. At most 5 ms, in case answers were lost.
+// sends 4 bytes back, which stay in the UART buffer until the next loop. One command, such as opening a page or
+// filling a large shape, can take long, so only 250 ms without any answer means that the missing answers are lost.
 inline void pace(Nextion *d) {
-  for (uint8_t i = 0; i < 5 && d->queue_size() > d->available() / 4 + 12; i++) esphome::delay(1);
+  static size_t lost = 0;  // answers that will not come any more; ESPHome drops their commands after a while
+  const auto waiting = [&] {
+    const size_t answered = d->available() / 4, queued = d->queue_size();
+    const size_t open = queued > answered ? queued - answered : 0;
+    lost = std::min(lost, open);
+    return open - lost;
+  };
+  size_t before = waiting();
+  for (uint8_t quiet = 0; before > 12;) {
+    esphome::App.feed_wdt();
+    esphome::delay(1);
+    const size_t now = waiting();
+    quiet = now < before ? 0 : quiet + 1;
+    before = now;
+    if (quiet == 250) {
+      lost += before;
+      return;
+    }
+  }
 }
 
 // A drawing command.
@@ -472,6 +492,7 @@ inline void go_page(Nextion *d, uint8_t page) {
     state().pending_page = page;
     return;
   }
+  pace(d);
   d->goto_page(PAGE_NAMES[page]);
 }
 
@@ -1112,13 +1133,9 @@ inline void draw_graph_texts(Nextion *d) {
 inline void draw_graph_line(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_GRAPH) return;
-  char cmd[32];
-  snprintf(cmd, sizeof(cmd), "g_wave.pco0=%u", s.theme.color[THEME_ACCENT]);
-  d->send_command(cmd);
-  snprintf(cmd, sizeof(cmd), "g_wave.gdc=%u", s.theme.color[THEME_NAV]);
-  d->send_command(cmd);
-  snprintf(cmd, sizeof(cmd), "cle %u,0", GRAPH_WAVE);
-  d->send_command(cmd);
+  draw(d, "g_wave.pco0=%u", s.theme.color[THEME_ACCENT]);
+  draw(d, "g_wave.gdc=%u", s.theme.color[THEME_NAV]);
+  draw(d, "cle %u,0", GRAPH_WAVE);
   for (uint8_t p : s.graph.points) {
     pace(d);
     d->add_waveform_data(GRAPH_WAVE, 0, (uint8_t) (p * (GRAPH_H - 1) / 255));

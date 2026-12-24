@@ -16,6 +16,12 @@ Not released yet. The new screens ran on a simulated display, not on a real pane
   integration that does not know them keeps working, with less on the tiles.
 - Fixed: a message, alarm, countdown or kitchen timer did not wake a sleeping screen, because ESPHome drops commands
   while the display sleeps. States that changed during sleep now show after waking.
+- A display that connects but does not become ready (seen with an older TFT after the update to 0.11.0) is woken and
+  asked again after 15 s; before, home stayed empty and the automatic TFT update did not start.
+- The TFT version is read again when the first answer is lost; it stayed unknown after a start, which could also start
+  an automatic TFT update that was not needed.
+- Fixed: `Serial buffer overflow` while a page is drawn, which left parts of it empty. The panel now waits as long as the
+  display is still answering, and draws the page again if the display does report an overflow.
 
 ## 0.11.0
 

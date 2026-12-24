@@ -48,7 +48,30 @@ static void light_theme() {
   draw_page();
 }
 
+// A display that needs 30 ms per command, then one that lost its answers.
+static void test_pace() {
+  static int ms = 0;
+  static bool answering = true;
+  esphome::on_delay = [] { if (++ms % 30 == 0 && answering) display.answers++; };
+  for (int i = 0; i < 40; i++) {
+    pace(d);
+    assert(display.queued - display.answers <= 12);
+    display.queued++;
+  }
+  answering = false;
+  ms = 0;
+  for (int i = 0; i < 10; i++) {
+    pace(d);
+    display.queued++;
+  }
+  assert(ms == 250);  // waits for lost answers once, not before every command
+  display.queued = display.answers = 0;
+  pace(d);
+  esphome::on_delay = nullptr;
+}
+
 int main() {
+  test_pace();
   auto &s = state();
   s.settings.language = "en";
   s.settings.date_format = "%A, %B %e";

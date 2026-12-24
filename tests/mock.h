@@ -23,7 +23,10 @@ inline const char *esp_err_to_name(int) { return ""; }
 
 namespace esphome {
 inline uint32_t millis() { return 0; }
-inline void delay(uint32_t) {}
+struct Application { void feed_wdt() {} };
+static Application App;
+inline void (*on_delay)() = nullptr;  // what the display does in 1 ms
+inline void delay(uint32_t) { if (on_delay) on_delay(); }
 inline uint32_t fnv1_hash(const char *) { return 0; }
 struct ESPPreferenceObject {
   template<typename T> bool load(T *) { return false; }
@@ -80,8 +83,9 @@ struct Nextion {
   void sleep(bool on) { if (!on) puts("sleep=0"); }
   bool is_sleeping() { return sleeping; }
   void set_backlight_brightness(float) {}
-  size_t queue_size() { return 0; }
-  size_t available() { return 0; }
+  size_t queued{0}, answers{0};
+  size_t queue_size() { return queued; }
+  size_t available() { return answers * 4; }
   void upload_tft(uint32_t) {}
 };
 }  // namespace nextion
