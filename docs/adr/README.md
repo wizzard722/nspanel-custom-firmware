@@ -57,4 +57,5 @@ set the status to *Proposed* until it is accepted.
 | [0050](0050-dim-by-sliding-on-a-tile.md) | Dim a light by sliding on its tile | Accepted |
 | [0051](0051-brightness-as-a-bar-in-the-tile.md) | The brightness of a light as a bar in its tile | Accepted |
 | [0052](0052-curtains-screens-and-awnings.md) | Curtains, screens and awnings: in the tile and on a page of their own | Accepted |
+| [0053](0053-alarm-page-as-the-mockup.md) | The alarm page as the mockup | Accepted |
 | [0054](0054-slider-on-the-details-page.md) | A slider on the details page, for the speed of a fan | Accepted |

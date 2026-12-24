@@ -71,6 +71,7 @@ ICON_PAUSE = "\ue3e3"          # mdi:pause
 ICON_RESTART = "\ue708"        # mdi:restart
 ICON_BACKSPACE = "\ue06d"      # mdi:backspace
 ICON_CHECK = "\ue12b"          # mdi:check
+ICON_SHIELD = "\ue498"        # mdi:shield-outline
 ICON_CLOSE = "\ue155"          # mdi:close
 ICON_PLUS = "\ue414"           # mdi:plus
 ICON_MINUS = "\ue373"          # mdi:minus
@@ -744,19 +745,21 @@ def build() -> tuple[list[Page], list[str]]:
     # ---- page 12: alarm: a keypad for the code (checked by Home Assistant, never on the panel), state, modes ----
     alarm = Page("alarm")
     top_bar(alarm)
-    alarm.add(**text("t_apin", 15, 38, 222, 42, "Inter26", FG, 1, "", 12, bco=TILE))
-    alarm.add(**text("t_astate", 244, 38, 194, 42, "Inter22", FG, 1, "", 30, bco=TILE))
-    swipe_areas(alarm)
+    # The circle, the code's dots, the keys' shapes and the mode buttons are drawn by the firmware (mockup 10, ADR 0053).
+    alarm.add(**drawn(text("i_astate", 23, 47, 34, 34, "Icons32", FG, 1, "", 4)))
+    alarm.add(**text("t_astate", 12, 98, 232, 30, "Inter26", FG, 0, "", 60))
+    alarm.add(**text("t_ainfo", 12, 130, 232, 20, "Inter16", MUTED, 0, "", 80))
     keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "del", "0", "ok"]
-    for n, key in enumerate(keys):
-        x, y = 15 + n % 3 * 76, 84 + n // 3 * 52
+    key_at = [(250 + n % 3 * 66, 52 + n // 3 * 64) for n in range(len(keys))]
+    for key, (x, y) in zip(keys, key_at):
         label = {"del": ICON_BACKSPACE, "ok": ICON_CHECK}.get(key, key)
         font = "Icons32" if key in ("del", "ok") else "Inter26"
-        cid = alarm.add(**button(f"b_k{key}", x, y, 72, 48, font, label, 4))
-        touch.append((f"ALARM_KEY_{key.upper()}", cid))
-    for n in range(1, ALARM_MODES + 1):
-        touch.append((f"ALARM_MODE{n}", alarm.add(**button(f"b_am{n}", 244, 84 + (n - 1) * 52, 194, 48,
-                                                          "Inter22", "", 20))))
+        alarm.add(**drawn(text(f"t_k{key}", x + 12, y + 11, 34, 34, font, FG, 1, label, 4)))
+    swipe_areas(alarm)
+    for key, (x, y) in zip(keys, key_at):  # no swipe: with quick typing a finger slides
+        touch.append((f"ALARM_KEY_{key.upper()}", alarm.hotspot(f"m_k{key}", x - 4, y - 4, 66, 64, swipe=False)))
+    for n in range(ALARM_MODES):  # two rows of two; alarm_mode_for says which button is there
+        touch.append((f"ALARM_MODE{n + 1}", alarm.hotspot(f"m_am{n + 1}", 8 + n % 2 * 118, 208 + n // 2 * 48, 118, 48)))
 
     # ---- page 13: countdown (alarm arming, exit delay): runs on the panel; "Use panel" hides it ----
     cd = Page("countdown")
@@ -918,7 +921,7 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const char *const ICON_PLAY = {cpp_string(ICON_PLAY)};",
         f"static const char *const ICON_PAUSE = {cpp_string(ICON_PAUSE)};",
         *[f"static const char *const {name} = {cpp_string(globals()[name])};"
-          for name in ("ICON_CLOSE", "ICON_MINUS", "ICON_PLUS", "ICON_WIFI", "ICON_WIFI_OFF", "ICON_MUSIC", "ICON_VOLUME", "ICON_QRCODE", "ICON_BLUETOOTH", "ICON_UP", "ICON_DOWN", "ICON_APART",
+          for name in ("ICON_CLOSE", "ICON_CHECK", "ICON_BACKSPACE", "ICON_SHIELD", "ICON_MINUS", "ICON_PLUS", "ICON_WIFI", "ICON_WIFI_OFF", "ICON_MUSIC", "ICON_VOLUME", "ICON_QRCODE", "ICON_BLUETOOTH", "ICON_UP", "ICON_DOWN", "ICON_APART",
                        "ICON_TOGETHER", "ICON_STOP", "ICON_SKIP_PREV",
                        "ICON_SKIP_NEXT")],
         f"static const uint8_t UTILITY_GROUPS = {UTILITY_GROUPS};",

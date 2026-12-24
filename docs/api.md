@@ -26,7 +26,7 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 | `wakeups` (18) | The room's alarm clocks (ADR 0045): **3 a page**, at most 9, each with time, name, a line of text and on/off, and a button for a new one; in the page ring when enabled |
 | `wakeup` (19) | One alarm clock: time (wheels and hardware buttons, as on the timer page), on, once, days, buttons for light, music and curtains, cancel and save |
 | `wakeup_opt` (20) | The light, music or curtains of that clock: up to **6 rows** (label and value) from the integration, and back |
-| `alarm` (12) | Alarm: title, state (in its colour), a keypad for the code (hidden when no code is needed) and up to **4 mode buttons**; in the page ring while defined |
+| `alarm` (12) | Alarm (mockup 10): an icon in the state's colour, the state, a line of text, a keypad for the code (hidden when no code is needed), a dot for each digit and up to **4 mode buttons**; in the page ring while defined |
 | `countdown` (13) | A full-screen countdown (e.g. the exit delay): title, seconds, a line of text, *Use panel* (hides it; the countdown runs on in the status line on home) and *Disarm* (opens the alarm page) |
 | `thermostat` (14) | Climate: the target on an arc with -/+, the temperature now, up to **4 modes** and 3 rows of facts. Not in the page ring since 0.13.6: swiping down opens it, for the climate entity that `climate` set without `show`, else for the thermostat on the panel. Also opened from a tile (`climate` with `show`) |
 | `media` (16) | A media player: source, track, artist, progress, previous, play/pause, next and volume. In the ring, or opened from a tile (`media` action) |
@@ -67,7 +67,7 @@ Every event is `esphome.nspanel_custom` with these fields, plus the fields of it
 | `timer` | `state` (`started`, `paused`, `changed`, `reset` or `finished`), `seconds` (left) | The kitchen timer changes; `changed` is a time set on the panel. |
 | `stopwatch` | `state` (`started`, `stopped` or `reset`), `seconds` (measured) | The stopwatch starts, stops or goes back to zero. |
 | `wakeup` | `action`, `index`, `step`, `clock_id`, `clock_time` (`HH:MM`), `days`, `once`, `enabled` | Something is done with an alarm clock; see [Alarm clocks](#alarm-clocks). |
-| `alarm` | `mode` (the key of the mode button), `code` (digits typed, may be empty) | A mode is chosen on the alarm page. Home Assistant checks the code; the panel forgets it at once. |
+| `alarm` | `mode` (the key of the mode button), `code` (digits typed, may be empty) | A mode is chosen on the alarm page, or the check is tapped (the key of `ok`). Home Assistant checks the code; the panel forgets it at once. When it is refused, answer with `alarm_info` and an `error`. |
 | `notify_closed` | `reason` (`ok`, `action`, `timeout` or `cleared`), `notify_id` | A message closes; `action` = its second button. |
 
 ## Actions: Home Assistant to panel
@@ -118,8 +118,9 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `timer_start` | `seconds` int | Starts the kitchen timer. |
 | `timer_stop` | none | Stops and clears the kitchen timer. |
 | `alarm` | `title` string, `state` string, `color` int, `code_required` bool, `mode1`..`mode4` string, `key1`..`key4` string | Defines the alarm page: its state in `color`, and up to 4 mode buttons (label and key; an empty key hides the button). Sent again when the alarm's state changes. |
-| `alarm_open` | none | Opens the alarm page with an empty code and wakes the screen. |
-| `countdown` | `title` string, `seconds` int (1-3600), `message` string | Opens the countdown page; the panel counts down by itself and returns to the page it came from at zero. |
+| `alarm_info` | `icon` string, `info` string, `active` string, `ok` string, `error` string | More for the alarm page (firmware 0.13.16, ADR 0053); send it after every `alarm`. `icon` stands in the circle, empty = a shield. `info` is the line under the state, e.g. "Away, since 08:12". `active` is the key of the mode that is on: its button takes the state's colour. `ok` is the key the check sends with the code, e.g. `disarm`; empty = the only mode there is, and with more modes there is no check. `error`, e.g. "Wrong code", takes the place of `info`, in red, until a key is tapped or the page closes; send it when a mode is refused. Every string may be empty. |
+| `alarm_open` | none | Opens the alarm page and wakes the screen. May be sent again, e.g. after a reconnect: digits being typed on the open page stay. |
+| `countdown` | `title` string, `seconds` int (1-3600), `message` string | Opens the countdown page; the panel counts down by itself and returns to the page it came from at zero. Sent again with the same `title`, e.g. after a reconnect, it only corrects the seconds when the user has hidden it (0.13.16). |
 | `countdown_cancel` | none | Ends the countdown (e.g. the alarm was disarmed). |
 | `thermostat` | `relay` int (0, 1 or 2) | The relay the thermostat on the panel switches; 0 turns it off. Kept over restarts. The hardware button of that relay no longer toggles it. The thermostat is also a `climate` entity. |
 | `climate` | `key` string, `title` string, `target` float, `low` float, `high` float, `step` float, `current` string, `mode1`..`mode4` string, `active` int, `label1`, `value1`..`label3`, `value3` string, `show` bool | The climate page of an entity. `low`-`high` is the range of the arc (equal = no target), `current` a formatted temperature, `active` the mode that is on (1-4, 0 = none). `show` opens the page; without it the data is for the page that swiping down opens, or for the opened page with this `key`. An empty `key` removes it. |
