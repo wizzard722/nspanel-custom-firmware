@@ -57,7 +57,7 @@ ICONS: dict[str, list[tuple[str, str, float, float, float]]] = {
     "\ue591": [_HIGH, *_row("snow", "ball", 0.17, (7.5, 18.2), (12.5, 18.2), (17.5, 18.2), (10, 22), (15, 22))],  # hail
     "\ue592": [_HIGH, *_row("sun", "flash", 0.55, (12, 17.6))],  # lightning
     "\ue593": [("moon", "moon", 3.5, 0, 1)],  # clear-night
-    "\ue594": [("sun", "sun", 7.5, 0, 0.68), ("cloud", "cloud", 0, 4.4, 0.8)],  # partlycloudy
+    "\ue594": [("sun", "sun", 7.5, 0.8, 0.68), ("cloud", "cloud", 0, 4.4, 0.8)],  # partlycloudy
     "\ue595": [_HIGH, *_row("rain", "drop", 0.32, (6.5, 18), (12, 18), (17.5, 18), (9.2, 21.3), (14.8, 21.3))],  # pouring
     "\ue596": [_HIGH, *_row("rain", "drop", 0.4, (7, 18.6), (12, 20.6), (17, 18.6))],  # rainy
     "\ue597": [_HIGH, *_row("snow", "flake", 0.3, (6, 18.6), (12, 20.6), (18, 18.6))],  # snowy
