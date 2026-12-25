@@ -3,6 +3,20 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 1.0.2
+
+CI compiles it and draws its screens on a simulated display; the new weather page has not run on a real panel yet
+([docs/panel-test.md](https://github.com/wizzard722/nspanel-custom-firmware/blob/v1.0.2/docs/panel-test.md), step 3.4c).
+
+**Updating:** set `firmware_ref` and the tag after `@` in every `packages` line to `v1.0.2`, the same everywhere. The panel
+uploads the matching TFT by itself, about a minute after the new firmware has started.
+
+- The weather page looks like the weather card of Home Assistant: the weather now above the five days, with the
+  temperature, the high and low of today, the state and the source. The rain of each day stays (ADR 0061).
+- The weather icons on that page are in colour: yellow sun, grey clouds, blue rain; also in the light themes.
+- New action `weather_now` for the upper part. It needs a version of NSPanel Control that sends it; with an older one the
+  page shows the icon and temperature of home there, without state and source.
+
 ## 1.0.1
 
 CI compiles it and draws its screens on a simulated display; what is new has not run on a real panel yet

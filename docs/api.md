@@ -15,7 +15,7 @@ The panel only draws. What a slot shows and what a tap does is decided by the in
 | `grid` (1) | A title and **6 tiles** (icon, name, second line). Shown for grid page 1 to 4, and for the 7 slots of page 0 right after home. Slots 7 and 8 come on a second part of the page |
 | `notify` (2) | A notification with a title, text and OK |
 | `entities` (4) | Entity pages 1-4: a title and **8 entities** (icon, name, value) in 2 columns. The page ring runs through home, its buttons, the grid pages, the entity pages, weather, utilities, timer, stopwatch, alarm clocks, media, alarm and QR code, as far as they are in use |
-| `weather` (5) | **5 days**: day, icon, high, low and one extra line (e.g. rain). In the page ring once day 1 is set, and then opened by tapping the weather on home |
+| `weather` (5) | The weather now (icon, state, source, temperature, high and low of today) above **5 days**: day, icon, high, low and one extra line (e.g. rain). The icons are in colour (firmware 1.0.2, ADR 0061). In the page ring once day 1 is set, and then opened by tapping the weather on home |
 | `clock` (6) | Screensaver (ADR 0055): a large clock that moves every minute, with the date and the weather or on a background picture; also shown asleep and while cleaning. Any touch opens the wake-up page |
 | `details` (7) | Details of one entity: title, icon, state, an info line and up to **6 control buttons** defined by the integration; back returns to the page it came from |
 | `qrcode` (8) | A title, a QR code (up to 200 characters, black on white) and a line of text; the last page of the page ring, unless `qrcode_button` is on: then only the button opens it (0.13.9) |
@@ -95,6 +95,7 @@ Each is an ESPHome action: `esphome.<node name with _>_<action>`, e.g. `esphome.
 | `entity_page` | `page` int (1-4), `title` string | Title of an entity page. |
 | `entity_row` | `page` int, `row` int (1-8), `icon` string, `name` string, `value` string, `color` int | One entity: glyph in `color`, name and formatted value. All empty hides it. |
 | `weather_day` | `day` int (1-5), `name` string, `icon` string, `high` string, `low` string, `extra` string | One day of the weather page, texts formatted by the integration. An empty `name` for day 1 means that there is no forecast: the page is out of the ring, and a tap on the weather or the wake-up page *Weather* does not open it (firmware 1.0.1). |
+| `weather_now` | `icon` string, `state` string, `source` string, `temp` string, `range` string | The upper part of the weather page (firmware 1.0.2, ADR 0061), texts formatted by the integration, e.g. the glyph of `mdi:weather-cloudy`, `Cloudy`, `KNMI`, `12.2 °C` and `11° / 10°`. `state` has 186 pixels (about 20 letters), `temp` 132 (`-12.2 °C`). An empty field shows nothing. All empty, or never sent: the icon and temperature of home and the high and low of day 1. Send it before `config_done` and when something changes. The panel gives the icons of a weather condition their colours; another icon has the accent colour. |
 | `screensaver` | `idle_s` int | Sets the entity "Timeout screensaver": the screensaver after this many seconds without a touch; 0 = off. Only another value than the last one sent counts. |
 | `details_show` | `key` string, `title` string, `icon` string, `color` int, `state` string, `info` string | Opens the details page (or refreshes it) and clears its buttons. `key` names what is shown, usually the entity id. |
 | `details_update` | `key` string, `icon` string, `color` int, `state` string, `info` string | New state while the page shows `key`. |
@@ -304,7 +305,7 @@ From firmware 1.0.1 (ADR 0060). A light that can dim answers a `hold` with `deta
 
 1. The panel starts and fires `boot`. When Home Assistant connects later than that, it gets a `config_request` instead.
 2. The integration sends `settings`, `theme`, `grid_pages`, `grid_page` per page, `slot` per slot, the home page
-   (`home_text`, `home_value`, `home_places`, `chip`, `hw_bar`), `entity_pages` with `entity_page` and `entity_row`, `weather_day`,
+   (`home_text`, `home_value`, `home_places`, `chip`, `hw_bar`), `entity_pages` with `entity_page` and `entity_row`, `weather_day`, `weather_now`,
    `screensaver`, `qrcode`, `utilities` with `utility`, `relay_fallback`, `night`, `timer_page`, `wakeups` with `wakeup`, `thermostat`, `calibration` and
    `alarm`, each only when it is in use, then `config_done`.
 3. Without `config_done` within 20 s the panel fires `config_request`, and does that again every 60 s.

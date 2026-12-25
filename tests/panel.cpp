@@ -16,6 +16,7 @@ static esphome::ESPTime now{21, 48, 2, 12, {0, 48, 21, 7, 11, 126, 1, 340, 0}}; 
 static void test_sleep();
 static void test_alarm();
 static void test_offline();
+static void test_weather();
 static void test_detail_slider();
 static void test_button_dim();
 static void test_covers();
@@ -702,7 +703,8 @@ int main() {
   s.ent_count = 1;
   s.ent_title[0] = "Ground floor";
   for (int n = 0; n < ENTITY_ROWS; n++) s.ent[0][n] = {"\ue335", "Living room humidity", "54.2 %", s.theme.color[THEME_ACCENT]};
-  for (int n = 0; n < WEATHER_DAYS; n++) s.weather[n] = {"Thu 24", "\ue58f", "6°", "1°", "0.4 mm"};
+  const char *const icons[] = {"\ue58f", "\ue594", "\ue596", "\ue598", "\ue597"};
+  for (int n = 0; n < WEATHER_DAYS; n++) s.weather[n] = {"Thu 24", icons[n], "6°", "-10°", "0.4 mm"};
   s.utilities_on = true;
   s.utilities_title = "Energy";
   for (int n = 0; n < UTILITY_GROUPS; n++) s.utility[n] = {"\ue335", "Solar", "1.25 kW", "8.4 kWh", s.theme.color[THEME_TEXT], (int8_t) (n % 3 - 1)};
@@ -753,6 +755,7 @@ int main() {
     picture(PAGE_NAMES[page]);
     open(page);
   }
+  test_weather();
   picture("next_page");
   open(PAGE_ENTITIES);
   assert(!ring_go(d, 1) && outbox().page == PAGE_WEATHER);
@@ -1329,6 +1332,43 @@ static void test_saver() {
 }
 
 // Home Assistant goes away and comes back while each page is open.
+// The weather page: what an older integration sends, what changes on an open page, and every icon.
+static void test_weather() {
+  auto &s = state();
+  const State old_state = s;
+  const auto both = [](const std::string &name) {  // drawn over the page, and anew
+    picture(name.c_str());
+    draw_weather(d);
+    picture((name + "_fresh").c_str());
+    open(PAGE_WEATHER);
+  };
+  s.weather_now = {"\ue594", "Gedeeltelijk bewolkt", "KNMI", "-12,2 °C", "-11° / -10°"};
+  open(PAGE_WEATHER);
+  both("weather_now");
+  s.weather_now = {"\ue598", "Zonnig", "KNMI", "8 °C", ""};
+  s.weather[1].icon = "\ue58f";
+  s.weather[4] = {};
+  both("weather_changed");
+  std::vector<const char *> icons;
+  for (const auto &l : WEATHER_LAYERS)
+    if (icons.empty() || strcmp(icons.back(), l.icon) != 0) icons.push_back(l.icon);
+  icons.push_back("\ue5d5");  // no layers: one colour
+  for (size_t n = 0; n < icons.size(); n += WEATHER_DAYS) {
+    for (size_t i = 0; i < WEATHER_DAYS; i++) s.weather[i] = {"vr", n + i < icons.size() ? icons[n + i] : "", "11°", "10°", "0,4 mm"};
+    s.weather_now.icon = icons[n];
+    both("weather_icons" + std::to_string(n / WEATHER_DAYS));
+  }
+  s.weather_now = {"\ue594", "Gedeeltelijk bewolkt", "KNMI", "12,2 °C", "13° / 10°"};
+  for (int n = 0; n < WEATHER_DAYS; n++) s.weather[n].icon = icons[n + 5];
+  picture("weather_light");
+  light_theme();
+  picture("weather_light_fresh");
+  open(PAGE_WEATHER);
+  picture("weather_after");
+  s = old_state;
+  open(PAGE_WEATHER);
+}
+
 static void test_offline() {
   auto &s = state();
   static esphome::api::APIConnection ha{"Home Assistant 2026.12.3"};

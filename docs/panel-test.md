@@ -63,6 +63,7 @@ saw) so it can be fixed.
 | 3.3v | On home: swipe sideways through all pages, twice, also a little slantwise. | The thermostat and the settings never show. |
 | 3.3u | On home: move a finger from the bottom up. Change the brightness and a time, then move down. | The settings open; the brightness changes at once; both show in Home Assistant; back on home. |
 | 3.4 | Tap the weather icon. | Weather page with 5 days. |
+| 3.4c | Look at the icons on that page, in a dark and a light theme, and wait until the weather changes. | Each icon in its colours (sun yellow, cloud grey, rain blue), with clean edges where the colours meet; no remains of the old icon. |
 | 3.4a | Turn the forecast off in the integration. Tap the weather, then choose wake-up page "Weather" and let the panel sleep and wake. | The tap does nothing; the panel wakes on home. |
 | 3.4b | Give home a gap and a fifth value (needs an integration that sends `home_places`), and use a thermometer as a status icon. | Every item in its place, the gap empty, a tap opens the right value. The icon is as large as the Wi-Fi icon and readable. |
 | 3.5 | Set "Clock screensaver after" to 20 s. | After 20 s without touch: the clock page; a touch goes home. |

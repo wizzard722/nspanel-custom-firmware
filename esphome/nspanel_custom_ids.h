@@ -213,6 +213,56 @@ inline uint8_t detail_button_for(uint8_t component_id) {
   return 0;
 }
 
+struct WeatherPlace {
+  const char *name;
+  uint16_t x, y, w, h;
+  uint8_t font;
+};
+static const WeatherPlace WEATHER_PLACES[] = {
+    {"i_now", 12, 40, 96, 96, 14},
+    {"w1i", 29, 180, 48, 48, 13},
+    {"w2i", 115, 180, 48, 48, 13},
+    {"w3i", 201, 180, 48, 48, 13},
+    {"w4i", 287, 180, 48, 48, 13},
+    {"w5i", 373, 180, 48, 48, 13},
+};
+// Colours of the layers, on a dark and on a light background: sun, moon, cloud, cloud_back, rain, snow.
+static const uint16_t WEATHER_COLORS[][2] = {{62853, 60576}, {59093, 42055}, {46585, 36052}, {29713, 48665}, {19743, 11259}, {57183, 28060}};
+// The icon of a condition, and one layer of it in the Weather fonts; from the back to the front.
+struct WeatherLayer {
+  const char *icon, *glyph;
+  uint8_t color;
+};
+static const WeatherLayer WEATHER_LAYERS[] = {
+    {"\ue58f", "\ue000", 3},
+    {"\ue58f", "\ue001", 2},
+    {"\ue590", "\ue002", 2},
+    {"\ue590", "\ue003", 3},
+    {"\ue591", "\ue004", 2},
+    {"\ue591", "\ue005", 5},
+    {"\ue592", "\ue006", 2},
+    {"\ue592", "\ue007", 0},
+    {"\ue593", "\ue008", 1},
+    {"\ue594", "\ue009", 0},
+    {"\ue594", "\ue00a", 2},
+    {"\ue595", "\ue00b", 2},
+    {"\ue595", "\ue00c", 4},
+    {"\ue596", "\ue00d", 2},
+    {"\ue596", "\ue00e", 4},
+    {"\ue597", "\ue00f", 2},
+    {"\ue597", "\ue010", 5},
+    {"\ue598", "\ue011", 0},
+    {"\ue59c", "\ue012", 2},
+    {"\ue59d", "\ue013", 3},
+    {"\ue59d", "\ue014", 2},
+    {"\ue67d", "\ue015", 2},
+    {"\ue67d", "\ue016", 4},
+    {"\ue67d", "\ue017", 0},
+    {"\ue67e", "\ue018", 2},
+    {"\ue67e", "\ue019", 4},
+    {"\ue67e", "\ue01a", 5},
+};
+
 enum ThemeRole : uint8_t { THEME_BG, THEME_TILE, THEME_NAV, THEME_TEXT, THEME_MUTED, THEME_ACCENT, THEME_TILE_PRESSED, THEME_NONE };
 
 struct ThemedComponent {
@@ -378,31 +428,36 @@ static const ThemedComponent THEMED_COMPONENTS[] = {
     {5, "t_top", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {5, "i_wifi", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {5, "i_close", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, "\ue155"},
-    {5, "w1d", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {5, "w1i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
-    {5, "w1h", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
-    {5, "w1l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {5, "w1p", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {5, "w2d", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {5, "w2i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
-    {5, "w2h", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
-    {5, "w2l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {5, "w2p", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {5, "w3d", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {5, "w3i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
-    {5, "w3h", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
-    {5, "w3l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {5, "w3p", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {5, "w4d", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {5, "w4i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
-    {5, "w4h", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
-    {5, "w4l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {5, "w4p", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {5, "w5d", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {5, "w5i", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
-    {5, "w5h", THEME_TILE, THEME_TEXT, 0, 6373, 61310, 6373, 61310, ""},
-    {5, "w5l", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
-    {5, "w5p", THEME_TILE, THEME_MUTED, 0, 6373, 36053, 6373, 36053, ""},
+    {5, "i_now", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "t_state", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "t_source", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {5, "t_now", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "t_range", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {5, "w1d", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "w1i", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "w1h", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "w1l", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {5, "w1p", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {5, "w2d", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "w2i", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "w2h", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "w2l", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {5, "w2p", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {5, "w3d", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "w3i", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "w3h", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "w3l", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {5, "w3p", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {5, "w4d", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "w4i", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "w4h", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "w4l", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {5, "w4p", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {5, "w5d", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "w5i", THEME_NONE, THEME_NONE, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "w5h", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
+    {5, "w5l", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
+    {5, "w5p", THEME_BG, THEME_MUTED, 0, 2146, 36053, 2146, 36053, ""},
     {7, "t_dtitle", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
     {7, "i_dicon", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},
     {7, "t_dstate", THEME_BG, THEME_TEXT, 0, 2146, 61310, 2146, 61310, ""},

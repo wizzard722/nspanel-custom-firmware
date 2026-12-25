@@ -15,6 +15,12 @@ import sys
 import tempfile
 
 import gen_pages
+import weather_icons
+from fontTools.fontBuilder import FontBuilder
+from fontTools.pens.cu2quPen import Cu2QuPen
+from fontTools.pens.transformPen import TransformPen
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.svgLib.path import parse_path
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._g_l_y_f import Glyph
 from fontTools.varLib.instancer import instantiateVariableFont
@@ -36,6 +42,8 @@ FONTS = {  # line height in pixels -> (weight, optical size, characters)
 # Icon fonts: line height -> code points in our icon table (U+E000 + position, see gen_pages.py); None = every icon,
 # because a profile chooses the icons in the top bar freely
 ICONS = {16: None, 64: [gen_pages.ICON_MUSIC]}
+
+WEATHER = (48, 96)  # the coloured weather icons
 
 
 def draw(tmp: str, ttf: pathlib.Path, name: str, height: int, characters: str) -> None:
@@ -68,6 +76,34 @@ def draw_icons(tmp: str, package: pathlib.Path, table: list[str], height: int, i
     draw(tmp, ttf, f"Icons{height}", height, ",".join(f"{code:x}" for code in sorted(cmap)))
 
 
+def draw_weather(tmp: str, height: int) -> None:
+    """The layers of the coloured weather icons (ADR 0061), each in the same box, so they fit on each other."""
+    em, unit = 2400, 100
+    empty = TTGlyphPen(None).glyph()
+    glyphs, cmap = {".notdef": empty, "blank": empty}, {0x20: "blank"}
+    for icon in weather_icons.layers().values():
+        for glyph, _color, parts in icon:
+            pen = TTGlyphPen(None)
+            for shape, x, y, size in parts:
+                place = (size * unit, 0, 0, -size * unit, x * unit, em - y * unit)  # a font counts upwards
+                parse_path(weather_icons.SHAPES[shape], TransformPen(Cu2QuPen(pen, 1), place))
+            name = f"layer{ord(glyph):x}"
+            glyphs[name] = pen.glyph()
+            cmap[ord(glyph)] = name
+    font = FontBuilder(em, isTTF=True)
+    font.setupGlyphOrder(list(glyphs))
+    font.setupCharacterMap(cmap)
+    font.setupGlyf(glyphs)
+    font.setupHorizontalMetrics({name: (em, getattr(glyph, "xMin", 0)) for name, glyph in glyphs.items()})
+    font.setupHorizontalHeader(ascent=em, descent=0)
+    font.setupOS2(sTypoAscender=em, sTypoDescender=0, usWinAscent=em, usWinDescent=0)
+    font.setupNameTable({"familyName": "Weather", "styleName": "Regular"})
+    font.setupPost()
+    ttf = pathlib.Path(tmp) / f"Weather{height}.ttf"
+    font.save(ttf)
+    draw(tmp, ttf, f"Weather{height}", height, ",".join(f"{code:x}" for code in sorted(cmap)))
+
+
 def main(source: str, package: str, table: str) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         for height, (weight, size, characters) in FONTS.items():
@@ -78,6 +114,8 @@ def main(source: str, package: str, table: str) -> None:
         names = pathlib.Path(table).read_text(encoding="utf-8").strip().split(",")
         for height, icons in ICONS.items():
             draw_icons(tmp, pathlib.Path(package), names, height, icons)
+        for height in WEATHER:
+            draw_weather(tmp, height)
 
 
 if __name__ == "__main__":

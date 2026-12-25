@@ -13,6 +13,8 @@ import json
 import re
 import struct
 import tomllib
+
+import weather_icons
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -103,8 +105,8 @@ ICON_SKIP_PREV = "\ue4ad"  # mdi:skip-previous
 ICON_SKIP_NEXT = "\ue4ac"  # mdi:skip-next
 
 
-# Icons48 (weather) and Icons64 (music) are left out: they hold only those icons, so the editor must
-# not choose them
+# Icons48, Weather48, Weather96 (weather) and Icons64 (music) are left out: they hold only those icons, so the editor
+# must not choose them
 FONTS = ("Inter16", "Inter19", "Inter20", "Inter22", "Inter26", "Inter44", "Inter60", "Inter110", "Icons16", "Icons32",
          "JetBrainsMono12")
 # What the HMI editor may change; never names, types or the order (IDs). "bg" and "fg" are theme roles (the colours
@@ -601,16 +603,23 @@ def build() -> tuple[list[Page], list[str]]:
     swipe_areas(ents)
     row_ids = [ents.hotspot(f"m_e{n}", x, y, 210, 64) for n, (x, y) in enumerate(row_at, 1)]
 
-    # ---- page 5: weather: 5 days ----
+    # ---- page 5: weather (ADR 0061): now, and 5 days ----
+    # The firmware draws the icons in layers of colour in the places of i_now and w1i to w5i
     weather = Page("weather")
     top_bar(weather)
+    weather.add(**drawn(text("i_now", 12, 40, 96, 96, "Weather96", FG, 1, "", 4)))
+    weather.add(**text("t_state", 120, 52, 186, 32, "Inter22", FG, 0, "", 40))
+    weather.add(**text("t_source", 120, 86, 186, 22, "Inter16", MUTED, 0, "", 40))
+    weather.add(**text("t_now", 306, 44, 132, 48, "Inter44", FG, 2, "", 16))
+    weather.add(**text("t_range", 306, 94, 132, 24, "Inter19", MUTED, 2, "", 24))
     for n in range(1, WEATHER_DAYS + 1):
         x = 12 + (n - 1) * 86
-        weather.add(**text(f"w{n}d", x, 40, 82, 44, "Inter16", MUTED, 1, "", 12, bco=TILE))
-        weather.add(**text(f"w{n}i", x, 84, 82, 80, "Icons48", FG, 1, "", 4, bco=TILE))
-        weather.add(**text(f"w{n}h", x, 164, 82, 48, "Inter22", FG, 1, "", 10, bco=TILE))
-        weather.add(**text(f"w{n}l", x, 212, 82, 40, "Inter16", MUTED, 1, "", 10, bco=TILE))
-        weather.add(**text(f"w{n}p", x, 252, 82, 59, "Inter16", MUTED, 1, "", 10, bco=TILE))
+        weather.add(**text(f"w{n}d", x, 154, 82, 22, "Inter19", FG, 1, "", 12))
+        weather.add(**drawn(text(f"w{n}i", x + 17, 180, 48, 48, "Weather48", FG, 1, "", 4)))
+        weather.add(**text(f"w{n}h", x, 231, 82, 28, "Inter22", FG, 1, "", 10))
+        weather.add(**text(f"w{n}l", x, 259, 82, 24, "Inter19", MUTED, 1, "", 10))
+        weather.add(**text(f"w{n}p", x, 285, 82, 22, "Inter16", MUTED, 1, "", 10))
+    weather_places = [c for c in weather.components if str(c.get("font")).startswith("Weather")]
     swipe_areas(weather)
 
     # ---- page 6: the screensaver, drawn by the firmware (draw_saver, ADR 0055); any touch ends it ----
@@ -999,6 +1008,7 @@ def build() -> tuple[list[Page], list[str]]:
     for n, (a, b) in enumerate(det_ids, 1):
         defs.append(f"  if (component_id == {a} || component_id == {b}) return {n};")
     defs += ["  return 0;", "}", ""]
+    defs += weather_table(weather_places)
     defs += theme_table(pages)
     defs += wall_table(pages)
     defs += ["}  // namespace nspanel_custom", ""]
@@ -1035,6 +1045,36 @@ ROLE_NAMES_BG = {colour: name for name, colour in BG_ROLE_NAMES.items()}
 ROLE_NAMES_FG = {colour: name for name, colour in FG_ROLE_NAMES.items()}
 
 
+def weather_table(places: list[dict[str, object]]) -> list[str]:
+    """C++: where the weather icons stand (now, then the days), and their layers."""
+    font = RESOURCES["fonts"].index
+    colors = list(weather_icons.COLORS)
+    layers = [(icon, glyph, colors.index(color)) for icon, parts in weather_icons.layers().items()
+              for glyph, color, _ in parts]
+    return [
+        "struct WeatherPlace {",
+        "  const char *name;",
+        "  uint16_t x, y, w, h;",
+        "  uint8_t font;",
+        "};",
+        "static const WeatherPlace WEATHER_PLACES[] = {",
+        *[f'    {{"{c["name"]}", {c["x"]}, {c["y"]}, {c["w"]}, {c["h"]}, {font(c["font"])}}},' for c in places],
+        "};",
+        "// Colours of the layers, on a dark and on a light background: " + ", ".join(colors) + ".",
+        "static const uint16_t WEATHER_COLORS[][2] = {"
+        + ", ".join(f"{{{rgb565(dark)}, {rgb565(light)}}}" for dark, light in weather_icons.COLORS.values()) + "};",
+        "// The icon of a condition, and one layer of it in the Weather fonts; from the back to the front.",
+        "struct WeatherLayer {",
+        "  const char *icon, *glyph;",
+        "  uint8_t color;",
+        "};",
+        "static const WeatherLayer WEATHER_LAYERS[] = {",
+        *[f"    {{{cpp_string(icon)}, {cpp_string(glyph)}, {color}}}," for icon, glyph, color in layers],
+        "};",
+        "",
+    ]
+
+
 def layout_json(pages: list[Page]) -> str:
     """The layout for the HMI editor: pages and components with what it may change and what it must keep."""
     return json.dumps(
@@ -1047,6 +1087,9 @@ def layout_json(pages: list[Page]) -> str:
             },
             "screen": {"w": SCREEN_W, "h": SCREEN_H, "usable_w": USABLE_W},
             "backgrounds": BACKGROUNDS,
+            # For a preview: the shapes in a box of 24 x 24, the colours on a dark and on a light background, and for
+            # each icon its parts from the back to the front: colour, shape, x, y, size
+            "weather": {"shapes": weather_icons.SHAPES, "colors": weather_icons.COLORS, "icons": weather_icons.ICONS},
             "fonts": list(FONTS),
             "editable": list(EDITABLE),
             "pages": [

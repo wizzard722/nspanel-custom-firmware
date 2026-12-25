@@ -310,6 +310,11 @@ struct WeatherDay {
   std::string day, icon, high, low, extra;
 };
 
+struct WeatherNow {
+  std::string icon, state, source, temp, range;
+  bool empty() const { return icon.empty() && state.empty() && source.empty() && temp.empty() && range.empty(); }
+};
+
 struct DetailButton {
   std::string icon, label;
   bool active{false};  // shown in the accent colour
@@ -592,6 +597,7 @@ struct State {
   uint8_t ent_shown{1};
   // Weather page
   WeatherDay weather[WEATHER_DAYS];
+  WeatherNow weather_now;
   Details details;
   std::string qr_title, qr_value, qr_text;  // QR code page; in the page ring while qr_value is set, unless home has a button for it
   bool qr_button{false};                    // a button for it on home, also only while qr_value is set
@@ -2117,23 +2123,70 @@ inline void draw_entities(Nextion *d) {
   for (int n = 1; n <= ENTITY_ROWS; n++) draw_entity_row(d, n);
 }
 
-// ---- weather page ----
+// ---- weather page (firmware ADR 0061) ----
+// An icon in its colours: a glyph for each colour, on top of each other. Any other icon has one colour.
+// Drawn, never given to its component: that has one colour.
+inline void draw_weather_icon(Nextion *d, const WeatherPlace &at, const std::string &icon) {
+  static const int ICONS48 = 10;
+  const uint16_t bg = theme_color(THEME_BG);
+  std::vector<std::string> commands;
+  const auto layer = [&](int font, uint16_t color, const char *glyph) {
+    char command[96];
+    snprintf(command, sizeof(command), "xstr %u,%u,%u,%u,%d,%u,%u,1,1,3,\"%s\"", at.x, at.y, at.w, at.h, font,  // 3: no background
+             value_color(color), bg, glyph);
+    commands.push_back(command);
+  };
+  for (const auto &l : WEATHER_LAYERS)
+    if (icon == l.icon) layer(at.font, WEATHER_COLORS[l.color][luma(bg) > 313], l.glyph);
+  if (commands.empty() && !icon.empty()) layer(ICONS48, theme_color(THEME_ACCENT), escaped(shortened(icon, 4)).c_str());
+  std::string look;
+  for (const auto &c : commands) look += c;
+  auto &m = sent().text;
+  const auto it = m.find(at.name);
+  if (it != m.end() && it->second == look) return;
+  if (it != m.end() && !it->second.empty()) wipe(d, at.x, at.y, at.w, at.h);
+  m[at.name] = look;
+  for (const auto &c : commands) send(d, c);
+}
+
+// Without `weather_now` (an older integration): what home and the first day have.
+inline void draw_weather_now(Nextion *d) {
+  auto &s = state();
+  if (s.display_page != PAGE_WEATHER) return;
+  WeatherNow now = s.weather_now;
+  if (now.empty()) {
+    const auto &today = s.weather[0];
+    now.icon = s.weather_icon;
+    now.temp = s.temp_out;
+    now.range = today.high.empty() || today.low.empty() ? today.high + today.low : today.high + " / " + today.low;
+  }
+  draw_weather_icon(d, WEATHER_PLACES[0], now.icon);
+  text(d, "t_state", now.state);
+  text(d, "t_source", now.source);
+  text(d, "t_now", now.temp);
+  text(d, "t_range", now.range);
+}
+
 inline void draw_weather_day(Nextion *d, int n) {
   auto &s = state();
   if (s.display_page != PAGE_WEATHER || n < 1 || n > WEATHER_DAYS) return;
   const auto &w = s.weather[n - 1];
+  draw_weather_icon(d, WEATHER_PLACES[n], w.icon);
   char name[6];
-  const char *parts[5] = {"d", "i", "h", "l", "p"};
-  const std::string *values[5] = {&w.day, &w.icon, &w.high, &w.low, &w.extra};
-  for (int i = 0; i < 5; i++) {
+  const char *parts[4] = {"d", "h", "l", "p"};
+  const std::string *values[4] = {&w.day, &w.high, &w.low, &w.extra};
+  for (int i = 0; i < 4; i++) {
     snprintf(name, sizeof(name), "w%d%s", n, parts[i]);
     text(d, name, *values[i]);
   }
+  if (n == 1) draw_weather_now(d);
 }
 
 inline void draw_weather(Nextion *d) {
   apply_theme(d, PAGE_WEATHER);
   draw_top(d, is_dutch() ? "Weer" : "Weather");
+  const uint16_t line = theme_color(THEME_NAV);
+  if (changed_value("line.box", line)) draw(d, "fill 12,145,426,1,%u", line);
   for (int n = 1; n <= WEATHER_DAYS; n++) draw_weather_day(d, n);
 }
 

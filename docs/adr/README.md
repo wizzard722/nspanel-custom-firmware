@@ -65,3 +65,4 @@ set the status to *Proposed* until it is accepted.
 | [0058](0058-relay-fallback.md) | A hardware button switches its relay while Home Assistant is away | Accepted |
 | [0059](0059-places-on-home.md) | A chosen place for each item on home | Accepted |
 | [0060](0060-dim-with-the-hardware-buttons.md) | Dim a light with the hardware buttons after a long press | Accepted |
+| [0061](0061-weather-page-as-the-home-assistant-card.md) | The weather page as the Home Assistant card, with icons in colour | Accepted |

@@ -6,6 +6,36 @@ on weather.load:
   t_top.bco=bgc
   i_wifi.bco=bgc
   i_close.bco=bgc
+  i_now.bco=bgc
+  t_state.bco=bgc
+  t_source.bco=bgc
+  t_now.bco=bgc
+  t_range.bco=bgc
+  w1d.bco=bgc
+  w1i.bco=bgc
+  w1h.bco=bgc
+  w1l.bco=bgc
+  w1p.bco=bgc
+  w2d.bco=bgc
+  w2i.bco=bgc
+  w2h.bco=bgc
+  w2l.bco=bgc
+  w2p.bco=bgc
+  w3d.bco=bgc
+  w3i.bco=bgc
+  w3h.bco=bgc
+  w3l.bco=bgc
+  w3p.bco=bgc
+  w4d.bco=bgc
+  w4i.bco=bgc
+  w4h.bco=bgc
+  w4l.bco=bgc
+  w4p.bco=bgc
+  w5d.bco=bgc
+  w5i.bco=bgc
+  w5h.bco=bgc
+  w5l.bco=bgc
+  w5p.bco=bgc
 on weather.loadend:
   sendme
 on m_bg.down:

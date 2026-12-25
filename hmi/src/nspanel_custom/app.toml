@@ -51,4 +51,6 @@ fonts = [
     "Icons48",
     "Icons64",
     "JetBrainsMono12",
+    "Weather48",
+    "Weather96",
 ]

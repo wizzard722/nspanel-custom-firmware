@@ -42,7 +42,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "1.0.1"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "1.0.2"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -293,6 +293,7 @@ api:
             else if (field == "weather_icon") { s.weather_icon = value; if (shown) nspanel_custom::text(id(disp1), "i_weather", value); }
             else if (field == "room") { s.room = value; if (shown) nspanel_custom::draw_top(id(disp1), value); }
             else ESP_LOGW("nspanel", "home_text: unknown field %s", field.c_str());
+            nspanel_custom::draw_weather_now(id(disp1));
             if (s.display_page == nspanel_custom::PAGE_CLOCK) nspanel_custom::draw_clock(id(disp1), id(ha_time).now());
 
     - action: home_value  # one of the 5 values on home: a formatted value (the icon is not shown since 0.12.0)
@@ -422,6 +423,18 @@ api:
             nspanel_custom::draw_dots(id(disp1));
             if (!nspanel_custom::has_weather() && nspanel_custom::state().display_page == nspanel_custom::PAGE_WEATHER)
               nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
+
+    - action: weather_now  # the upper part of the weather page
+      variables:
+        icon: string
+        state: string
+        source: string
+        temp: string
+        range: string
+      then:
+        - lambda: |-
+            nspanel_custom::state().weather_now = {icon, state, source, temp, range};
+            nspanel_custom::draw_weather_now(id(disp1));
 
     - action: screensaver  # after idle_s seconds without a touch (0 = off); sets "Timeout screensaver"
       variables:
