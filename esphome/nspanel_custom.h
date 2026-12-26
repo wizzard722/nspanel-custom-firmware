@@ -1603,14 +1603,15 @@ inline std::string temp_in_text() {
 // Without a first day the weather page would be empty.
 inline bool has_weather() { return !state().weather[0].day.empty(); }
 
-// The page ring: home, its buttons, the grid pages, entity pages, weather, utilities, timer, stopwatch, alarm clocks, thermostat, climate, media, alarm,
-// then the QR code page, each while it is in use. Swiping and the dots in the top bar go through it.
+// The page ring: home, its buttons, the grid pages, entity pages, utilities, timer, stopwatch, alarm clocks, media, alarm, then
+// the QR code page, each while it is in use. Swiping and the dots in the top bar go through it. Not the weather: that
+// opens from its icon on home (firmware ADR 0062).
 struct RingEntry {
   uint8_t page;
   uint8_t index;  // grid page (0 = the buttons of page 0), entity page, or Source
   uint8_t part;   // of a grid page: slots 1-6 or the rest
 };
-static const uint8_t RING_MAX = 1 + 2 * (MAX_GRID_PAGES + 1) + MAX_GRID_PAGES + 7 + MAX_WAKEUPS / WAKEUP_ROWS;
+static const uint8_t RING_MAX = 1 + 2 * (MAX_GRID_PAGES + 1) + MAX_GRID_PAGES + 6 + MAX_WAKEUPS / WAKEUP_ROWS;
 
 inline bool slots_used(int page, int first, int last) {
   for (int n = first; n <= last; n++) {
@@ -1629,7 +1630,6 @@ inline uint8_t ring_entries(RingEntry *out) {
     if (slots_used(p, TILES + 1, 2 * TILES)) out[n++] = {PAGE_GRID, p, 1};
   }
   for (uint8_t i = 1; i <= s.ent_count; i++) out[n++] = {PAGE_ENTITIES, i, 0};
-  if (has_weather()) out[n++] = {PAGE_WEATHER, 0, 0};
   if (s.utilities_on) out[n++] = {PAGE_UTILITIES, 0, 0};
   if (s.timer.on) out[n++] = {PAGE_TIMER, 0, 0};
   if (s.stopwatch.on) out[n++] = {PAGE_STOPWATCH, 0, 0};
@@ -1689,6 +1689,7 @@ inline uint8_t wake_page() {
     pull(page, PAGE_HOME);
     return page;
   }
+  if (page == PAGE_WEATHER && has_weather()) return page;
   RingEntry ring[RING_MAX];
   const int total = ring_entries(ring);
   for (int i = 0; i < total; i++) {

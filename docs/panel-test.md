@@ -48,7 +48,7 @@ saw) so it can be fixed.
 | 3.3b | Media page: play/pause, tap and drag on the volume bar. | The player follows; the time counts on. |
 | 3.3c | Let the screen go off, send a message with `notify`. Then let it go off again and touch it. | The message wakes the screen. After the touch every tile is complete. |
 | 3.3d | Look at the tiles and the arc up close; note how fast a page fills. | No holes or left-overs; photos of home, a button page, climate and media. |
-| 3.3e | Swipe through entities, weather, utilities, timer, alarm and QR code; swipe on details and graph. Type on the alarm keys. | Every page has the title and dots at the top; details and graph go back; typing never changes the page. |
+| 3.3e | Swipe through entities, utilities, timer, alarm and QR code; swipe on details and graph. Type on the alarm keys. | Every page has the title and dots at the top; details and graph go back; typing never changes the page. |
 | 3.3ya | Alarm page: tap another mode, type a wrong code and the check, then the right one. Do it without a code too. Let the alarm go off and disarm it from the countdown. Look at it with a light theme too. | The keypad opens only when a code is needed. The integration's error shows in red until the next key; after the right code the page returns with the new mode lit. Leaving the keypad forgets the digits. |
 | 3.3z | With `alarm_button` and `qrcode_button` on: tap both icons on home, also near their edges; arm and disarm. Do it with a background picture too. | The left one opens the alarm, the right one the QR code. The shield follows the alarm's colour. Neither page comes while swiping sideways. |
 | 3.3f | Timer page: press the left and right hardware button, start it. Let it ring and press a hardware button. | Left adds an hour, right a minute; no relay switches; the button silences the timer. |
@@ -62,7 +62,7 @@ saw) so it can be fixed.
 | 3.3z | Hold that tile. Move a finger over the window, tap open, stop and close, swipe sideways beside the window. | The fabric follows the finger without flicker, the motor starts when the finger leaves; a curtain closes from both sides, a screen from the top. The swipe goes back. |
 | 3.3v | On home: swipe sideways through all pages, twice, also a little slantwise. | The thermostat and the settings never show. |
 | 3.3u | On home: move a finger from the bottom up. Change the brightness and a time, then move down. | The settings open; the brightness changes at once; both show in Home Assistant; back on home. |
-| 3.4 | Tap the weather icon. | Weather page with 5 days. |
+| 3.4 | Swipe through all pages, then tap the weather icon on home and swipe left or right there. | No weather page while swiping. The tap opens it, with 5 days and without dots; the swipe goes home. |
 | 3.4c | Look at the icons on that page, in a dark and a light theme, and wait until the weather changes. | Each icon in its colours (sun yellow, cloud grey, rain blue), with clean edges where the colours meet; no remains of the old icon. |
 | 3.4a | Turn the forecast off in the integration. Tap the weather, then choose wake-up page "Weather" and let the panel sleep and wake. | The tap does nothing; the panel wakes on home. |
 | 3.4b | Give home a gap and a fifth value (needs an integration that sends `home_places`), and use a thermometer as a status icon. | Every item in its place, the gap empty, a tap opens the right value. The icon is as large as the Wi-Fi icon and readable. |

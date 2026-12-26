@@ -745,9 +745,9 @@ int main() {
   s.alarm.state = "Disarmed";
   s.alarm.code_required = true;
   for (int n = 0; n < ALARM_MODES; n++) s.alarm.modes[n] = {"Arm away", "arm"};
-  assert(ring_entries(ring) == before + 7);
+  assert(ring_entries(ring) == before + 6);  // not the weather: only the icon on home opens it
   s.qr_button = true;
-  assert(ring_entries(ring) == before + 6);  // the button on home opens it
+  assert(ring_entries(ring) == before + 5);  // the button on home opens it
   s.qr_button = false;
   s.ent_shown = 1;
   for (const uint8_t page : {PAGE_ENTITIES, PAGE_WEATHER, PAGE_UTILITIES, PAGE_QRCODE, PAGE_TIMER, PAGE_STOPWATCH, PAGE_ALARM}) {
@@ -756,9 +756,10 @@ int main() {
     open(page);
   }
   test_weather();
+  assert(sent().value["dots.box"] >> 8 == 0);  // no dots on the weather page
   picture("next_page");
   open(PAGE_ENTITIES);
-  assert(!ring_go(d, 1) && outbox().page == PAGE_WEATHER);
+  assert(!ring_go(d, 1) && outbox().page == PAGE_UTILITIES);
   s.ent_count = 0;
   s.weather[0].day = "";
   s.utilities_on = s.timer.on = s.stopwatch.on = false;

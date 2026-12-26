@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-24
 - Extends the navigation of [ADR 0041](0041-screens-as-the-mockups.md)
+- Changed by [ADR 0062](0062-weather-page-only-from-home.md): the weather is not in the ring
 
 ## Context
 

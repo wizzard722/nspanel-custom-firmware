@@ -6,7 +6,7 @@ Own ESPHome firmware and Nextion display for the **Sonoff NSPanel (EU)**, set up
 The panel only draws. What it shows and what a tap does comes from the integration, through a small API:
 see [docs/api.md](docs/api.md). What is done and what follows: [docs/plan.md](docs/plan.md). How it is built and why: [docs/architecture.md](docs/architecture.md) and [docs/adr/](docs/adr/README.md).
 
-> Status: [v1.0.2](https://github.com/wizzard722/nspanel-custom-firmware/releases/tag/v1.0.2): all
+> Status: [v1.0.3](https://github.com/wizzard722/nspanel-custom-firmware/releases/tag/v1.0.3): all
 > phases built, only partly tested on a real panel ([test list](docs/panel-test.md)).
 
 ## What is where
@@ -35,7 +35,7 @@ see [docs/api.md](docs/api.md). What is done and what follows: [docs/plan.md](do
 - **buttons** (7, and 4 pages of 8), **media**, **entities** (4 x 8 values), **utilities**, **timer**, **alarm** and
   **QR code**: one ring of pages, previous/next.
 - **thermostat** or climate entity: swipe down. **Settings** of the panel: swipe up.
-- **weather** (5 days), **graph** (24 hours of a home value), **details** (controls of one entity),
+- **weather** (now and 5 days; tap the weather on home), **graph** (24 hours of a home value), **details** (controls of one entity),
   **countdown** (alarm exit delay), **clock** (screensaver), **diagnostics** (hold the clock on home).
 - **notify**: messages queued by priority, with an optional action button (e.g. a doorbell).
 

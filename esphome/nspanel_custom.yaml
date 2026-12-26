@@ -42,7 +42,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "1.0.2"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "1.0.3"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -420,7 +420,6 @@ api:
             w.low = low;
             w.extra = extra;
             nspanel_custom::draw_weather_day(id(disp1), day);
-            nspanel_custom::draw_dots(id(disp1));
             if (!nspanel_custom::has_weather() && nspanel_custom::state().display_page == nspanel_custom::PAGE_WEATHER)
               nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
 
@@ -2426,7 +2425,7 @@ display:
               if (page_id == nc::PAGE_WAKEUP) return;  // only Cancel or Save leaves an alarm clock
               if (vertical && page_id == nc::PAGE_WAKEUP_OPT) return;  // part of that alarm clock
               if (vertical) nc::swipe_vertical(id(disp1), component_id == nc::SWIPE_DOWN);
-              else if (component_id == nc::TOP_CLOSE || (page_id == nc::PAGE_QRCODE && s.qr_button) ||
+              else if (component_id == nc::TOP_CLOSE || page_id == nc::PAGE_WEATHER || (page_id == nc::PAGE_QRCODE && s.qr_button) ||
                        (page_id == nc::PAGE_ALARM && s.alarm_button)) nc::go_page(id(disp1), nc::PAGE_HOME);
               else if (page_id == nc::PAGE_ALARM_CODE) nc::go_page(id(disp1), nc::PAGE_ALARM);
               else if (page_id == nc::PAGE_DETAILS) nc::go_page(id(disp1), s.details.back_page);

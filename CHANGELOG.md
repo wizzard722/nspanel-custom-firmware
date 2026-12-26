@@ -3,6 +3,17 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 1.0.3
+
+CI compiles it and draws its screens on a simulated display; it has not run on a real panel yet
+([docs/panel-test.md](https://github.com/wizzard722/nspanel-custom-firmware/blob/v1.0.3/docs/panel-test.md), step 3.4).
+
+**Updating:** set `firmware_ref` and the tag after `@` in every `packages` line to `v1.0.3`, the same everywhere. The panel
+uploads the matching TFT by itself, about a minute after the new firmware has started.
+
+- The weather page is no longer among the pages you swipe through, and has no page dots. A tap on the weather on home
+  opens it, and there a swipe to the side goes home (ADR 0062). **Wake-up page** can still be "Weather".
+
 ## 1.0.2
 
 CI compiles it and draws its screens on a simulated display; the new weather page has not run on a real panel yet
