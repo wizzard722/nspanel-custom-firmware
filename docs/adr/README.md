@@ -67,3 +67,4 @@ set the status to *Proposed* until it is accepted.
 | [0060](0060-dim-with-the-hardware-buttons.md) | Dim a light with the hardware buttons after a long press | Accepted |
 | [0061](0061-weather-page-as-the-home-assistant-card.md) | The weather page as the Home Assistant card, with icons in colour | Accepted |
 | [0062](0062-weather-page-only-from-home.md) | The weather page opens only from home | Accepted |
+| [0063](0063-message-page-with-a-ring.md) | The message page with a ring, the time and the time left | Accepted |

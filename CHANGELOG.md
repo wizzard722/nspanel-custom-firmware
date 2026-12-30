@@ -3,6 +3,18 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 1.0.4
+
+CI compiles it and draws its screens on a simulated display; it has not run on a real panel yet
+([docs/panel-test.md](https://github.com/wizzard722/nspanel-custom-firmware/blob/v1.0.4/docs/panel-test.md), step 4.4).
+
+**Updating:** set `firmware_ref` and the tag after `@` in every `packages` line to `v1.0.4`, the same everywhere. The panel
+uploads the matching TFT by itself, about a minute after the new firmware has started.
+
+- Messages have a new look: a ring with an icon in the colour of the level, the time the message came, and a bar that
+  shows how long it stays (ADR 0063). OK and the action are large rounded buttons.
+- A long message is broken between words, no longer in the middle of one.
+
 ## 1.0.3
 
 CI compiles it and draws its screens on a simulated display; it has not run on a real panel yet

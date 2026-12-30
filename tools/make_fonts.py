@@ -41,7 +41,8 @@ FONTS = {  # line height in pixels -> (weight, optical size, characters)
 
 # Icon fonts: line height -> code points in our icon table (U+E000 + position, see gen_pages.py); None = every icon,
 # because a profile chooses the icons in the top bar freely
-ICONS = {16: None, 64: [gen_pages.ICON_MUSIC]}
+ICONS = {16: None, 64: [gen_pages.ICON_MUSIC],
+         44: [gen_pages.ICON_MESSAGE, gen_pages.ICON_WARNING, gen_pages.ICON_DOORBELL, gen_pages.ICON_SIREN]}
 
 WEATHER = (48, 96)  # the coloured weather icons
 

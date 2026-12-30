@@ -554,6 +554,7 @@ static const uint8_t MAX_WAKEUPS = 9;
 // A message on the notification page. Messages wait in a queue: the highest priority first, then the oldest.
 struct Message {
   std::string id, title, text, level, action;  // action: label of the second button ("" = none)
+  std::string time;  // when it came, as the clock shows it
   int priority{0};
   int timeout_s{0};  // 0 = until OK
   bool beep{false};
@@ -578,6 +579,7 @@ struct State {
   std::vector<Message> messages;  // sorted: front = the one shown
   uint32_t message_seq{0};
   uint32_t shown_seq{0};  // seq of the message whose timeout and sound have started
+  uint32_t shown_ms{0};   // and when
   std::string temp_out, temp_in, status, weather_icon, room;
   HomeValue values[HOME_VALUES];
   bool placed{false};  // Home Assistant chose what each tile shows (ADR 0059); else they are filled in order
@@ -767,6 +769,11 @@ inline void load_kept_config() {
   if (data.size() != sizeof(tz)) return;
   memcpy(&tz, data.data(), sizeof(tz));
   esphome::time::set_global_tz(tz);
+}
+
+// The time as the clock on home shows it; nothing before the clock is set.
+inline std::string time_text(esphome::ESPTime now) {
+  return now.is_valid() ? now.strftime(state().settings.time_format) : "";
 }
 
 // Every 250 ms. True: the page must be drawn again.
@@ -1188,6 +1195,17 @@ inline void text_on(Nextion *d, const char *name, const std::string &value, uint
   bg_color(d, name, bg);
   font_color(d, name, color);
   text(d, name, value);
+}
+
+// A ring with an icon in it.
+inline void draw_ring(Nextion *d, const char *name, int x, int y, int r, const std::string &icon, uint16_t color) {
+  const uint16_t bg = theme_color(THEME_BG);
+  const bool redrawn = changed_value("ring.box", color);
+  if (redrawn) {
+    draw(d, "cirs %d,%d,%d,%u", x, y, r, color);
+    draw(d, "cirs %d,%d,%d,%u", x, y, r - 3, bg);
+  }
+  text_on(d, name, icon, color, bg, redrawn);
 }
 
 // A bar of which `part` pixels are filled.
@@ -1817,27 +1835,35 @@ inline void draw_home_tiles(Nextion *d) {
   }
 }
 
-// The start of a text in Inter20 that fits in `width` pixels, with an ellipsis when it is cut.
-inline std::string fit_inter20(const std::string &value, int width) {
-  const auto advance = [&value](size_t at, size_t &next) {
-    const uint8_t a = value[at];
-    next = at + 1;
-    while (next < value.size() && (value[next] & 0xC0) == 0x80) next++;
-    const int code = a < 0x80 ? a : next == at + 2 ? (a & 0x1F) << 6 | (value[at + 1] & 0x3F) : 0xFFFF;
-    const int n = code - 0x20;
-    return n < 0 ? 0 : n < (int) sizeof(INTER20_WIDTH) ? (int) INTER20_WIDTH[n] : 29;  // others: as wide as they get
-  };
+// The width in pixels of the character at `at`; `next`: where the one after it begins. `widths`: of the font's characters
+// from U+0020; `widest`: for all others.
+template<size_t N>
+int char_width(const std::string &value, size_t at, size_t &next, const uint8_t (&widths)[N], int widest) {
+  const uint8_t a = value[at];
+  next = at + 1;
+  while (next < value.size() && (value[next] & 0xC0) == 0x80) next++;
+  const int code = a < 0x80 ? a : next == at + 2 ? (a & 0x1F) << 6 | (value[at + 1] & 0x3F) : 0xFFFF;
+  const int n = code - 0x20;
+  return n < 0 ? 0 : n < (int) N ? (int) widths[n] : widest;
+}
+
+// The start of a text that fits in `width` pixels, with an ellipsis when it is cut.
+template<size_t N>
+std::string fit_text(const std::string &value, int width, const uint8_t (&widths)[N], int widest, int ellipsis) {
   int used = 0;
   size_t end = 0;  // where it is cut to leave room for the ellipsis
   for (size_t at = 0, next; at < value.size(); at = next) {
-    if (used + ELLIPSIS_W <= width) end = at;
-    used += advance(at, next);
+    if (used + ellipsis <= width) end = at;
+    used += char_width(value, at, next, widths, widest);
     if (used > width) {
       while (end > 0 && value[end - 1] == ' ') end--;
       return value.substr(0, end) + "…";
     }
   }
   return value;
+}
+inline std::string fit_inter20(const std::string &value, int width) {
+  return fit_text(value, width, INTER20_WIDTH, 29, ELLIPSIS_W);
 }
 
 inline bool qr_button_shown() { return state().qr_button && !state().qr_value.empty(); }
@@ -2385,21 +2411,100 @@ inline uint8_t page_after_notify() {
   return page == PAGE_NOTIFY || (page == PAGE_BOOT && s.boot_done) ? PAGE_HOME : page;
 }
 
+// Line breaks between words, in Inter19: the display itself breaks a line in the middle of a word.
+inline std::string wrap_inter19(std::string value, int width) {
+  int used = 0, word = 0;  // pixels of the line, and of what comes after its last space
+  size_t space = std::string::npos;
+  for (size_t at = 0, next; at < value.size(); at = next) {
+    const int w = char_width(value, at, next, INTER19_WIDTH, 28);
+    if (value[at] == '\n') {
+      used = word = 0;
+      space = std::string::npos;
+      continue;
+    }
+    used += w;
+    word += w;
+    if (value[at] == ' ') {
+      space = at;
+      word = 0;
+    } else if (used > width) {
+      if (space != std::string::npos) value[space] = '\n';
+      used = space != std::string::npos ? word : w;  // a word wider than a line: the display breaks it
+      word = used;
+      space = std::string::npos;
+    }
+  }
+  return value;
+}
+
+inline bool notify_has_action() {
+  const auto &m = state().messages;
+  return !m.empty() && !m.front().action.empty();
+}
+
+// The look of a level (firmware ADR 0063).
+struct MessageLook {
+  const char *icon, *label;
+  uint16_t color;
+};
+inline MessageLook message_look(const std::string &level) {
+  const bool nl = is_dutch(), light = luma(theme_color(THEME_BG)) > 313;
+  if (level == "alarm") return {ICON_SIREN, "Alarm", (uint16_t) (light ? 0xB123 : 0xFACA)};
+  if (level == "warning") return {ICON_WARNING, nl ? "Waarschuwing" : "Warning", theme_color(THEME_ACCENT)};
+  if (level == "doorbell") return {ICON_DOORBELL, nl ? "Deurbel" : "Doorbell", theme_color(THEME_ACCENT)};
+  return {ICON_MESSAGE, nl ? "Melding" : "Message", (uint16_t) (light ? 0x2B17 : 0x8DBE)};
+}
+
+// How long the message still stays, as a bar over the buttons; every second.
+inline void draw_notify_left(Nextion *d) {
+  static const int X = 15, Y = 234, W = 418;
+  const auto &s = state();
+  if (s.display_page != PAGE_NOTIFY || s.messages.empty()) return;
+  const auto &msg = s.messages.front();
+  if (msg.timeout_s <= 0) return hide_box(d, "nleft", X - 3, Y, W + 7, 7);
+  const uint32_t total = msg.timeout_s * 1000u;
+  const uint32_t gone = msg.seq == s.shown_seq ? std::min(total, esphome::millis() - s.shown_ms) : 0;
+  draw_bar(d, "nleft", X, Y, W, (uint64_t) W * (total - gone) / total, message_look(msg.level).color);
+}
+
+// OK, and beside it the action of the message.
+inline void draw_notify_buttons(Nextion *d, const Message &msg, uint16_t color) {
+  static const int X = 12, Y = 250, W = 424, H = 58, GAP = 8;
+  const bool action = !msg.action.empty();
+  const uint16_t tile = theme_color(THEME_TILE), text = theme_color(THEME_TEXT);
+  const uint16_t ok_bg = msg.level == "alarm" && !action ? color : tile;
+  const uint16_t action_bg = state().offline ? tile : color;
+  const std::string look = msg.action + "|" + std::to_string(ok_bg) + "|" + std::to_string(action_bg) + "|" + std::to_string(text);
+  if (sent().text["nbuttons.look"] != look) sent().value.erase("nbuttons.box");
+  sent().text["nbuttons.look"] = look;
+  if (!changed_value("nbuttons.box", 1)) return;
+  const int w = action ? (W - GAP) / 2 : W;
+  if (action) wipe(d, X + w - 12, Y, GAP + 24, H);  // the wide button of the message before shows between them
+  const auto button = [&](int x, uint16_t bg, uint16_t fg, const std::string &label) {
+    fill_rounded(d, x, Y, w, H, 11, bg);
+    send(d, "xstr " + std::to_string(x + 6) + "," + std::to_string(Y + 16) + "," + std::to_string(w - 12) + ",26,2," +  // 2: Inter20
+                std::to_string(fg) + "," + std::to_string(bg) + ",1,1,1,\"" + escaped(fit_inter20(label, w - 12)) + "\"");
+  };
+  button(X, ok_bg, ok_bg == tile ? text : text_color_on(ok_bg), "OK");
+  if (action) button(X + w + GAP, action_bg, control_color(text_color_on(action_bg), action_bg), msg.action);
+}
+
 inline void draw_notify(Nextion *d) {
   auto &s = state();
   if (s.display_page != PAGE_NOTIFY || s.messages.empty()) return;
   const auto &msg = s.messages.front();
-  std::string count;
-  if (s.messages.size() > 1) count = " (1/" + std::to_string(s.messages.size()) + ")";
-  text(d, "t_ntitle", s.hint ? title_or_hint("") : shortened(msg.title, 48 - count.size()) + count);  // sizes: txt_maxl in notify.page.toml
-  text(d, "t_ntext", shortened(msg.text, 255));
-  const uint16_t color = msg.level == "alarm"                              ? COLOR_ALARM
-                         : msg.level == "warning" || msg.level == "doorbell" ? s.theme.color[THEME_ACCENT]
-                                                                           : s.theme.color[THEME_TEXT];
-  font_color(d, "t_ntitle", color);
-  visible(d, "b_naction", !msg.action.empty());
-  ha_button(d, "b_naction", s.theme.color[THEME_TEXT], s.theme.color[THEME_TILE]);
-  text(d, "b_naction", msg.action);
+  const auto look = message_look(msg.level);
+  text(d, "t_nkind", title_or_hint(look.label));
+  font_color(d, "t_nkind", theme_color(s.hint ? THEME_ACCENT : THEME_MUTED));
+  text(d, "t_ncount", s.messages.size() > 1 ? "1/" + std::to_string(s.messages.size()) : "");
+  text(d, "t_ntime", msg.time);
+  draw_ring(d, "i_nlevel", 54, 90, 42, look.icon, look.color);
+  text(d, "t_ntitle", fit_text(msg.title, NOTIFY_W, INTER26_WIDTH, 38, ELLIPSIS26_W));
+  bg_color(d, "t_ntext", theme_color(THEME_BG));
+  font_color(d, "t_ntext", secondary_color());
+  text(d, "t_ntext", shortened(wrap_inter19(msg.text, NOTIFY_W), 255));  // its txt_maxl
+  draw_notify_left(d);
+  draw_notify_buttons(d, msg, look.color);
 }
 
 // ---- utilities page ----
@@ -2789,17 +2894,6 @@ inline void Alarm::tap(uint8_t component) {
     if (component == DIGITS[digit] && code.size() < ALARM_CODE_MAX) code += (char) ('0' + digit);
 }
 
-// A ring in the state's colour with an icon in it.
-inline void draw_alarm_ring(Nextion *d, const char *name, int x, int y, int r, const std::string &icon) {
-  const uint16_t color = value_color(state().alarm.color), bg = theme_color(THEME_BG);
-  const bool redrawn = changed_value("ring.box", color);
-  if (redrawn) {
-    draw(d, "cirs %d,%d,%d,%u", x, y, r, color);
-    draw(d, "cirs %d,%d,%d,%u", x, y, r - 3, bg);
-  }
-  text_on(d, name, icon, color, bg, redrawn);
-}
-
 inline void draw_alarm_info(Nextion *d, const char *name, const std::string &info) {
   const auto &a = state().alarm;
   text(d, name, a.error.empty() ? info : a.error);
@@ -2855,7 +2949,7 @@ inline void draw_alarm_code(Nextion *d) {
   std::string label;
   for (const auto &m : a.modes)
     if (m.key == a.chosen) label = m.label;
-  draw_alarm_ring(d, "i_cmode", 40, 64, 26, alarm_mode_icon(a.chosen));
+  draw_ring(d, "i_cmode", 40, 64, 26, alarm_mode_icon(a.chosen), value_color(a.color));
   text(d, "t_cmode", label.empty() ? a.state : label);
   font_color(d, "t_cmode", value_color(theme_color(THEME_TEXT)));
   draw_alarm_info(d, "t_cinfo", is_dutch() ? "Voer de code in" : "Enter the code");
@@ -2881,7 +2975,7 @@ inline void draw_alarm(Nextion *d) {
   const auto &a = s.alarm;
   apply_theme(d, PAGE_ALARM);
   draw_top(d, a.title);
-  draw_alarm_ring(d, "i_astate", 56, 104, 40, a.icon.empty() ? ICON_SHIELD : a.icon);
+  draw_ring(d, "i_astate", 56, 104, 40, a.icon.empty() ? ICON_SHIELD : a.icon, value_color(a.color));
   text(d, "t_astate", a.state);
   font_color(d, "t_astate", value_color(theme_color(THEME_TEXT)));
   draw_alarm_info(d, "t_ainfo", a.info);
@@ -3404,7 +3498,7 @@ inline bool needs_ha(uint8_t page, uint8_t component) {
              (component >= COVER_ZONE && component < COVER_ZONE + COVER_ZONES);
     case PAGE_ALARM: return alarm_mode_for(component) != nullptr;
     case PAGE_ALARM_CODE: return component >= ALARM_KEY_1 && component <= ALARM_KEY_OK;
-    case PAGE_NOTIFY: return component == NOTIFY_ACTION;
+    case PAGE_NOTIFY: return component == NOTIFY_ACTION && notify_has_action();
     case PAGE_WAKEUPS: return component >= WAKEUP_ROW1 && component <= WAKEUP_NEW;
     case PAGE_WAKEUP: return (component >= WAKEUP_LIGHT && component <= WAKEUP_COVERS) || component == WAKEUP_SAVE;
     case PAGE_WAKEUP_OPT: return component >= WAKEUP_OPTION1 && component <= WAKEUP_OPTION6;

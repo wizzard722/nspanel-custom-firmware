@@ -86,6 +86,10 @@ ICON_LOCK = "\ue33d"          # mdi:lock
 ICON_NIGHT = "\ue593"         # mdi:weather-night
 ICON_AIRPLANE = "\ue01c"      # mdi:airplane
 ICON_CLOSE = "\ue155"          # mdi:close
+ICON_MESSAGE = "\ue2fc"       # mdi:information-outline (the next four also in Icons44: messages)
+ICON_WARNING = "\ue029"       # mdi:alert-outline
+ICON_DOORBELL = "\ue09d"      # mdi:bell-ring
+ICON_SIREN = "\ue78e"         # mdi:alarm-light
 ICON_PLUS = "\ue414"           # mdi:plus
 ICON_MINUS = "\ue373"          # mdi:minus
 ICON_FLOW_IN = "\ue053"        # mdi:arrow-right (utilities: flowing in)
@@ -105,7 +109,7 @@ ICON_SKIP_PREV = "\ue4ad"  # mdi:skip-previous
 ICON_SKIP_NEXT = "\ue4ac"  # mdi:skip-next
 
 
-# Icons48, Weather48, Weather96 (weather) and Icons64 (music) are left out: they hold only those icons, so the editor
+# Icons44 (messages), Icons48, Weather48, Weather96 (weather) and Icons64 (music) are left out: they hold only those icons, so the editor
 # must not choose them
 FONTS = ("Inter16", "Inter19", "Inter20", "Inter22", "Inter26", "Inter44", "Inter60", "Inter110", "Icons16", "Icons32",
          "JetBrainsMono12")
@@ -156,6 +160,7 @@ def firmware_version() -> str:
 HOME_TILE_W, HOME_TILE_H = 134, 59
 HOME_TILE_AT = [(14 + n % 3 * 142, 246 - n // 3 * 67) for n in range(HOME_TILES)]
 QR_AT = (298, 179)  # the QR code button: the sixth place, which no tile uses
+NOTIFY_W = 326  # the title and the text of a message
 QR_LABEL_X, QR_LABEL_W = 40, 90  # from the left of the button
 TILE_W, TILE_H = 138, 131
 TILE_AT = [(12 + n % 3 * 147, 33 + n // 3 * 142) for n in range(TILES)]
@@ -563,12 +568,17 @@ def build() -> tuple[list[Page], list[str]]:
     swipe_areas(grid)
     tile_ids = [grid.hotspot(f"m_g{n}", *TILE_AT[n - 1], TILE_W, TILE_H, wheel=f"dt{n}") for n in range(1, TILES + 1)]
 
-    # ---- page 2: notification ----
+    # ---- page 2: notification (ADR 0063); the ring, the bar of the time left and the buttons are drawn by the firmware ----
     notify = Page("notify")
-    notify.add(**text("t_ntitle", 15, 10, 420, 36, "Inter26", maxl=48))
-    notify.add(**text("t_ntext", 15, 52, 420, 200, "Inter22", MUTED, maxl=255, wrap=True))
-    n_action = notify.add(**button("b_naction", 15, 262, 212, 50, "Inter22", "", 20))
-    n_ok = notify.add(**button("b_ok", 233, 262, 202, 50, "Inter22", "OK", 12, bco=NAV))
+    notify.add(**text("t_nkind", 12, 6, 160, 20, "Inter16", MUTED, maxl=60))
+    notify.add(**text("t_ncount", 180, 6, 88, 20, "Inter16", MUTED, 1, "", 8))
+    notify.add(**text("t_ntime", 336, 6, 100, 20, "Inter16", MUTED, 2, "", 12))
+    notify.add(**drawn(text("i_nlevel", 31, 67, 46, 46, "Icons44", FG, 1, "", 4)))
+    notify.add(**text("t_ntitle", 114, 46, NOTIFY_W, 34, "Inter26", maxl=255))
+    notify.add(**drawn(text("t_ntext", 114, 84, NOTIFY_W, 144, "Inter19", MUTED, maxl=255, wrap=True)))
+    # Without an action OK is as wide as both: the firmware takes the right half for OK then
+    n_ok = notify.hotspot("m_nok", 8, 246, 216, 66, swipe=False)
+    n_action = notify.hotspot("m_naction", 224, 246, 216, 66, swipe=False)
 
     # ---- page 3: boot (the display starts here; program.nx opens it by name) ----
     # Mockup 11 "Classic" at 480x320: header with step and percentage, a bar of 6 steps, then two boxes with an
@@ -933,6 +943,9 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const Point QR_AT = {{{QR_AT[0]}, {QR_AT[1]}}};",
         f"static const int QR_LABEL_W = {QR_LABEL_W};",
         f"static const int ELLIPSIS_W = {advances('Inter20', 1, 0x2026)[0]};  // in Inter20",
+        f"static const int NOTIFY_W = {NOTIFY_W}, ELLIPSIS26_W = {advances('Inter26', 1, 0x2026)[0]};",
+        f"static const uint8_t INTER19_WIDTH[] = {{{', '.join(map(str, advances('Inter19', 0x160)))}}};  // from U+0020",
+        f"static const uint8_t INTER26_WIDTH[] = {{{', '.join(map(str, advances('Inter26', 0x160)))}}};  // from U+0020",
         f"static const uint8_t INTER20_WIDTH[] = {{{', '.join(map(str, advances('Inter20', 0x160)))}}};  // from U+0020",
         f"static const uint8_t TILES = {TILES};",
         f"static const uint16_t TILE_W = {TILE_W}, TILE_H = {TILE_H};",
@@ -958,6 +971,7 @@ def build() -> tuple[list[Page], list[str]]:
         f"static const char *const ICON_PAUSE = {cpp_string(ICON_PAUSE)};",
         *[f"static const char *const {name} = {cpp_string(globals()[name])};"
           for name in ("ICON_CLOSE", "ICON_CHECK", "ICON_BACKSPACE", "ICON_SHIELD", "ICON_SHIELD_OFF", "ICON_LOCK", "ICON_HOME", "ICON_NIGHT", "ICON_AIRPLANE",
+                       "ICON_MESSAGE", "ICON_WARNING", "ICON_DOORBELL", "ICON_SIREN",
                        "ICON_PREV", "ICON_MINUS", "ICON_PLUS", "ICON_WIFI", "ICON_WIFI_OFF", "ICON_MUSIC", "ICON_VOLUME", "ICON_QRCODE", "ICON_BLUETOOTH", "ICON_UP", "ICON_DOWN", "ICON_APART",
                        "ICON_TOGETHER", "ICON_STOP", "ICON_SKIP_PREV",
                        "ICON_SKIP_NEXT")],

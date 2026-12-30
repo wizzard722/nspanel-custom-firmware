@@ -9,29 +9,89 @@ sta = 1
 bco = "#080c10"
 
 [[component]]
+name = "t_nkind"
+type = "text"
+x = 12
+y = 6
+w = 160
+h = 20
+sta = 1
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 0
+txt = ""
+txt_maxl = 60
+
+[[component]]
+name = "t_ncount"
+type = "text"
+x = 180
+y = 6
+w = 88
+h = 20
+sta = 1
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 1
+txt = ""
+txt_maxl = 8
+
+[[component]]
+name = "t_ntime"
+type = "text"
+x = 336
+y = 6
+w = 100
+h = 20
+sta = 1
+font = "Inter16"
+bco = "#080c10"
+pco = "#8e98a8"
+xcen = 2
+txt = ""
+txt_maxl = 12
+
+[[component]]
+name = "i_nlevel"
+type = "text"
+x = 31
+y = 67
+w = 46
+h = 46
+sta = 1
+font = "Icons44"
+bco = "#080c10"
+pco = "#e8ecf2"
+xcen = 1
+txt = ""
+txt_maxl = 4
+
+[[component]]
 name = "t_ntitle"
 type = "text"
-x = 15
-y = 10
-w = 420
-h = 36
+x = 114
+y = 46
+w = 326
+h = 34
 sta = 1
 font = "Inter26"
 bco = "#080c10"
 pco = "#e8ecf2"
 xcen = 0
 txt = ""
-txt_maxl = 48
+txt_maxl = 255
 
 [[component]]
 name = "t_ntext"
 type = "text"
-x = 15
-y = 52
-w = 420
-h = 200
+x = 114
+y = 84
+w = 326
+h = 144
 sta = 1
-font = "Inter22"
+font = "Inter19"
 bco = "#080c10"
 pco = "#8e98a8"
 xcen = 0
@@ -41,37 +101,23 @@ isbr = 1
 ycen = 0
 
 [[component]]
-name = "b_naction"
-type = "button"
-sendkey = 3
-x = 15
-y = 262
-w = 212
-h = 50
-sta = 1
-style = 0
-font = "Inter22"
-bco = "#181c28"
-bco2 = "#2e2615"
-pco = "#e8ecf2"
-pco2 = "#e8ecf2"
-txt = ""
-txt_maxl = 20
+name = "m_nok"
+type = "hotspot"
+x = 8
+y = 246
+w = 216
+h = 66
 
 [[component]]
-name = "b_ok"
-type = "button"
-sendkey = 3
-x = 233
-y = 262
-w = 202
-h = 50
-sta = 1
-style = 0
-font = "Inter22"
-bco = "#232a35"
-bco2 = "#2e2615"
-pco = "#e8ecf2"
-pco2 = "#e8ecf2"
-txt = "OK"
-txt_maxl = 12
+name = "m_naction"
+type = "hotspot"
+x = 224
+y = 246
+w = 216
+h = 66
+
+[[component]]
+name = "tm_touch"
+type = "timer"
+tim = 50
+en = 0

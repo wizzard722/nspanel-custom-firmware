@@ -42,7 +42,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "1.0.3"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "1.0.4"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -770,6 +770,7 @@ api:
       then:
         - lambda: |-
             nspanel_custom::Message m;
+            m.time = nspanel_custom::time_text(id(ha_time).now());
             m.id = notify_id;
             m.title = title;
             m.text = message;
@@ -790,6 +791,7 @@ api:
       then:
         - lambda: |-
             nspanel_custom::Message m;
+            m.time = nspanel_custom::time_text(id(ha_time).now());
             m.id = nspanel_custom::EASY_MESSAGE;  // as on NSPanel Easy, a new one replaces the one before
             m.title = label;
             m.text = message;
@@ -1317,6 +1319,7 @@ interval:
           for (auto &m : s.media)
             if (m.playing && !s.offline && m.position < m.duration) m.position++;
           nspanel_custom::draw_media_position(id(disp1));
+          nspanel_custom::draw_notify_left(id(disp1));
           auto &c = s.countdown;
           if (c.left > 0) {
             c.left--;
@@ -1367,6 +1370,7 @@ interval:
             s.boot_done = true;
             s.wifi_setup_shown = true;
             nspanel_custom::Message m;
+            m.time = nspanel_custom::time_text(id(ha_time).now());
             m.id = "wifi_setup";
             m.title = "Wi-Fi setup";
             m.text = "Connect to the Wi-Fi network \"${name}-setup\" and open http://192.168.4.1 "
@@ -2220,6 +2224,7 @@ script:
           const auto &m = s.messages.front();
           if (m.seq == s.shown_seq) return;  // already running (a lower message was queued behind it)
           s.shown_seq = m.seq;
+          s.shown_ms = millis();
           if (m.beep && id(notification_sound).state) {
             if (m.level == "alarm") id(buzzer).play("alarm:d=8,o=6,b=200:c,p,c,p,c,p,c,p,c,p,c");
             else if (m.level == "doorbell") id(buzzer).play("doorbell:d=4,o=6,b=100:e,c");
@@ -2667,7 +2672,7 @@ display:
               if (component_id == nc::DIAG_HOME) nspanel_custom::go_page(id(disp1), nspanel_custom::PAGE_HOME);
             } else if (page_id == nc::PAGE_NOTIFY) {
               if (component_id == nc::NOTIFY_OK) id(notify_close).execute("ok");
-              else if (component_id == nc::NOTIFY_ACTION) id(notify_close).execute("action");
+              else if (component_id == nc::NOTIFY_ACTION) id(notify_close).execute(nc::notify_has_action() ? "action" : "ok");
             }
 
 # ---------------- Entities ----------------

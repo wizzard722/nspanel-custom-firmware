@@ -21,6 +21,7 @@ static void test_detail_slider();
 static void test_button_dim();
 static void test_covers();
 static void test_saver();
+static void test_notify();
 
 static void draw_page() {  // as on_page and `redraw` in nspanel_custom.yaml
   switch (state().display_page) {
@@ -282,6 +283,7 @@ static void test_messages() {
   assert(shortened("abc", 3) == "abc");
   assert(shortened("aaaé", 4) == "a…" && shortened("aéaaa", 5) == "a…");  // no half characters
   assert(shortened("a\nb", 4) == "a\nb" && shortened("a\nbc", 4) == "a…");
+  assert(wrap_inter19("one two", 326) == "one two" && wrap_inter19("one two\nthree", 45) == "one\ntwo\nthree");
   auto &m = state().messages;
   // The one message of notification_show is replaced; a message of notify is not, and goes by priority
   assert(add_message(message(EASY_MESSAGE, "Car", "Full")));
@@ -875,7 +877,74 @@ int main() {
   while (more.size() < 300) more += " En nog een zin.";
   add_message(message(EASY_MESSAGE, "Apparaten", "\"Wasmachine\" is klaar.\nVergeet de droger niet." + more));
   open(PAGE_NOTIFY);
+  test_notify();
   while (!outbox().waiting.empty()) pump(d);
+}
+
+// The page of a message (ADR 0063). A message drawn over the one before must equal its page drawn anew.
+static void test_notify() {
+  auto &s = state();
+  const State before = s;
+  s.offline = false;
+  s.settings.language = "nl";
+  s.messages.clear();
+  s.theme.name = "graphite";
+  std::copy(DEFAULT_THEME, DEFAULT_THEME + 7, s.theme.color);
+  const auto show = [&](const char *name, Message m) {
+    m.time = time_text(now);
+    m.priority = 100 + s.message_seq;  // over the ones that wait
+    add_message(m);
+    s.shown_seq = s.messages.front().seq;
+    s.shown_ms = esphome::millis();
+    picture(name);
+    draw_notify(d);
+    picture((std::string(name) + "_fresh").c_str());
+    open(PAGE_NOTIFY);
+  };
+  picture("notify_first");
+  add_message(message("wash", "Wasmachine klaar", "De was is klaar."));
+  assert(!notify_has_action() && !needs_ha(PAGE_NOTIFY, NOTIFY_ACTION));  // the right half is OK as well
+  open(PAGE_NOTIFY);
+
+  auto bell = message("bell", "Voordeur", "Er staat iemand bij de voordeur.");
+  bell.level = "doorbell";
+  bell.action = "Deur openen";
+  bell.timeout_s = 30;
+  show("notify_doorbell", bell);
+  assert(notify_has_action() && needs_ha(PAGE_NOTIFY, NOTIFY_ACTION) && !needs_ha(PAGE_NOTIFY, NOTIFY_OK));
+  picture("notify_time_left");
+  esphome::now_ms += 10500;
+  draw_notify_left(d);
+  picture("notify_time_left_fresh");
+  open(PAGE_NOTIFY);
+  picture("notify_time_over");
+  esphome::now_ms += 60000;
+  draw_notify_left(d);
+  picture("notify_time_over_fresh");
+  open(PAGE_NOTIFY);
+
+  std::string text = "De was is klaar. Vergeet de droger niet: het filter moet eerst schoongemaakt worden.";
+  while (text.size() < 300) text += " De vorige was zit er nog in.";
+  show("notify_long", message("long", "Wasmachine in de badkamer is klaar", text));
+  auto smoke = message("smoke", "Rook gemeld", "Rookmelder in de keuken.\nGa naar buiten en bel 112.");
+  smoke.level = "alarm";
+  show("notify_alarm", smoke);
+  smoke.action = "Een heel lange knop";
+  show("notify_alarm_action", smoke);
+  auto window = message("window", "Raam staat open", "Het raam in de slaapkamer staat al 30 minuten open.");
+  window.level = "warning";
+  show("notify_warning", window);
+  picture("notify_next");  // the first is closed: the next one, with its button beside OK
+  s.messages.erase(s.messages.begin());
+  draw_notify(d);
+  picture("notify_next_fresh");
+  open(PAGE_NOTIFY);
+  s.messages = {window};
+  picture("notify_light");
+  light_theme();
+  picture("notify_restored");
+  s = before;
+  open(PAGE_NOTIFY);
 }
 
 // Curtains, screens and awnings (ADR 0052): in the tiles, by sliding on a tile, and on their own page.

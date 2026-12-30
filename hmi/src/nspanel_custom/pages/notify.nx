@@ -3,7 +3,74 @@
 on notify.load:
   // Before the page is painted: the theme's background, also under what the firmware draws
   notify.bco=bgc
+  t_nkind.bco=bgc
+  t_ncount.bco=bgc
+  t_ntime.bco=bgc
+  i_nlevel.bco=bgc
   t_ntitle.bco=bgc
   t_ntext.bco=bgc
 on notify.loadend:
   sendme
+on m_nok.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=2
+  tm_touch.en=1
+  printh 65 02 07 01 ff ff ff
+on m_nok.up:
+  tm_touch.en=0
+  printh 65 02 07 00 ff ff ff
+on m_naction.down:
+  sys0=tch0
+  sys1=tch1
+  tx=tch0
+  moved=2
+  tm_touch.en=1
+  printh 65 02 08 01 ff ff ff
+on m_naction.up:
+  tm_touch.en=0
+  printh 65 02 08 00 ff ff ff
+on tm_touch.timer:
+  ty=tch1
+  dx=tch0
+  if(dx>0&&ty>0)
+  {
+    tx=dx
+    dy=ty-sys1
+    if(dy<0)
+    {
+      dy=0-dy
+    }
+    dx=tx-sys0
+    swipe=251
+    if(dx<0)
+    {
+      dx=0-dx
+      swipe=250
+    }
+    if(moved<2&&dx>20&&dx>dy)
+    {
+      moved=3
+      printh 65 02
+      prints swipe,1
+      printh 00 ff ff ff
+    }
+    if(moved==0&&dy>20)
+    {
+      moved=1
+    }
+    dx=dx*2
+    if(moved==1&&dy>60&&dy>dx)
+    {
+      moved=3
+      swipe=253
+      if(ty>sys1)
+      {
+        swipe=252
+      }
+      printh 65 02
+      prints swipe,1
+      printh 00 ff ff ff
+    }
+  }

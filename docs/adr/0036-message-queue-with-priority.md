@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-08
+- Look changed by [ADR 0063](0063-message-page-with-a-ring.md)
 
 ## Context
 
