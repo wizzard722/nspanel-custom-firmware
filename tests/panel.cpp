@@ -940,9 +940,12 @@ static void test_notify() {
   bell.timeout_s = 30;
   show("notify_doorbell", bell);
   assert(notify_has_action() && needs_ha(PAGE_NOTIFY, NOTIFY_ACTION) && !needs_ha(PAGE_NOTIFY, NOTIFY_OK));
+  assert(time_left_text(59) == "59 s" && time_left_text(125) == "2:05 min" && time_left_text(4500) == "75 min");
+  assert(sent().text["t_ntime"] == "21:48 · 30 s");
   picture("notify_time_left");
   esphome::now_ms += 10500;
   draw_notify_left(d);
+  assert(sent().text["t_ntime"] == "21:48 · 20 s");
   picture("notify_time_left_fresh");
   open(PAGE_NOTIFY);
   picture("notify_time_over");

@@ -41,9 +41,9 @@ txt_maxl = 8
 [[component]]
 name = "t_ntime"
 type = "text"
-x = 336
+x = 270
 y = 6
-w = 100
+w = 166
 h = 20
 sta = 1
 font = "Inter16"
@@ -51,7 +51,7 @@ bco = "#080c10"
 pco = "#8e98a8"
 xcen = 2
 txt = ""
-txt_maxl = 12
+txt_maxl = 40
 
 [[component]]
 name = "i_nlevel"

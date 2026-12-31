@@ -3,6 +3,16 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 1.0.6
+
+CI compiles it and draws its screens on a simulated display; it has not run on a real panel yet
+([docs/panel-test.md](https://github.com/wizzard722/nspanel-custom-firmware/blob/v1.0.6/docs/panel-test.md), step 4.4).
+
+**Updating:** set `firmware_ref` and the tag after `@` in every `packages` line to `v1.0.6`, the same everywhere. The panel
+uploads the matching TFT by itself, about a minute after the new firmware has started.
+
+- A message that closes by itself counts down at the top right how long it still stays, behind the time it came (ADR 0063).
+
 ## 1.0.5
 
 CI compiles it and draws its screens on a simulated display; it has not run on a real panel yet

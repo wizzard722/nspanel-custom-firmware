@@ -572,7 +572,7 @@ def build() -> tuple[list[Page], list[str]]:
     notify = Page("notify")
     notify.add(**text("t_nkind", 12, 6, 160, 20, "Inter16", MUTED, maxl=60))
     notify.add(**text("t_ncount", 180, 6, 88, 20, "Inter16", MUTED, 1, "", 8))
-    notify.add(**text("t_ntime", 336, 6, 100, 20, "Inter16", MUTED, 2, "", 12))
+    notify.add(**text("t_ntime", 270, 6, 166, 20, "Inter16", MUTED, 2, "", 40))
     notify.add(**drawn(text("i_nlevel", 31, 67, 46, 46, "Icons44", FG, 1, "", 4)))
     notify.add(**text("t_ntitle", 114, 46, NOTIFY_W, 34, "Inter26", maxl=255))
     notify.add(**drawn(text("t_ntext", 114, 84, NOTIFY_W, 144, "Inter19", MUTED, maxl=255, wrap=True)))

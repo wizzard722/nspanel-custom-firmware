@@ -2472,15 +2472,28 @@ inline MessageLook message_look(const std::string &level) {
   return {ICON_MESSAGE, nl ? "Melding" : "Message", (uint16_t) (light ? 0x2B17 : 0x8DBE)};
 }
 
-// How long the message still stays, as a bar over the buttons; every second.
+// Seconds as "45 s", "2:05 min" or, from an hour, "75 min".
+inline std::string time_left_text(uint32_t s) {
+  if (s < 60) return std::to_string(s) + " s";
+  if (s >= 3600) return std::to_string(s / 60) + " min";
+  char out[12];
+  snprintf(out, sizeof(out), "%u:%02u min", (unsigned) (s / 60), (unsigned) (s % 60));
+  return out;
+}
+
+// How long the message still stays: at the top right behind the time it came, and as a bar over the buttons; every second.
 inline void draw_notify_left(Nextion *d) {
   static const int X = 15, Y = 234, W = 418;
   const auto &s = state();
   if (s.display_page != PAGE_NOTIFY || s.messages.empty()) return;
   const auto &msg = s.messages.front();
-  if (msg.timeout_s <= 0) return hide_box(d, "nleft", X - 3, Y, W + 7, 7);
+  if (msg.timeout_s <= 0) {
+    text(d, "t_ntime", msg.time);
+    return hide_box(d, "nleft", X - 3, Y, W + 7, 7);
+  }
   const uint32_t total = msg.timeout_s * 1000u;
   const uint32_t gone = msg.seq == s.shown_seq ? std::min(total, esphome::millis() - s.shown_ms) : 0;
+  text(d, "t_ntime", (msg.time.empty() ? "" : msg.time + " · ") + time_left_text((total - gone + 999) / 1000));
   draw_bar(d, "nleft", X, Y, W, (uint64_t) W * (total - gone) / total, message_look(msg.level).color);
 }
 
@@ -2514,7 +2527,6 @@ inline void draw_notify(Nextion *d) {
   text(d, "t_nkind", title_or_hint(look.label));
   font_color(d, "t_nkind", theme_color(s.hint ? THEME_ACCENT : THEME_MUTED));
   text(d, "t_ncount", s.messages.size() > 1 ? "1/" + std::to_string(s.messages.size()) : "");
-  text(d, "t_ntime", msg.time);
   draw_ring(d, "i_nlevel", 54, 90, 42, look.icon, look.color);
   text(d, "t_ntitle", fit_text(msg.title, NOTIFY_W, INTER26_WIDTH, 38, ELLIPSIS26_W));
   bg_color(d, "t_ntext", theme_color(THEME_BG));

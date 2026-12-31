@@ -1819,9 +1819,9 @@
     {
      "name": "t_ntime",
      "type": "text",
-     "x": 336,
+     "x": 270,
      "y": 6,
-     "w": 100,
+     "w": 166,
      "h": 20,
      "font": "Inter16",
      "touch": false,

@@ -14,7 +14,8 @@ the colour of its title. Paul chose design A of three mockups: a ring with an ic
 
 - **A ring with an icon** shows the level: message (blue), warning and doorbell (the theme's accent), alarm (red). Blue
   and red have a darker shade on a light background. The level's name stands at the top left.
-- **The time the message came** stands at the top right, "1/3" in the middle while more wait.
+- **The time the message came** stands at the top right, with behind it how long it stays, counting
+  down ("21:48 · 23 s", since 1.0.6); "1/3" in the middle while more wait.
 - **A bar** over the buttons shrinks until the message closes by itself. Without a timeout there is none.
 - **Buttons:** OK, and beside it the action in the level's colour. Without an action OK takes the whole width. Touch areas
   cannot move on this display, so the firmware then takes a touch on the right half as OK, also without Home Assistant.
