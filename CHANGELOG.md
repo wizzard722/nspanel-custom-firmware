@@ -3,6 +3,18 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 1.0.5
+
+CI compiles it and draws its screens on a simulated display; it has not run on a real panel yet
+([docs/panel-test.md](https://github.com/wizzard722/nspanel-custom-firmware/blob/v1.0.5/docs/panel-test.md), step 3.3f2).
+
+**Updating:** set `firmware_ref` and the tag after `@` in every `packages` line to `v1.0.5`, the same everywhere. The panel
+uploads the matching TFT by itself, about a minute after the new firmware has started.
+
+- The kitchen timer can start again with the same time: after it has rung, or after a reset, it stands at the time it was
+  started with instead of zero. A second reset clears it (ADR 0064).
+- `timer_stop` also stops the ringing, and the `reset` event carries the time that stands ready.
+
 ## 1.0.4
 
 CI compiles it and draws its screens on a simulated display; it has not run on a real panel yet

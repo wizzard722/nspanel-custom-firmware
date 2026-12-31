@@ -730,6 +730,34 @@ int main() {
   limits.turn(3600, -1);
   limits.turn(1, 5);
   assert(limits.left_s == 23 * 3600 + 9 * 60 + 5);
+  KitchenTimer again;  // the time it was started with comes back (firmware ADR 0064)
+  again.turn(60, 5);
+  again.toggle();
+  again.left_s = 0;  // as the tick of a second does at the end
+  again.running = false;
+  again.done = true;
+  again.stop();
+  assert(again.left_s == 300 && !again.done && !again.running);
+  again.stop();
+  assert(again.left_s == 300);
+  again.toggle();
+  again.left_s = 200;
+  again.toggle();
+  assert(again.paused && !again.running);
+  again.toggle();
+  assert(again.running && again.set_s == 300);  // going on after a pause is not a new time
+  again.toggle();
+  again.reset();
+  assert(again.left_s == 300 && !again.running && !again.paused);
+  again.reset();
+  assert(again.left_s == 0);  // at rest the key clears
+  again.turn(60, 5);
+  again.toggle();
+  again.toggle();
+  again.turn(60, 2);  // another time, chosen in the pause
+  again.toggle();
+  again.reset();
+  assert(again.left_s == 420);
   test_detail_slider();
   test_button_dim();
   test_offline();

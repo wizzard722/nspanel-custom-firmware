@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-08
+- Changed by [ADR 0064](0064-start-the-timer-again.md): reset and silencing bring back the time it was started with
 
 ## Context
 

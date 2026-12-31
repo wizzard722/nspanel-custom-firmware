@@ -42,7 +42,7 @@ esphome:
   comment: NSPanel custom firmware
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "1.0.4"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "1.0.5"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -916,20 +916,14 @@ api:
             auto &t = nspanel_custom::state().timer;
             t.set_s = t.left_s = std::max<int>(1, std::min<int>(seconds, 86399));
             t.running = true;
-            t.done = false;
+            t.paused = t.done = false;
             nspanel_custom::draw_timer(id(disp1));
             nspanel_custom::draw_status(id(disp1));
             id(ev_timer).execute("timer", "started", t.left_s);
 
-    - action: timer_stop
+    - action: timer_stop  # back to the time it was started with (ADR 0064)
       then:
-        - lambda: |-
-            auto &t = nspanel_custom::state().timer;
-            t.running = t.done = false;
-            t.left_s = 0;
-            nspanel_custom::draw_timer(id(disp1));
-            nspanel_custom::draw_status(id(disp1));
-            id(ev_timer).execute("timer", "reset", 0);
+        - lambda: id(silence_timer).execute();
 
     - action: alarm  # the alarm page: title, state, its colour, whether a code is needed and up to 4 modes
       variables:
@@ -2014,13 +2008,18 @@ script:
                   mode: !lambda return key;
                   code: !lambda return code;
 
-  - id: silence_timer
+  - id: silence_timer  # stop the timer, also while it rings; its time is ready to start again (ADR 0064)
     then:
       - lambda: |-
-          nspanel_custom::state().timer.done = false;
-          id(timer_finished).stop();
-          id(buzzer).stop();
+          auto &t = nspanel_custom::state().timer;
+          if (t.done) {
+            id(timer_finished).stop();
+            id(buzzer).stop();
+          }
+          t.stop();
           nspanel_custom::draw_timer(id(disp1));
+          nspanel_custom::draw_status(id(disp1));
+          id(ev_timer).execute("timer", "reset", t.left_s);
 
   - id: timer_changed  # one event when the time has been set, not one for each number passed
     mode: restart
@@ -2525,13 +2524,12 @@ display:
               if (t.done) { id(silence_timer).execute(); return; }  // it rings: any key only stops that
               if (component_id == nc::TIMER_START && t.left_s > 0) {
                 id(timer_changed).stop();
-                t.running = !t.running;
+                t.toggle();
                 id(ev_timer).execute("timer", t.running ? "started" : "paused", t.left_s);
               } else if (component_id == nc::TIMER_RESET) {
                 id(timer_changed).stop();
-                t.running = false;
-                t.left_s = 0;
-                id(ev_timer).execute("timer", "reset", 0);
+                t.reset();
+                id(ev_timer).execute("timer", "reset", t.left_s);
               }
               nc::draw_timer(id(disp1));
             } else if (page_id == nc::PAGE_STOPWATCH) {

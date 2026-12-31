@@ -466,8 +466,8 @@ struct Media {
 
 struct KitchenTimer {
   bool on{false};  // in the page ring
-  uint32_t set_s{0}, left_s{0};
-  bool running{false}, done{false};
+  uint32_t set_s{0}, left_s{0};  // the time it was started with, and what is left of it
+  bool running{false}, paused{false}, done{false};
 
   // Sets the time, also while it runs: 0 to 23:59:59.
   void add(int seconds) {
@@ -477,8 +477,25 @@ struct KitchenTimer {
   // Turns the hours (unit 3600), minutes (60) or seconds (1). At rest each is a wheel of its own: after 59 comes 0.
   void turn(int unit, int steps) {
     if (running) return add(unit * steps);
+    paused = false;  // another time was chosen: the next start is a new one
     const int size = unit == 3600 ? 24 : 60, now = left_s / unit % size;
     left_s += (((now + steps) % size + size) % size - now) * unit;
+  }
+  // Start, pause or go on.
+  void toggle() {
+    if (!running && !paused) set_s = left_s;
+    paused = running;
+    running = !running;
+  }
+  // Stops, with the time it was started with ready to start again (firmware ADR 0064).
+  void stop() {
+    if (running || paused || done) left_s = set_s;
+    running = paused = done = false;
+  }
+  // The reset key: back to the time it was started with; at rest to zero.
+  void reset() {
+    if (running || paused || done) stop();
+    else left_s = 0;
   }
 };
 struct Stopwatch {
