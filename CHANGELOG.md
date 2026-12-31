@@ -6,33 +6,16 @@ Versions follow [Semantic Versioning](https://semver.org): the major number chan
 ## 1.0.6
 
 CI compiles it and draws its screens on a simulated display; it has not run on a real panel yet
-([docs/panel-test.md](https://github.com/wizzard722/nspanel-custom-firmware/blob/v1.0.6/docs/panel-test.md), step 4.4).
+([docs/panel-test.md](https://github.com/wizzard722/nspanel-custom-firmware/blob/v1.0.6/docs/panel-test.md), steps 3.3f2 and 4.4).
 
 **Updating:** set `firmware_ref` and the tag after `@` in every `packages` line to `v1.0.6`, the same everywhere. The panel
-uploads the matching TFT by itself, about a minute after the new firmware has started.
+uploads the matching TFT by itself, about a minute after the new firmware has started. There is no release 1.0.4 or
+1.0.5: their changes are in this one.
 
 - A message that closes by itself counts down at the top right how long it still stays, behind the time it came (ADR 0063).
-
-## 1.0.5
-
-CI compiles it and draws its screens on a simulated display; it has not run on a real panel yet
-([docs/panel-test.md](https://github.com/wizzard722/nspanel-custom-firmware/blob/v1.0.5/docs/panel-test.md), step 3.3f2).
-
-**Updating:** set `firmware_ref` and the tag after `@` in every `packages` line to `v1.0.5`, the same everywhere. The panel
-uploads the matching TFT by itself, about a minute after the new firmware has started.
-
 - The kitchen timer can start again with the same time: after it has rung, or after a reset, it stands at the time it was
   started with instead of zero. A second reset clears it (ADR 0064).
 - `timer_stop` also stops the ringing, and the `reset` event carries the time that stands ready.
-
-## 1.0.4
-
-CI compiles it and draws its screens on a simulated display; it has not run on a real panel yet
-([docs/panel-test.md](https://github.com/wizzard722/nspanel-custom-firmware/blob/v1.0.4/docs/panel-test.md), step 4.4).
-
-**Updating:** set `firmware_ref` and the tag after `@` in every `packages` line to `v1.0.4`, the same everywhere. The panel
-uploads the matching TFT by itself, about a minute after the new firmware has started.
-
 - Messages have a new look: a ring with an icon in the colour of the level, the time the message came, and a bar that
   shows how long it stays (ADR 0063). OK and the action are large rounded buttons.
 - A long message is broken between words, no longer in the middle of one.
