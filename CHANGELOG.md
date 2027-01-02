@@ -5,7 +5,10 @@ Versions follow [Semantic Versioning](https://semver.org): the major number chan
 
 ## 1.0.8
 
-CI compiles it; it has not run on a real panel yet.
+CI compiles it; these changes have not run on a real panel yet ([docs/panel-test.md](https://github.com/wizzard722/nspanel-custom-firmware/blob/v1.0.8/docs/panel-test.md), steps 4.6a and 4.6b).
+
+**Updating:** set `firmware_ref` and the tag after `@` in every `packages` line to `v1.0.8`, the same everywhere. The panel
+uploads the matching TFT by itself, about a minute after the new firmware has started. It needs ESPHome 2026.11 or later.
 
 - The light "Display" is under "Controls" on the device page, no longer under "Configuration". Turning off all lights of
   the panel's area now also turns the screen off, until a touch; give the entity another area to prevent that.
