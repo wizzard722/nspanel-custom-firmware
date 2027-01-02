@@ -3,6 +3,13 @@
 Versions follow [Semantic Versioning](https://semver.org): the major number changes when the API
 ([docs/api.md](docs/api.md)) changes in a way an older integration cannot follow.
 
+## 1.0.8
+
+CI compiles it; it has not run on a real panel yet.
+
+- The light "Display" is under "Controls" on the device page, no longer under "Configuration". Turning off all lights of
+  the panel's area now also turns the screen off, until a touch; give the entity another area to prevent that.
+
 ## 1.0.7
 
 CI compiles it; it has not run on a real panel yet

@@ -15,11 +15,14 @@ brightness that is *wanted*, and "Current page" for a display that is off.
 - A light entity "Display" tells what the backlight does: off, or the brightness now (day, night, dimmed, asleep).
 - It can be set too. Off puts the display to sleep; on is the same as a touch; another brightness sets "Display
   brightness", and is then the day brightness.
-- It is a configuration entity, so Home Assistant leaves it out when an action turns off all lights of an area.
+- It is an ordinary light, under "Controls" on the device page, as with NSPanel Easy. In 1.0.7 it was a configuration
+  entity; Paul wants it with the controls.
 - It is always there, not an add-on: whoever does not want it disables the entity in Home Assistant.
 
 ## Consequences
 
+- An action that turns off all lights of the panel's area also turns the screen off, until a touch. Who does not want
+  that gives the entity "Display" another area than the panel.
 - No other power or energy sensor on the panel: Powercalc makes those.
 - At night, or with the alarm armed, a brightness set on the light changes the day brightness, and the light goes back to
   what the backlight does.

@@ -43,7 +43,7 @@ esphome:
   min_version: 2026.11.0  # a light that reports a state without setting it (firmware ADR 0065)
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "1.0.7"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "1.0.8"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -2688,7 +2688,6 @@ light:
     id: display_light
     name: Display
     icon: mdi:tablet-dashboard
-    entity_category: config  # so that "all lights off" in the room leaves it alone
     output: display_output
     gamma_correct: 1
     default_transition_length: 0s
