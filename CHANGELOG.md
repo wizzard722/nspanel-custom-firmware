@@ -8,8 +8,11 @@ Versions follow [Semantic Versioning](https://semver.org): the major number chan
 CI compiles it; it has not run on a real panel yet
 ([docs/panel-test.md](https://github.com/wizzard722/nspanel-custom-firmware/blob/v1.0.7/docs/panel-test.md), steps 4.6a and 4.6b).
 
+**Updating:** set `firmware_ref` and the tag after `@` in every `packages` line to `v1.0.7`, the same everywhere. The panel
+uploads the matching TFT by itself, about a minute after the new firmware has started. This version needs ESPHome
+2026.11 or later.
+
 - The display is a light entity, "Display": on or off and its brightness at this moment, also when dimmed or asleep.
-  The firmware now needs ESPHome 2026.11 or later.
   [Powercalc](https://github.com/wizzard722/nspanel-custom-firmware/blob/v1.0.7/docs/install.md#power-use-with-powercalc) can estimate the power use of the panel with it (ADR 0065).
 
 ## 1.0.6
