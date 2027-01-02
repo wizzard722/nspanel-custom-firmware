@@ -9,6 +9,9 @@ CI compiles it; it has not run on a real panel yet.
 
 - The light "Display" is under "Controls" on the device page, no longer under "Configuration". Turning off all lights of
   the panel's area now also turns the screen off, until a touch; give the entity another area to prevent that.
+- The climate entity "Thermostat" is no longer in Home Assistant. It is the panel's own thermostat for a heater on one of
+  its relays, and does nothing without one. Who uses it keeps the entity with the substitution
+  `thermostat_internal: "false"`. The climate page on the panel does not change.
 
 ## 1.0.7
 

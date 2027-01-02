@@ -18,6 +18,8 @@ keeps working without Home Assistant.
 - Minimum run and off times of 5 minutes protect boilers and valves; a dead band of 0.3 degrees.
 - A `thermostat` page shows the room and target temperature, -/+ in steps of 0.5, heat and off. It joins the page
   ring while a relay is chosen. Home Assistant sees the same thermostat as a climate entity.
+  Since 1.0.8 only with the substitution `thermostat_internal: "false"`: without a relay the entity did nothing, and it
+  was taken for the climate entity chosen in the integration, which the climate page shows.
 
 ## Consequences
 

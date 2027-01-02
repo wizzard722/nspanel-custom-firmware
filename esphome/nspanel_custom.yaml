@@ -26,6 +26,8 @@ substitutions:
   # uploads tft_url by itself, this long after it has started. At most this many uploads per firmware version.
   tft_auto_update_delay: 60s
   tft_auto_update_tries: "2"
+  # "false" shows the panel's own relay thermostat in Home Assistant too, as the climate entity "Thermostat"
+  thermostat_internal: "true"
   # Self-heating of the temperature sensor: measured from the start until the warm-up is over, and only when the
   # power was off long enough to cool down. Both in minutes.
   self_heating_warmup_min: "60"
@@ -3164,6 +3166,7 @@ climate:
   - platform: thermostat
     id: panel_thermostat
     name: Thermostat
+    internal: ${thermostat_internal}
     sensor: temp_nspanel
     min_heating_off_time: 300s
     min_heating_run_time: 300s
