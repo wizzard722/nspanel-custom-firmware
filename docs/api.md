@@ -182,6 +182,7 @@ Assistant on their own.
 | Detailed entity | text_sensor | The entity (`key`) of the open details, graph (with `graph_key`), climate, media or cover page; empty on other pages |
 | Notification unread | binary_sensor | On while a message waits for an answer on the panel |
 | Notification sound | switch | Off: messages make no sound, whatever `beep` says. The kitchen timer still rings |
+| Display | light | The backlight now: off while the display is off, else its brightness (awake, dimmed, night or asleep with the clock). Turning it off puts the display to sleep until a touch, a message or turning it on; another brightness sets "Display brightness". For the power use see [install.md](install.md#power-use-with-powercalc) |
 | Display brightness | number | 1-100 %, by day (`brightness` of `settings`) |
 | Display brightness dimmed, Timeout dimming | number | Brightness after that many seconds without a touch; 0 s = never |
 | Display brightness sleep, Timeout sleep | number | After that many seconds: 0 % = display off, else the clock page at that brightness; 0 s = never |

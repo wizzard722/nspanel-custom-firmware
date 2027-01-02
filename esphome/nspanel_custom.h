@@ -1620,6 +1620,28 @@ inline void apply_brightness(Nextion *d, esphome::ESPTime now) {
   d->set_backlight_brightness(level / 100.0f);
 }
 
+// ---- the display as a light (firmware ADR 0065) ----
+// What the backlight does, 0-100; 0 = off. A display that started is at full brightness.
+inline int light_level(Nextion *d) { return d->is_sleeping() ? 0 : sent_brightness() < 0 ? 100 : sent_brightness(); }
+
+// The brightness Home Assistant knows. Turning on without a brightness repeats it, so that is not a new one.
+inline int &told_brightness() {
+  static int level = 100;
+  return level;
+}
+
+// The light is set, 0-1: off puts the display to sleep, on is a touch. Returns a new day brightness (1-100), else 0.
+inline int light_set(Nextion *d, float value) {
+  if (!state().boot_done || !d->is_setup()) return 0;  // also the state the light itself starts with
+  if (value <= 0) {
+    if (!d->is_sleeping()) d->sleep(true);
+    return 0;
+  }
+  wake(d);
+  const int level = std::max(1, std::min((int) std::lround(value * 100), 100));
+  return level == told_brightness() ? 0 : level;
+}
+
 // Touch is ignored in cleaning mode and while the child lock is on.
 inline bool touch_blocked() {
   const auto &s = state();

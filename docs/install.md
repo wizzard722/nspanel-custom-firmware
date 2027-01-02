@@ -53,6 +53,21 @@ options (theme, language, brightness, night, timer, thermostat, alarm) on the NS
 it (number *Self-heating*). Leave the heating as it is during that hour. What remains, e.g. from a cold outside wall,
 goes in *Temperature offset*.
 
+## Power use with Powercalc
+
+The NSPanel has no power meter. [Powercalc](https://docs.powercalc.nl) can estimate its use from the light entity
+"Display" (firmware 1.0.7) and the relays, with the
+[measured profile](https://library.powercalc.nl/profiles/sonoff/nspanel-eu) in its library:
+
+1. *Settings* > *Devices & services* > *Powercalc*, add an entry and choose **Virtual power (library)**.
+2. Source entity: the light "Display" of the panel.
+3. Powercalc does not know this firmware's model: uncheck **Confirm model** if it suggests one, and choose manufacturer
+   **Sonoff**, model **NSPanel-EU**.
+4. Choose Relay 1 and Relay 2 of the panel, and fill in what the connected lamps use, or 0 to leave them out.
+
+The profile gives 1.16 W with the display off and 1.1 to 1.88 W with it on, plus 0.3 W for each relay that is on. It was
+measured with other firmware; the Bluetooth proxy may use more.
+
 ## Updates
 
 - **Firmware**: from the NSPanels page, per panel or for several at once (the Device Builder builds each).

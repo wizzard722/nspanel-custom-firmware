@@ -1198,6 +1198,22 @@ static void test_sleep() {
   assert(page_name(d) == "sleep" && detailed_entity(d).empty());
   d->sleeping = false;
 
+  // The display as a light: it tells the brightness now, and only another brightness is a new setting
+  s.touched_ms = esphome::now_ms;
+  apply_brightness(d, now);
+  assert(light_level(d) == 100);
+  esphome::now_ms += 30000;
+  apply_brightness(d, now);
+  assert(light_level(d) == 25);
+  told_brightness() = 25;
+  assert(light_set(d, 0.251f) == 0 && brightness_now(now) == 100);  // on again: as a touch
+  assert(light_set(d, 0.6f) == 60 && light_set(d, 0.001f) == 1);
+  assert(light_set(d, 0) == 0 && d->sleeping && light_level(d) == 0);
+  s.boot_done = false;
+  d->sleeping = false;
+  assert(light_set(d, 0) == 0 && !d->sleeping);  // not while starting
+  s.boot_done = true;
+
   assert(ha_changed(HA_BRIGHTNESS, 80) && !ha_changed(HA_BRIGHTNESS, 80) && ha_changed(HA_SLEEP_S, 80));
   assert(ha_changed(HA_BRIGHTNESS, 70));
 }

@@ -40,9 +40,10 @@ esphome:
   name: ${name}
   friendly_name: ${friendly_name}
   comment: NSPanel custom firmware
+  min_version: 2026.11.0  # a light that reports a state without setting it (firmware ADR 0065)
   project:
     name: wizzard722.nspanel-custom-firmware
-    version: "1.0.6"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
+    version: "1.0.7"  # of the firmware and the TFT; after a change run tools/gen_pages.py, it goes into the TFT
   includes:
     - nspanel_custom_ids.h
     - nspanel_custom.h
@@ -1256,6 +1257,13 @@ interval:
           }
           nspanel_custom::cover_tick();
           nspanel_custom::apply_brightness(id(disp1), id(ha_time).now());
+          // The light tells what the backlight does now, without setting it; refused while a command waits
+          const int level = nspanel_custom::light_level(id(disp1));
+          auto shown = id(display_light).remote_values;
+          shown.set_state(level > 0);
+          if (level > 0) shown.set_brightness(level / 100.0f);
+          if (id(display_light).set_external_state(shown))
+            nspanel_custom::told_brightness() = lround(shown.get_brightness() * 100);
           // The sensors of what is on the screen
           const auto publish = [](text_sensor::TextSensor *sensor, const std::string &value) {
             if (!sensor->has_state() || sensor->state != value) sensor->publish_state(value);
@@ -2674,6 +2682,18 @@ display:
             }
 
 # ---------------- Entities ----------------
+# The display as a light: on or off and its brightness now, e.g. for Powercalc (firmware ADR 0065)
+light:
+  - platform: monochromatic
+    id: display_light
+    name: Display
+    icon: mdi:tablet-dashboard
+    entity_category: config  # so that "all lights off" in the room leaves it alone
+    output: display_output
+    gamma_correct: 1
+    default_transition_length: 0s
+    restore_mode: ALWAYS_ON
+
 switch:
   - platform: template
     id: self_heating_auto
@@ -3172,6 +3192,14 @@ climate:
       - script.execute: update_thermostat
 
 output:
+  - platform: template
+    id: display_output
+    type: float
+    write_action:
+      - lambda: |-
+          if (id(disp1).is_updating()) return;
+          const int level = nspanel_custom::light_set(id(disp1), state);
+          if (level > 0) id(display_brightness).make_call().set_value(level).perform();
   - platform: ledc
     id: buzzer_out
     pin: 21

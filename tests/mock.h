@@ -155,7 +155,10 @@ struct Nextion {
   void hide_component(const char *c) { send_command_printf("vis %s,0", c); }
   void add_waveform_data(int c, int channel, int v) { send_command_printf("add %d,%d,%d", c, channel, v); }
   void goto_page(const char *page) { send_command_printf("page %s", page); }
-  void sleep(bool on) { if (!on) puts("sleep=0"); }
+  void sleep(bool on) {
+    puts(on ? "sleep=1" : "sleep=0");
+    if (on) sleeping = true;  // as ESPHome does; awake only when the display answers
+  }
   bool is_sleeping() { return sleeping; }
   bool is_setup() { return true; }
   void set_backlight_brightness(float) {}
